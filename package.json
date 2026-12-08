@@ -1,0 +1,30 @@
+{
+  "name": "nina-testing",
+  "version": "0.1.0",
+  "description": "Nina's browser tests: her screens against a fake panel, and smoke checks against a running Nina",
+  "scripts": {
+    "test": "playwright test --project=fake --project=voice",
+    "test:ui": "playwright test --project=fake --ui",
+    "test:live": "playwright test --project=live",
+    "test:unit": "node scripts/unit.mjs",
+    "fake": "node fake/panel.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "report": "playwright show-report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nina-ai-dev/nina-testing.git"
+  },
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/nina-ai-dev/nina-testing/issues"
+  },
+  "homepage": "https://github.com/nina-ai-dev/nina-testing#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "ws": "^8.23.1",
+    "yaml": "^2.9.1"
+  },
+  "private": true,
+  "type": "module"
+}

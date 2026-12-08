@@ -1,0 +1,63 @@
+// How her screens look (screenshots compared with tests/look.spec.mjs-snapshots/): the refactor of her cards' styling
+// into her page must keep them, or change them on purpose (npx playwright test look --update-snapshots, the new images
+// looked at and committed). Her side page's pages alone (no face: it blinks and sways), the clock fixed; her card's top
+// bar. Images are this machine's (fonts): made again on another.
+import { test, expect } from "./nina.mjs";
+
+const NOW = new Date("2026-12-08T10:00:00+01:00");
+
+// SVG's own animations (<animate>: the Sound bubble's ripples) held at their start, in every shadow root: Playwright's
+// animations: "disabled" stops CSS ones only
+// her cards' backgrounds and her blinks are chosen at random: the same choices on every run (a seeded Math.random, in every
+// frame, before her pages' scripts)
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    let a = 0x9e3779b9;
+    Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  });
+});
+
+const stillSvg = (page) => page.evaluate(() => {
+  const walk = (root) => root.querySelectorAll("*").forEach((e) => {
+    if (e instanceof SVGSVGElement) { e.pauseAnimations(); e.setCurrentTime(0); }
+    if (e.shadowRoot) walk(e.shadowRoot);
+  });
+  walk(document);
+});
+
+for (const path of ["home", "surprises", "communication"]) {
+  test(`her ${path} page`, async ({ page, nina }) => {
+    await page.clock.setFixedTime(NOW);
+    await nina.side(path);
+    const sec = page.locator(`section.page[data-path="${path}"]`);
+    await expect(sec).toHaveClass(/\bon\b/);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    await stillSvg(page);
+    await expect(page).toHaveScreenshot(`${path}.png`, { fullPage: true });
+  });
+}
+
+// her Settings card by card: a change names its card
+test("her settings page, card by card", async ({ page, nina }) => {
+  await page.clock.setFixedTime(NOW);
+  await nina.side("settings");
+  const sec = page.locator('section.page[data-path="settings"]');
+  await expect(sec).toHaveClass(/\bon\b/);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+  await stillSvg(page);
+  const tags = await sec.evaluate((s) => [...s.children].map((c) => (c.hidden || getComputedStyle(c).display === "none" ? null : c.tagName.toLowerCase())));
+  for (const [i, tag] of tags.entries()) {
+    if (!tag) continue;
+    await expect.soft(sec.locator(`:scope > :nth-child(${i + 1})`), tag).toHaveScreenshot(`settings-${String(i + 1).padStart(2, "0")}-${tag}.png`);
+  }
+});
+
+test("her card's top bar", async ({ page, nina }) => {
+  await page.clock.setFixedTime(NOW);
+  await nina.open();
+  await expect(nina.card.locator(".top .state")).toHaveText("asleep");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(nina.card.locator(".top")).toHaveScreenshot("top-bar.png");
+});

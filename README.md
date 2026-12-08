@@ -1,0 +1,59 @@
+# nina-testing
+
+Nina's browser tests: her screens (acasa's `ha-ui/www/nina`: `shell.html`, `side.html`, her cards) and her plugins'
+cards, driven by [Playwright](https://playwright.dev) in Chromium. They are the check run at every step of the
+refactor of her screens (plugins give the content, her page the layout and styling).
+
+```sh
+npm install && npx playwright install chromium
+npm test                  # fake + voice: her screens against a fake panel (~20 s)
+npm run test:ui           # the same, watched and stepped through (Playwright's UI mode)
+npm run test:unit         # acasa's own unit tests (ha-ui/test, node --test)
+npm run test:live         # a running Nina's screen, read only (NINA_PANEL, default http://127.0.0.1:8770)
+NINA_VOICE=1 npm run test:live -- voice   # her ears, live: talks to her (see below)
+npm run fake              # a fake panel to look at in a browser: http://127.0.0.1:8790/nina/shell.html
+npm run inventory         # what her screens show (top bar, tabs, each page's cards); add a panel's URL for a real one
+```
+
+## What is tested where
+
+| project | against | what |
+|---|---|---|
+| `fake` | `fake/panel.mjs`, `fixtures/state.json` | her screen whole (`shell`), her top bar's buttons and what each does (`topbar`), her status line in each state (`status`), her conversation (`chat`), her side page's tabs and every page's cards drawn, each plugin's settings card present with its plugin and gone without it, a tool bringing its page up and home again (`side`), how her pages look (`look`, screenshots) |
+| `voice` | the fake panel, a recording as the microphone | a remote screen's microphone: 20 ms frames of 16 kHz s16le over `/api/audio`, the recording's sound (compared with a control), silence as silence, mic off; her voice played and cut, waiting its turn (`hold`, `floor`). Runs after `fake`, alone: a busy machine drops the fake microphone's sound |
+| `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
+
+**The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from acasa, `/plugins/<name>/` from her
+installed plugins' web folders, `/personas/`) and answers her panel's API (`/api/state`, `/api/conversation`,
+`/api/recent`, `/api/events` SSE, `/api/do`, `/api/prefs`, `/api/screen`, the `/api/audio` WebSocket) from the state
+the test holds. A test sets the state (`panel.state`), sends her events (`panel.emit`, `panel.status`), reads what her
+screens asked of her (`panel.did("prefs")`), and for the voice: `panel.audio.last` (what came up), `panel.audio.speak`
+and `panel.audio.tell` (what goes down). Pages reach nothing but the panel: every other address is refused and listed.
+Where the files are: `NINA_WWW`, `NINA_PLUGINS_WEB`, `NINA_PERSONAS_WEB` (`fake/paths.mjs`; defaults: an acasa checkout
+beside this one, this machine's Nina).
+
+**The fixture** (`fixtures/state.json`) is a real panel's state with everything of the house replaced by invented
+values: `node scripts/capture-state.mjs [PANEL] > fixtures/state.json`. Read it before committing: this repository is
+public.
+
+**The recordings** (`audio/`) are made here from text, invented phrases only: `scripts/make-audio.sh` (RHVoice's slt and
+bdl voices, sox): `wake/` her name, `speech/` her name, a pause and a request (one with pink noise), `negative/` words not
+for her, silence, noise. Chromium plays one as its microphone (`--use-file-for-fake-audio-capture`): the page's own
+`getUserMedia`, her AudioWorklet and her socket run as on a phone. In a test: `test.use(mic("speech/…wav"))`.
+
+**Live voice** wakes her for real: a remote screen's voice is switched on first (her replies go to that screen, never the
+room's speakers), then its microphone (the recording plays); her events say whether her wake word took her name and
+what her ears heard. After each: the microphone off, her reply let finish, her asleep, the voice off. It is skipped
+while she is awake. Pascal, 2026-12-08: the three requests woke her ~1 s into the recording and were heard as
+"Hey Nina, what time is it?"; the two negatives did not wake her.
+
+**Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own
+(`npx playwright test look --update-snapshots`). The clock is fixed, `Math.random` seeded (her backgrounds, her blinks),
+SVG animations held at their start. A change of look on purpose: update them, look at the new images, commit them.
+
+## Known, at the start (2026-12-08)
+
+- acasa's unit tests: 6 of 37 fail on main and before it (`nina-chat.test.mjs` ×5: `hub is not defined`; the radio
+  card's another-station and stop). Not from this repository's tests.
+- The gear on a desktop opens her Settings beside her once her side page is ready; tapped before that (the first
+  second), it opens them over the whole screen.

@@ -1,0 +1,81 @@
+// Her side page (side.html): its tabs, its pages, and each page's cards drawn, her own and her plugins'.
+import { test, expect } from "./nina.mjs";
+
+const TABS = ["home", "communication", "music", "agenda", "weather", null /* Home Assistant's */, "surprises", "settings"];
+
+test("her tabs, each opening its page", async ({ nina }) => {
+  await nina.open();
+  const nav = nina.frame.locator("nav button");
+  await expect(nav).toHaveCount(TABS.length);
+  for (const [i, path] of TABS.entries()) {
+    if (!path) { await expect(nav.nth(i)).toHaveAttribute("title", /^Home Assistant/); continue; }
+    await expect(nav.nth(i)).toHaveAttribute("data-path", path);
+    await nav.nth(i).click();
+    await expect(nina.frame.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+    await expect(nav.nth(i)).toHaveClass(/\bon\b/);
+  }
+});
+
+// every card on every page is a defined element and drew something (a plugin's module that failed to load leaves its
+// tag undefined: an empty box)
+for (const path of TABS.filter(Boolean)) {
+  test(`the ${path} page's cards are all drawn`, async ({ page, nina }) => {
+    await nina.side(path);
+    await expect(page.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+    await expect.poll(() => page.evaluate((p) => [...document.querySelectorAll(`section.page[data-path="${p}"] *`)]
+      .filter((e) => e.tagName.includes("-") && e.tagName.startsWith("NINA-"))
+      .filter((e) => !customElements.get(e.tagName.toLowerCase()) || !e.shadowRoot?.childElementCount)
+      .map((e) => e.tagName.toLowerCase()), path), { message: "cards not defined or not drawn" }).toEqual([]);
+  });
+}
+
+const PLUGIN_SETTINGS = { "home-assistant": "nina-home-control-card", host: "nina-host-card", prana: "nina-prana-card",
+  tuya: "nina-tuya-card", communication: "nina-whatsapp-card" };
+
+test("each plugin's settings card is on her Settings, from its own module", async ({ page, nina }) => {
+  await nina.side("settings");
+  const s = page.locator('section.page[data-path="settings"]');
+  for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) await expect(s.locator(tag), plugin).toHaveCount(1);
+  // the plugins' cards come after her own, the backups last
+  const order = await s.evaluate((sec) => [...sec.children].map((c) => c.tagName.toLowerCase()));
+  expect(order.at(-1)).toBe("nina-backups-card");
+  expect(order.indexOf("nina-host-card")).toBeGreaterThan(order.indexOf("nina-settings-card"));
+});
+
+for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) {
+  test(`without the ${plugin} plugin, no ${tag}`, async ({ page, nina, panel }) => {
+    const st = panel.state.facts.settings;
+    st.plugins = st.plugins.filter((p) => p.name !== plugin);
+    await nina.side("settings");
+    const s = page.locator('section.page[data-path="settings"]');
+    await expect(s.locator("nina-backups-card")).toHaveCount(1);
+    await expect(s.locator(tag)).toHaveCount(0);
+  });
+}
+
+test("without Home Assistant's plugin, no Home Assistant tab", async ({ nina, panel }) => {
+  const st = panel.state.facts.settings;
+  st.plugins = st.plugins.filter((p) => p.name !== "home-assistant");
+  await nina.open();
+  await expect(nina.frame.locator('nav button[data-path="settings"]')).toBeVisible();
+  await expect(nina.frame.locator("nav button.ext")).toHaveCount(0);
+});
+
+test("without the communication plugin, no communication tab", async ({ nina, panel }) => {
+  const st = panel.state.facts.settings;
+  st.plugins = st.plugins.filter((p) => p.name !== "communication");
+  await nina.open();
+  await expect(nina.frame.locator('nav button[data-path="settings"]')).toBeVisible();
+  await expect(nina.frame.locator('nav button[data-path="communication"]')).toHaveCount(0);
+});
+
+test("a plugin's tool brings its page up, and the page goes home after", async ({ page, nina, panel }) => {
+  await page.clock.install();
+  await nina.open();
+  await nina.connected(); // her side page in its frame shares the shell's stream
+  await nina.sideReady();
+  panel.emit({ ev: "tool", name: "whatsapp_read", args: {} });
+  await expect(nina.frame.locator('section.page[data-path="communication"]')).toHaveClass(/\bon\b/);
+  await page.clock.runFor(95_000); // views.json return_after: 90 s
+  await expect(nina.frame.locator('section.page[data-path="home"]')).toHaveClass(/\bon\b/);
+});
