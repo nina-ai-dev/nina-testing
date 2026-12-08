@@ -53,7 +53,7 @@ SVG animations held at their start. A change of look on purpose: update them, lo
 
 ## Known, at the start (2026-12-08)
 
-- acasa's unit tests: 6 of 37 fail on main and before it (`nina-chat.test.mjs` ×5: `hub is not defined`; the radio
-  card's another-station and stop). Not from this repository's tests.
+- acasa's unit tests: 6 of 37 failed on main (stale tests, not her screens); fixed by nina-controller in
+  nina-ha-integration 6401f8e: 37 of 37 pass.
 - The gear on a desktop opens her Settings beside her once her side page is ready; tapped before that (the first
   second), it opens them over the whole screen.
