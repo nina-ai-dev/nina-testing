@@ -10,7 +10,7 @@ npm test                  # fake + voice: her screens against a fake panel (~20 
 npm run test:ui           # the same, watched and stepped through (Playwright's UI mode)
 npm run test:unit         # acasa's own unit tests (ha-ui/test, node --test)
 npm run test:live         # a running Nina's screen, read only (NINA_PANEL, default http://127.0.0.1:8770)
-NINA_VOICE=1 npm run test:live -- voice   # her ears, live: talks to her (see below)
+NINA_VOICE=1 npm run test:live -- voice   # her ears, live, on the isolated voice harness (see below)
 npm run fake              # a fake panel to look at in a browser: http://127.0.0.1:8790/nina/shell.html
 npm run inventory         # what her screens show (top bar, tabs, each page's cards); add a panel's URL for a real one
 ```
@@ -41,10 +41,19 @@ bdl voices, sox): `wake/` her name, `speech/` her name, a pause and a request (o
 for her, silence, noise. Chromium plays one as its microphone (`--use-file-for-fake-audio-capture`): the page's own
 `getUserMedia`, her AudioWorklet and her socket run as on a phone. In a test: `test.use(mic("speech/…wav"))`.
 
-**Live voice** wakes her for real: a remote screen's voice is switched on first (her replies go to that screen, never the
+**Live voice** runs on an isolated Nina, never the house's unless named (`NINA_VOICE_PANEL`; default
+`http://127.0.0.1:18872`): nina-live's office harness with her wake word as a house's, no microphone, no sound of hers:
+
+```sh
+cd nina-live && DIR=~/nina-harness/voice PANEL_PORT=18872 MPD_PORT=6612 WAKE=local \
+  METIS_LANG_DIR=… scripts/harness/office.sh prepare && DIR=~/nina-harness/voice PANEL_PORT=18872 MPD_PORT=6612 scripts/harness/office.sh start
+```
+
+It wakes her for real: a remote screen's voice is switched on first (her replies go to that screen, never the
 room's speakers), then its microphone (the recording plays); her events say whether her wake word took her name and
 what her ears heard. After each: the microphone off, her reply let finish, her asleep, the voice off. It is skipped
-while she is awake. Pascal, 2026-12-08: the three requests woke her ~1 s into the recording and were heard as
+while she is awake, and when no Nina answers there. Every test browser runs muted (`--mute-audio`): nothing a test
+plays reaches this machine's speakers. Pascal, 2026-12-08: the three requests woke her ~1 s into the recording and were heard as
 "Hey Nina, what time is it?"; the two negatives did not wake her.
 
 **Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own

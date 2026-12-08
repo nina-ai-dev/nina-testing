@@ -10,7 +10,7 @@ export const AUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 // test.use(mic("speech/hey-nina-what-time-slt.wav")): each test runs in a browser of its own whose microphone plays the
 // recording once (from when a page opens it), the microphone allowed (nina.mjs: micFile)
 export const mic = (file) => ({ micFile: file });
-export const micArgs = (file) => ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+export const micArgs = (file) => ["--mute-audio", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
   `--use-file-for-fake-audio-capture=${path.isAbsolute(file) ? file : path.join(AUDIO, file)}%noloop`, "--autoplay-policy=no-user-gesture-required"];
 
 // a 16-bit PCM WAV's samples (its first channel) and rate

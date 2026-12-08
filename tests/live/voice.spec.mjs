@@ -3,12 +3,22 @@
 // events: her wake word, her transcript. Her voice goes to that screen (its voice switched on first): nothing is
 // played in the room. She is sent back to sleep after each.
 //
-// It talks to her for real (her wake word, her ears, a reply from her model): only with NINA_VOICE=1.
+// It talks to her for real (her wake word, her ears, a reply from her model): only with NINA_VOICE=1, and to an isolated
+// Nina (NINA_VOICE_PANEL, default http://127.0.0.1:18872: nina-live scripts/harness/office.sh with WAKE=local), never
+// the house's unless named:
+//   DIR=~/nina-harness/voice PANEL_PORT=18872 MPD_PORT=6612 WAKE=local METIS_LANG_DIR=… office.sh prepare && … start
 //   NINA_VOICE=1 npm run test:live -- voice
-import { test, expect, PANEL, listen, state, doAction } from "./live.mjs";
+import { test as base, expect, VOICE_PANEL as PANEL, listen as listen0, state as state0, doAction as do0 } from "./live.mjs";
+
+const test = base.extend({ panelUrl: PANEL });
+const listen = () => listen0(PANEL), state = () => state0(PANEL), doAction = (a, arg = "") => do0(a, arg, PANEL);
 import { mic, readWav } from "../audio.mjs";
 
 test.skip(!process.env.NINA_VOICE, "talks to her for real: NINA_VOICE=1");
+test.beforeAll(async () => {
+  const up = await fetch(PANEL + "/api/state").then((r) => r.ok).catch(() => false);
+  test.skip(!up, `no Nina at ${PANEL}: start the voice harness (office.sh, WAKE=local), or NINA_VOICE_PANEL`);
+});
 test.describe.configure({ mode: "serial" }); // one terminal at a time: she takes turns
 
 const awake = (ev) => ev.evs().some((e) => e.ev === "attention" && e.awake === true) || ev.got.some((g) => g.kind === "status" && g.data.awake);

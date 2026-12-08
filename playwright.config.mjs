@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     viewport: { width: 1280, height: 800 }, // a desktop's: her card on the left, her side page beside her
     trace: "retain-on-failure",
+    // nothing a test plays reaches this machine's speakers (her voice, a tone): processed, never heard
+    launchOptions: { args: ["--mute-audio"] },
     screenshot: "only-on-failure",
     locale: "en-GB",
     timezoneId: "Europe/Berlin",

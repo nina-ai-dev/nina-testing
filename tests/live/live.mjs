@@ -5,11 +5,14 @@ import { micArgs } from "../audio.mjs";
 
 export { expect };
 export const PANEL = (process.env.NINA_PANEL || "http://127.0.0.1:8770").replace(/\/$/, "");
+// the voice tests' Nina: an isolated one (nina-live scripts/harness/office.sh, WAKE=local: her wake word as a house's;
+// no microphone, no sound of hers), never the house's unless named (the user, 2026-12-08)
+export const VOICE_PANEL = (process.env.NINA_VOICE_PANEL || "http://127.0.0.1:18872").replace(/\/$/, "");
 
 // her event stream (/api/events) read here: every event kept (its kind, its data, when) until stop()
-export async function listen() {
+export async function listen(panel = PANEL) {
   const ac = new AbortController(), got = [];
-  const res = await fetch(PANEL + "/api/events", { signal: ac.signal });
+  const res = await fetch(panel + "/api/events", { signal: ac.signal });
   (async () => {
     const dec = new TextDecoder();
     let buf = "";
@@ -33,19 +36,20 @@ export async function listen() {
   };
 }
 
-export const state = async () => (await fetch(PANEL + "/api/state")).json();
-export const doAction = async (action, arg = "") =>
-  (await fetch(PANEL + "/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, arg }) })).json();
+export const state = async (panel = PANEL) => (await fetch(panel + "/api/state")).json();
+export const doAction = async (action, arg = "", panel = PANEL) =>
+  (await fetch(panel + "/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, arg }) })).json();
 
 export const test = base.extend({
   micFile: [null, { option: true }],
-  page: async ({ page, micFile, playwright, viewport }, use) => {
+  panelUrl: [PANEL, { option: true }], // the Nina this file's tests talk to
+  page: async ({ page, micFile, panelUrl, playwright, viewport }, use) => {
     let p = page, browser = null;
     if (micFile) {
       browser = await playwright.chromium.launch({ args: micArgs(micFile) });
       p = await (await browser.newContext({ viewport, permissions: ["microphone"] })).newPage();
     }
-    await p.route((u) => !u.href.startsWith(PANEL), (r) => r.abort("blockedbyclient"));
+    await p.route((u) => !u.href.startsWith(panelUrl), (r) => r.abort("blockedbyclient"));
     const errors = [];
     p.on("pageerror", (e) => errors.push(`${e.name}: ${e.message}`));
     await use(p);
