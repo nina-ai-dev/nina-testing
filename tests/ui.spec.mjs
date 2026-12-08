@@ -8,7 +8,7 @@ const NOT_YET = new Set([
 ]);
 // the cards not in her frame (Nina.Base: .head, then .content) yet: the same rule, a list that only shrinks
 const NOT_FRAMED = new Set([
-  "nina-domain-card", "nina-weather-card", // her Home's lines and the forecast graph: their own frame
+  "nina-weather-card", // the forecast graph: content in other cards' frames, not a card of its own
   "nina-home-control-card", "nina-photos-card", "nina-video-card", "nina-media-card", "nina-chat-card", "nina-stage-card",
 ]);
 
@@ -84,13 +84,16 @@ for (const vp of LAYOUTS) test.describe(`${vp.width}×${vp.height}`, () => {
           const head = body && [...body.children].find((e) => e.classList.contains("head")), content = body && [...body.children].find((e) => e.classList.contains("content"));
           if (!head || !content) return null;
           if (!host.getClientRects().length) return { hidden: true }; // not shown on this page (the sensors card without rooms)
+          // its head never over what its content shows (beside it, at a small card's corner, or above it)
+          const hb0 = head.getBoundingClientRect(), over = (r) => r.width > 0 && r.height > 0 && r.left < hb0.right - 1 && r.right > hb0.left + 1 && r.top < hb0.bottom - 1 && r.bottom > hb0.top + 1;
+          const apart = ![...content.querySelectorAll("*")].some((e) => !e.closest("svg *") && getComputedStyle(e).opacity !== "0" && over(e.getBoundingClientRect())); // an svg: its own box (it clips its shapes)
           // long content in a short slot
           const filler = document.createElement("div"); filler.className = "note"; filler.style.height = "600px"; filler.textContent = "…";
           content.appendChild(filler);
           host.style.setProperty("--card-max-height", "160px");
           const cs = getComputedStyle(content), hb = head.getBoundingClientRect(), cb = content.getBoundingClientRect();
           const out = { scrolls: content.scrollHeight > content.clientHeight, overflow: cs.overflowY, thin: cs.scrollbarWidth,
-            headShown: hb.height > 0, under: Math.round(cb.top - hb.bottom) >= 0, fits: Math.round(cb.bottom - hb.top) <= 160 + 1 };
+            headShown: hb.height > 0, apart, fits: Math.round(cb.bottom - hb.top) <= 160 + 1 };
           content.scrollTop = 200; out.scrolled = content.scrollTop > 0;
           filler.remove(); host.style.removeProperty("--card-max-height");
           return out;
@@ -99,7 +102,7 @@ for (const vp of LAYOUTS) test.describe(`${vp.width}×${vp.height}`, () => {
         framed.add(tag);
         if (r.hidden) continue;
         checked.push(tag);
-        expect(r, `${path}: ${tag}`).toEqual({ scrolls: true, overflow: "auto", thin: "thin", headShown: true, under: true, fits: true, scrolled: true });
+        expect(r, `${path}: ${tag}`).toEqual({ scrolls: true, overflow: "auto", thin: "thin", headShown: true, apart: true, fits: true, scrolled: true });
       }
     }
     test.info().annotations.push({ type: "framed", description: [...framed].sort().join(", ") });
