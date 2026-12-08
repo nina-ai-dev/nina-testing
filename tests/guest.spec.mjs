@@ -46,3 +46,53 @@ test.describe("a landscape window, her screen alone", () => {
     expect([c.left, c.right]).toEqual([12, 12]);
   });
 });
+
+// one rule for every tool's card (the user, 2026-12-09): it lives while its thing runs, its glyph on the edge all that
+// time but while its card is open over her face; what her pages show never takes it away
+test.describe("a desktop window, her pages beside her", () => {
+  const home = (nina) => nina.frame.locator('nav button[data-path="home"]').click();
+  const glyphs = (page) => card(page).then((c) => c.tabs);
+
+  test("the radio's glyph stays through her pages' tabs, brings Music, and opens its card upright", async ({ page, nina, panel }) => {
+    await nina.open("landscape");
+    await nina.sideReady();
+    radio(panel);
+    await expect.poll(() => card(page).then((c) => c.side)).toBe("music");
+    await expect.poll(() => glyphs(page)).toContain("music"); // beside her pages, while its page shows it too
+    for (let i = 0; i < 2; i++) { // Home tapped, the glyph tapped, Home again (the user's sequence)
+      await home(nina);
+      await expect.poll(() => card(page).then((c) => c.side)).toBe("home");
+      expect(await glyphs(page)).toContain("music");
+      await tap(page, "music");
+      await expect.poll(() => card(page).then((c) => c.side)).toBe("music");
+      expect(await glyphs(page)).toContain("music");
+    }
+    await home(nina);
+    await page.evaluate(() => window.__ninaShell.turn()); // upright
+    await expect.poll(() => card(page).then((c) => c.upright)).toBe(true);
+    await expect.poll(() => glyphs(page)).toContain("music");
+    await tap(page, "music");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("Music");
+    panel.emit({ ev: "view", lines: [{ key: "music.now", items: [{ state: "off" }] }] }); // the radio stopped: its card goes
+    await page.evaluate(() => document.querySelector("nina-card").guestMin());
+    await expect.poll(() => glyphs(page)).not.toContain("music");
+  });
+
+  test("an answer's card: its glyph for ten minutes, its words scrolling when long", async ({ page, nina, panel }) => {
+    await page.clock.install();
+    await nina.open("portrait");
+    await nina.connected();
+    const long = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of what the search found.`).join(" ");
+    panel.emit({ ev: "tool", name: "web_search", args: { q: "news" }, result: { status: "ok", text: long } });
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    const body = await page.evaluate(() => { const b = document.querySelector("nina-card").shadowRoot.querySelector(".gbody");
+      return { over: b.scrollHeight > b.clientHeight + 4, scrolls: getComputedStyle(b).overflowY }; });
+    expect(body).toEqual({ over: true, scrolls: "auto" });
+    await page.evaluate(() => document.querySelector("nina-card").guestMin());
+    expect(await glyphs(page)).toContain("news");
+    await page.clock.runFor(9 * 60000);
+    expect(await glyphs(page)).toContain("news");
+    await page.clock.runFor(2 * 60000);
+    await expect.poll(() => glyphs(page)).not.toContain("news");
+  });
+});
