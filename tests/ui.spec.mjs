@@ -136,3 +136,45 @@ for (const vp of LAYOUTS) test.describe(`${vp.width}×${vp.height}`, () => {
     expect(cut).toEqual([]);
   });
 });
+
+// her frame's parts are hers: no card's own rule reaches them (the controller, 2026-12-09: a card's ".on" matched the
+// scene's frames, then class "on", and its section never showed); every card, every page
+test("no card's own style reaches her frame's parts", async ({ page, nina }) => {
+  const hits = [];
+  for (const path of PAGES) {
+    await nina.side(path);
+    await expect(page.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+    if (path === "home") await page.evaluate(() => { // a canary: a card with a state named as a card would ("on")
+      class Canary extends window.Nina.Base {
+        get css() { return ".on { outline: 2px solid red; }"; }
+        setConfig(c) { this.c = c || {}; if (this.root) return; this.frame("weather", 2, "mdi:shape", "canary", "").innerHTML = `<div class="on">a state</div>`; }
+      }
+      if (!customElements.get("nina-canary-card")) customElements.define("nina-canary-card", Canary);
+      const el = document.createElement("nina-canary-card"); el.setConfig({});
+      document.querySelector('section.page[data-path="home"]').append(el);
+    });
+    await page.waitForTimeout(600);
+    hits.push(...await page.evaluate((p) => {
+      const out = [], hosts = [];
+      const walk = (root) => root.querySelectorAll("*").forEach((e) => { if (e.tagName.startsWith("NINA-") && e.shadowRoot) { hosts.push(e); walk(e.shadowRoot); } });
+      walk(document.querySelector(`section.page[data-path="${p}"]`));
+      for (const h of hosts) {
+        const sr = h.shadowRoot, card = [...sr.children].find((e) => e.localName === "ha-card");
+        const bg = card && [...card.children].find((e) => e.classList.contains("bg"));
+        if (!bg) continue;
+        const parts = [bg, ...bg.querySelectorAll("*")];
+        const own = sr.adoptedStyleSheets.slice(1); // after her sheet: the card's own
+        const rules = (list) => [...list].flatMap((r) => r.cssRules && !r.selectorText ? rules(r.cssRules) : [r]);
+        for (const s of own) for (const r of rules(s.cssRules)) {
+          if (!r.selectorText) continue;
+          for (const sel of r.selectorText.split(",")) {
+            let m = false; try { m = parts.some((e) => e.matches(sel.trim())); } catch { /* a pseudo-element */ }
+            if (m && !/(^|\s|>)\.bg\b/.test(sel)) out.push(`${p}: ${h.localName} ${sel.trim()}`); // a card may style its scene layer on purpose (.bg …): named, not by chance
+          }
+        }
+      }
+      return out;
+    }, path));
+  }
+  expect([...new Set(hits)]).toEqual([]);
+});
