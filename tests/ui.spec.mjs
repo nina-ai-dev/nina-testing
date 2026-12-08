@@ -4,8 +4,12 @@
 import { test, expect } from "./nina.mjs";
 
 const NOT_YET = new Set([
-  "nina-domain-card", "nina-narration-card", "nina-narration-settings-card", "nina-weather-card",
   "nina-home-control-card", // the Home Assistant plugin's: its own CSS, not on her frame
+]);
+// the cards not in her frame (Nina.Base: .head, then .content) yet: the same rule, a list that only shrinks
+const NOT_FRAMED = new Set([
+  "nina-domain-card", "nina-weather-card", // her Home's lines and the forecast graph: their own frame
+  "nina-home-control-card", "nina-photos-card", "nina-video-card", "nina-media-card", "nina-chat-card", "nina-stage-card",
 ]);
 
 const PAGES = ["home", "communication", "music", "agenda", "weather", "surprises", "settings"];
@@ -53,4 +57,79 @@ test("her catalog's look", async ({ page, panel }) => {
   await page.clock.runFor(4000);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("catalog.png", { fullPage: true });
+});
+
+// every card of her pages, every page, wide and narrow: the generic rules, card by card
+const LAYOUTS = [{ width: 1280, height: 800 }, { width: 450, height: 800 }];
+const cardsOn = (page, path) => page.evaluate((p) => {
+  const out = [];
+  const walk = (root) => root.querySelectorAll("*").forEach((e) => { if (e.tagName.startsWith("NINA-") && e.shadowRoot) { out.push(e); walk(e.shadowRoot); } });
+  walk(document.querySelector(`section.page[data-path="${p}"]`));
+  return out.map((e, i) => { e.dataset.t = i; return { i, tag: e.localName }; });
+}, path);
+
+for (const vp of LAYOUTS) test.describe(`${vp.width}×${vp.height}`, () => {
+  test.use({ viewport: vp });
+
+  test("a card whose slot limits its height keeps its head and scrolls its content, thin", async ({ page, nina }) => {
+    const framed = new Set(), checked = [];
+    for (const path of PAGES) {
+      await nina.side(path);
+      await expect(page.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+      await page.waitForTimeout(400);
+      for (const { i, tag } of await cardsOn(page, path)) {
+        const r = await page.evaluate((i) => {
+          const host = document.querySelector(`[data-t="${i}"]`) || [...document.querySelectorAll("*")].flatMap((e) => e.shadowRoot ? [...e.shadowRoot.querySelectorAll(`[data-t="${i}"]`)] : [])[0];
+          const sr = host.shadowRoot, card = [...sr.children].find((e) => e.localName === "ha-card"), body = card && [...card.children].find((e) => e.classList.contains("body"));
+          const head = body && [...body.children].find((e) => e.classList.contains("head")), content = body && [...body.children].find((e) => e.classList.contains("content"));
+          if (!head || !content) return null;
+          if (!host.getClientRects().length) return { hidden: true }; // not shown on this page (the sensors card without rooms)
+          // long content in a short slot
+          const filler = document.createElement("div"); filler.className = "note"; filler.style.height = "600px"; filler.textContent = "…";
+          content.appendChild(filler);
+          host.style.setProperty("--card-max-height", "160px");
+          const cs = getComputedStyle(content), hb = head.getBoundingClientRect(), cb = content.getBoundingClientRect();
+          const out = { scrolls: content.scrollHeight > content.clientHeight, overflow: cs.overflowY, thin: cs.scrollbarWidth,
+            headShown: hb.height > 0, under: Math.round(cb.top - hb.bottom) >= 0, fits: Math.round(cb.bottom - hb.top) <= 160 + 1 };
+          content.scrollTop = 200; out.scrolled = content.scrollTop > 0;
+          filler.remove(); host.style.removeProperty("--card-max-height");
+          return out;
+        }, i);
+        if (!r) continue;
+        framed.add(tag);
+        if (r.hidden) continue;
+        checked.push(tag);
+        expect(r, `${path}: ${tag}`).toEqual({ scrolls: true, overflow: "auto", thin: "thin", headShown: true, under: true, fits: true, scrolled: true });
+      }
+    }
+    test.info().annotations.push({ type: "framed", description: [...framed].sort().join(", ") });
+    expect(checked.length).toBeGreaterThan(10);
+    const all = new Set(); for (const path of PAGES) { await nina.side(path); await page.waitForTimeout(300); (await cardsOn(page, path)).forEach((c) => all.add(c.tag)); }
+    const unframed = [...all].filter((t) => !framed.has(t) && !NOT_FRAMED.has(t));
+    expect(unframed, "cards not in her frame (not in NOT_FRAMED)").toEqual([]);
+    expect([...NOT_FRAMED].filter((t) => framed.has(t)), "cards in her frame now: take them out of NOT_FRAMED").toEqual([]);
+  });
+
+  test("no card cuts its content: what does not fit scrolls", async ({ page, nina }) => {
+    const cut = [];
+    for (const path of PAGES) {
+      await nina.side(path);
+      await expect(page.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+      await page.waitForTimeout(600);
+      cut.push(...await page.evaluate((p) => {
+        const out = [], roots = [];
+        const walk = (root) => root.querySelectorAll("*").forEach((e) => { if (e.shadowRoot) { roots.push([e.localName, e.shadowRoot]); walk(e.shadowRoot); } });
+        walk(document.querySelector(`section.page[data-path="${p}"]`));
+        for (const [, r] of roots) r.querySelectorAll(".bg, .gimgs").forEach((b) => (b.style.display = "none")); // her scenes: background, not content
+        for (const [tag, r] of roots) r.querySelectorAll("*").forEach((el) => {
+          const cs = getComputedStyle(el);
+          if (/hidden|clip/.test(cs.overflowY) && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.textOverflow !== "ellipsis")
+            out.push(`${p}: ${tag} ${el.localName}.${[...el.classList].join(".")} ${el.scrollHeight}>${el.clientHeight}`);
+        });
+        for (const [, r] of roots) r.querySelectorAll(".bg, .gimgs").forEach((b) => (b.style.display = ""));
+        return out;
+      }, path));
+    }
+    expect(cut).toEqual([]);
+  });
 });

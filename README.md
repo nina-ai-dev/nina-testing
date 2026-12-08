@@ -66,3 +66,13 @@ SVG animations held at their start. A change of look on purpose: update them, lo
   nina-ha-integration 6401f8e: 37 of 37 pass.
 - The gear on a desktop opens her Settings beside her once her side page is ready; tapped before that (the first
   second), it opens them over the whole screen.
+
+### Her look, card by card
+
+- `tests/ui.spec.mjs`: the generic rules, every card of every page, wide (1280) and narrow (450): each wears her one
+  sheet first; each in her frame keeps its head and scrolls its content (thin) when its slot limits its height; none cuts
+  its content. `NOT_YET` (off her sheet) and `NOT_FRAMED` (not in her frame) only shrink.
+- `tests/guest.spec.mjs`: her tools' cards over her face and their glyphs, one rule for every tool.
+- Screenshots tolerate 0.1% of pixels (a moved checkbox fails them).
+- `node scripts/style-diff.mjs BEFORE_WWW AFTER_WWW [page ...]`: every element's computed style on her pages between two
+  copies of her www: a refactor's changes where screenshots do not look (a card drawn small, a hover, a font).
