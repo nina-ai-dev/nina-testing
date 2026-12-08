@@ -27,11 +27,12 @@ const stillSvg = (page) => page.evaluate(() => {
 
 for (const path of ["home", "surprises", "communication"]) {
   test(`her ${path} page`, async ({ page, nina }) => {
-    await page.clock.setFixedTime(NOW);
+    await page.clock.install({ time: NOW }); // her timers too (a card's scene frames: the first, a pause, the next)
     await nina.side(path);
     const sec = page.locator(`section.page[data-path="${path}"]`);
     await expect(sec).toHaveClass(/\bon\b/);
     await page.waitForLoadState("networkidle");
+    await page.clock.runFor(4000); // every card's scene at the same frame
     await page.evaluate(() => document.fonts.ready);
     await stillSvg(page);
     await expect(page).toHaveScreenshot(`${path}.png`, { fullPage: true });
@@ -40,11 +41,12 @@ for (const path of ["home", "surprises", "communication"]) {
 
 // her Settings card by card: a change names its card
 test("her settings page, card by card", async ({ page, nina }) => {
-  await page.clock.setFixedTime(NOW);
+  await page.clock.install({ time: NOW }); // her timers too (a card's scene frames: the first, a pause, the next)
   await nina.side("settings");
   const sec = page.locator('section.page[data-path="settings"]');
   await expect(sec).toHaveClass(/\bon\b/);
   await page.waitForLoadState("networkidle");
+  await page.clock.runFor(4000); // every card's scene at the same frame
   await page.evaluate(() => document.fonts.ready);
   await stillSvg(page);
   const tags = await sec.evaluate((s) => [...s.children].map((c) => (c.hidden || getComputedStyle(c).display === "none" ? null : c.tagName.toLowerCase())));
@@ -55,9 +57,10 @@ test("her settings page, card by card", async ({ page, nina }) => {
 });
 
 test("her card's top bar", async ({ page, nina }) => {
-  await page.clock.setFixedTime(NOW);
+  await page.clock.install({ time: NOW }); // her timers too (a card's scene frames: the first, a pause, the next)
   await nina.open();
   await expect(nina.card.locator(".top .state")).toHaveText("asleep");
+  await page.clock.runFor(4000);
   await page.evaluate(() => document.fonts.ready);
   await expect(nina.card.locator(".top")).toHaveScreenshot("top-bar.png");
 });
