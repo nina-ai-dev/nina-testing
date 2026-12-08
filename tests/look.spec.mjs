@@ -25,7 +25,7 @@ const stillSvg = (page) => page.evaluate(() => {
   walk(document);
 });
 
-for (const path of ["home", "surprises", "communication"]) {
+for (const path of ["home", "music", "agenda", "weather", "surprises", "communication"]) {
   test(`her ${path} page`, async ({ page, nina }) => {
     await page.clock.install({ time: NOW }); // her timers too (a card's scene frames: the first, a pause, the next)
     await nina.side(path);
