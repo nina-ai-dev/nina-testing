@@ -41,6 +41,7 @@ for (const path of ["home", "music", "agenda", "weather", "surprises", "communic
 
 // her Settings card by card: a change names its card
 test("her settings page, card by card", async ({ page, nina }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 }); // each card whole in view: her page scrolls, not the window (a card taller than it is cut)
   await page.clock.install({ time: NOW }); // her timers too (a card's scene frames: the first, a pause, the next)
   await nina.side("settings");
   const sec = page.locator('section.page[data-path="settings"]');

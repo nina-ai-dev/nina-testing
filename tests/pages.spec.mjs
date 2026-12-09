@@ -3,6 +3,8 @@
 //   one: a card opened as its page (music, agenda, weather, communication): the page does not scroll, the card fills
 //        it, its head stays, its content scrolls inside (her thin scrollbar);
 //   many: settings, surprises: the page scrolls, a card may scroll its own part.
+// On every page her top bar stays where it is (the window never scrolls: her page does, under it); on Home her clock
+// stays too, only the cards under it scroll (the user, 2026-12-09: as the communication page keeps its head).
 // Exhaustive: every element of a page's cards that could scroll (overflow auto or scroll) is given more than it shows.
 import { test, expect } from "./nina.mjs";
 
@@ -11,6 +13,18 @@ const LAYOUTS = [{ name: "landscape", width: 1280, height: 800 }, { name: "portr
 
 // in the page: every element under the section, through shadow roots
 const ALL = `(sec) => { const out = []; const walk = (r) => { for (const e of r.querySelectorAll("*")) { out.push(e); if (e.shadowRoot) walk(e.shadowRoot); } }; walk(sec); return out; }`;
+
+// a page made long (2000 px more at its end), then scrolled to its end: the window never scrolls, the page (its section)
+// does, its cards move; her top bar and the page's head (on Home her clock) stay where they were
+const scrolled = (page, path, headSel) => page.evaluate(([p, hs]) => {
+  const sec = document.querySelector(`section.page[data-path="${p}"]`), nav = document.querySelector("nav");
+  const f = document.createElement("div"); f.style.height = "2000px"; sec.append(f);
+  const head = hs ? sec.querySelector(hs) : null, card = [...sec.children].find((c) => !c.matches(hs || "x-none"));
+  const at = () => ({ nav: nav.getBoundingClientRect().top, head: head ? head.getBoundingClientRect().top : 0, card: card.getBoundingClientRect().top });
+  const a = at(); scrollTo(0, 99999); sec.scrollTop = 99999; const b = at();
+  const out = { window: scrollY > 0, page: sec.scrollTop > 0, cardsMoved: b.card < a.card - 100, navStays: Math.abs(b.nav - a.nav) < 1, headStays: Math.abs(b.head - a.head) < 1 };
+  f.remove(); sec.scrollTop = 0; scrollTo(0, 0); return out;
+}, [path, headSel]);
 
 const ready = async (page, nina, path) => {
   await nina.side(path);
@@ -41,11 +55,12 @@ for (const L of LAYOUTS) {
         for (const e of could) { const f = document.createElement("div"); f.style.height = "1500px"; f.className = "filler"; e.append(f); }
         const scrolls = could.filter((e) => e.scrollHeight > e.clientHeight + 1)
           .map((e) => (e.getRootNode().host?.localName || "page") + " " + e.localName + "." + [...e.classList].join("."));
-        return { could: could.length, scrolls, page: document.documentElement.scrollHeight > document.documentElement.clientHeight };
+        return { could: could.length, scrolls };
       })()`);
       expect(r.could, "the parts that could scroll were found").toBeGreaterThan(0);
       expect(r.scrolls, "a part of a card on Home scrolls by itself").toEqual([]);
-      expect(r.page, "Home scrolls as a page").toBe(true);
+      const m = await scrolled(page, "home", ".clock");
+      expect(m, "Home's cards scroll under her top bar and her clock, which stay").toEqual({ window: false, page: true, cardsMoved: true, navStays: true, headStays: true });
     });
 
     for (const path of Object.keys(KIND).filter((p) => KIND[p] === "one")) {
@@ -56,7 +71,8 @@ for (const L of LAYOUTS) {
           const R = card.getBoundingClientRect(), H = document.documentElement.clientHeight;
           const c = card.shadowRoot.querySelector(".content"), head = card.shadowRoot.querySelector(".head").getBoundingClientRect();
           const cs = getComputedStyle(c);
-          return { pageScrolls: document.documentElement.scrollHeight > H + 1, bottom: Math.round(R.bottom), H, height: Math.round(R.height),
+          const sec = card.parentElement;
+          return { pageScrolls: document.documentElement.scrollHeight > H + 1 || sec.scrollHeight > sec.clientHeight + 1, bottom: Math.round(R.bottom), H, height: Math.round(R.height),
             headIn: head.top >= 0 && head.bottom <= H, contentScrolls: c.scrollHeight > c.clientHeight + 1,
             overflow: cs.overflowY, thin: cs.scrollbarWidth, bodyScrolls: document.body.scrollHeight > document.body.clientHeight + 1 };
         }, path);
@@ -80,7 +96,8 @@ for (const L of LAYOUTS) {
         await ready(page, nina, path);
         await page.evaluate((p) => { const f = document.createElement("div"); f.style.height = "2000px";
           document.querySelector(`section.page[data-path="${p}"]`).append(f); }, path);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight > document.documentElement.clientHeight)).toBe(true);
+        const m = await scrolled(page, path);
+        expect(m, "the page scrolls its cards under her top bar, which stays").toEqual({ window: false, page: true, cardsMoved: true, navStays: true, headStays: true });
       });
     }
   });
