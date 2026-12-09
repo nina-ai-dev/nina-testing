@@ -64,6 +64,14 @@ scrolls through its cards. On every page her top bar stays put (the window never
 Home's clock and date scroll with its cards. The settings card-by-card screenshots use a 1400 px tall window,
 each card whole in view.
 
+**Her screen on the phone** (`tests/phone/`, the `phone` project): Nina Pocket shows her same screens (the APK
+carries acasa's `ha-ui/www/nina`), opened as nina-live `mobile/persona.go` opens them (`remote&fps=20,8&lite&scale=0.7`),
+at the Pixel 7's size and touch. The app's bridge (`window.NinaApp`, nina-pocket `MainActivity.NinaApp`) is faked in
+every frame with one state (mic, voice, radio) and a list of the calls her pages made (`nina.app.calls()`); the
+phone's plugins are Google's and the app's own (`nina-android`, its card from a nina-pocket checkout: `NINA_POCKET`).
+They hold what the phone does differently (her mic and voice, the turn, the gear, the radio, her settings) while those
+branches move into one device layer (nina-live `docs/design/one-screen.md`).
+
 **Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own
 (`npx playwright test look --update-snapshots`). The clock is fixed, `Math.random` seeded (her backgrounds, her blinks),
 SVG animations held at their start. A change of look on purpose: update them, look at the new images, commit them.

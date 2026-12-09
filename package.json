@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "description": "Nina's browser tests: her screens against a fake panel, and smoke checks against a running Nina",
   "scripts": {
-    "test": "playwright test --project=fake --project=voice",
+    "test": "playwright test --project=fake --project=phone --project=voice",
+    "test:phone": "playwright test --project=phone",
     "test:ui": "playwright test --project=fake --ui",
     "test:live": "playwright test --project=live",
     "test:unit": "node scripts/unit.mjs",

@@ -133,6 +133,7 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths() }
         return json(res, { ok: true });
       }
       if (req.method === "GET" && p.startsWith("/nina/")) return serveFile(res, dirs.www, p.slice("/nina/".length));
+      if (req.method === "GET" && p.startsWith("/plugins/nina-android/") && dirs.pocketWeb) return serveFile(res, dirs.pocketWeb, p.slice("/plugins/nina-android/".length)); // the app's own plugin: in the app
       if (req.method === "GET" && p.startsWith("/plugins/")) return serveFile(res, dirs.pluginsWeb, p.slice("/plugins/".length));
       if (req.method === "GET" && p.startsWith("/personas/")) return serveFile(res, dirs.personasWeb, p.slice("/personas/".length));
       return notFound(res);

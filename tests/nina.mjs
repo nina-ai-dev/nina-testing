@@ -12,6 +12,9 @@ export const test = base.extend({
   state: [fixture(), { option: true }],
   // a recording (audio/…) as the browser's microphone: the test gets a browser of its own (tests/audio.mjs: mic)
   micFile: [null, { option: true }],
+  // her screen as Nina Pocket shows it (the phone project): the app's bridge (window.NinaApp, MainActivity.NinaApp) faked
+  // in every frame, one state for all (the app's one Java object); her screen opened as nina-live mobile/persona.go opens it
+  phone: [false, { option: true }],
 
   page: async ({ page, micFile, playwright, viewport, locale, timezoneId }, use) => {
     if (!micFile) return use(page);
@@ -21,22 +24,29 @@ export const test = base.extend({
     await browser.close();
   },
 
-  panel: async ({ state }, use) => {
-    const p = await startPanel({ state });
+  panel: async ({ state, phone }, use) => {
+    const p = await startPanel({ state: phone ? phoneState(state) : state });
     if (!p.dirs.www) throw new Error("her screens' files not found: set NINA_WWW to acasa's ha-ui/www/nina");
     await use(p);
     await p.close();
   },
 
-  nina: async ({ page, panel }, use, info) => {
+  nina: async ({ page, panel, phone }, use, info) => {
     const outside = [], errors = [];
+    if (phone) await page.addInitScript(fakeApp);
     await page.route((url) => !url.href.startsWith(panel.url), (r) => { outside.push(r.request().url()); return r.abort("blockedbyclient"); });
     page.on("pageerror", (e) => errors.push(`${e.name}: ${e.message}`));
     const n = {
       panel, outside, errors,
       url: (p) => panel.url + p,
       // her screen (shell.html) with her face's animation as CSS only (no WebGL: the same everywhere)
-      open: async (q = "") => { await page.goto(panel.url + "/nina/shell.html?parallax=0" + (q ? "&" + q : "")); return n; },
+      open: async (q = phone ? PHONE_QUERY : "") => { await page.goto(panel.url + "/nina/shell.html?parallax=0" + (q ? "&" + q : "")); return n; },
+      // the phone's app (phone project): its state (mic, voice, radio) and the calls her pages made to it, in order
+      app: {
+        state: () => page.evaluate(() => ({ ...window.__ninaApp.state })),
+        calls: (name) => page.evaluate((m) => window.__ninaApp.calls.filter((c) => !m || c[0] === m), name),
+        set: (name, on) => page.evaluate(([k, v]) => { window.__ninaApp.state[k] = v; }, [name, on]), // as the app itself would
+      },
       // her side page by itself (side.html), on a page (home, settings…)
       side: async (pg = "home", q = "") => { await page.goto(`${panel.url}/nina/side.html?page=${pg}${q ? "&" + q : ""}`); return n; },
       card: page.locator("nina-card"),
@@ -56,3 +66,38 @@ export const test = base.extend({
       throw new Error("errors in her pages:\n" + n.errors.join("\n"));
   },
 });
+
+// the page nina-live mobile/persona.go opens in the app (fmobile.SetPanel)
+export const PHONE_QUERY = "remote&fps=20,8&lite&scale=0.7";
+
+// the phone's plugins (nina-live mobile/nina.yaml: google-services and the app's own, nina-android; no Home Assistant,
+// no WhatsApp, no host): the fixture's state with those
+export function phoneState(state) {
+  const s = structuredClone(state), set = s.facts.settings;
+  set.plugins = (set.plugins || []).filter((p) => p.name === "google-services");
+  set.plugins.push({ name: "nina-android", title: "Android", web: "/plugins/nina-android/",
+    cards: { plugin: "nina-android", title: "Android", modules: ["android-card.js"], pages: [], home: [], settings: [["nina-android-card", {}]], tools: {} } });
+  return s;
+}
+
+// the app's bridge (nina-pocket MainActivity.NinaApp, a @JavascriptInterface in every frame): get/set its mic, voice and
+// radio, say and hush (Android's text-to-speech), open (the system browser), rotate (the screen), near (a place's
+// pairing). One state and one call list, on the top window, for every frame (one Java object in the app)
+function fakeApp() {
+  const top = (() => { try { return window.top.document && window.top; } catch { return window; } })();
+  top.__ninaApp ||= { state: { mic: false, voice: true, radio: false }, calls: [] };
+  const A = () => top.__ninaApp, call = (...c) => { A().calls.push(c); };
+  window.__ninaApp = A();
+  window.NinaApp = {
+    get: (name) => !!A().state[name],
+    set: (name, on) => { call("set", name, !!on); A().state[name] = !!on; },
+    say: (text) => { call("say", text); return true; },
+    hush: () => call("hush"),
+    open: (url) => call("open", url),
+    rotate: (to) => call("rotate", to),
+    near: () => "",
+    nearPair: (text) => { call("nearPair", text); return ""; },
+    nearScan: () => call("nearScan"),
+    nearUnpair: (place) => call("nearUnpair", place),
+  };
+}
