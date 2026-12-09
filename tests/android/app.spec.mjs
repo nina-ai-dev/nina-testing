@@ -74,14 +74,20 @@ test("the turn turns the phone's screen, and back", async ({ app: { page } }) =>
   await expect.poll(() => top(page).then((t) => t.size[0] < t.size[1]), { timeout: 10_000 }).toBe(true);
 });
 
-test("the gear opens her settings: Google's and the app's own cards, no host's plugins, Home Assistant never asked", async ({ app: { page } }) => {
+// a plugin's settings card on the phone: there when the plugin is (built in, or installed from a marketplace on the
+// phone: the user, 2026-12-09, Home Assistant), never otherwise; a desktop's own (host) never
+const PLUGIN_CARDS = { "home-assistant": "nina-home-control-card", communication: "nina-whatsapp-card", tuya: "nina-tuya-card", prana: "nina-prana-card", host: "nina-host-card" };
+
+test("the gear opens her settings: Google's and the app's own cards, each installed plugin's, no other, Home Assistant never asked by the page", async ({ app: { page } }) => {
+  const installed = await page.evaluate(async () => ((await (await fetch("/api/state")).json()).facts?.settings?.plugins || []).map((p) => p.name));
   await click(page, "button.ha");
   await expect.poll(() => settings(page), { timeout: 10_000 }).not.toBe(null);
   await expect.poll(() => settings(page).then((s) => s.cards), { timeout: 10_000 }).toContain("nina-android-card: Android");
   const s = await settings(page);
   expect(s.cards).toContain("nina-setup-card: Google");
-  for (const t of ["nina-host-card", "nina-whatsapp-card", "nina-home-control-card", "nina-tuya-card", "nina-prana-card"])
-    expect(s.cards.join("\n")).not.toContain(t);
+  expect(installed, "a desktop's own plugin").not.toContain("host");
+  for (const [plugin, tag] of Object.entries(PLUGIN_CARDS))
+    expect(s.cards.some((c) => c.startsWith(tag + ":")), `${tag}: ${installed.includes(plugin) ? "installed" : "not installed"}`).toBe(installed.includes(plugin));
   expect(s.wide, "nothing wider than the phone").toBeLessThanOrEqual(0);
   expect(page.requests().filter((r) => r.url.includes(":8123")), "Home Assistant never asked").toEqual([]);
 });
