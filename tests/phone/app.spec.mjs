@@ -92,9 +92,26 @@ test("her settings on the phone: Google's card and the app's own (Android), no h
     const sec = document.querySelector('section.page[data-path="settings"]');
     const tags = [...sec.querySelectorAll("*")].map((e) => e.localName).filter((t) => t.startsWith("nina-"));
     const a = sec.querySelector("nina-android-card");
-    return { tags, android: a?.shadowRoot?.querySelector("h3")?.textContent || null };
+    return { tags, android: a?.shadowRoot?.querySelector(".head .title")?.textContent || null };
   });
-  expect(r.android, "the app's own plugin's card drawn").toBe("Android");
+  expect(r.android, "the app's own plugin's card drawn, in her frame").toBe("Android");
   for (const t of ["nina-host-card", "nina-whatsapp-card", "nina-home-control-card", "nina-tuya-card", "nina-prana-card"]) expect(r.tags).not.toContain(t);
   expect(await wide(page)).toBeLessThanOrEqual(0);
+});
+
+test("the app's own card on her frame: its background settings her switch, switched through the app", async ({ page, nina }) => {
+  await nina.side("settings");
+  const card = page.locator('section.page[data-path="settings"] nina-android-card');
+  const nbg = card.locator("input.nbg"), nls = card.locator("input.nls");
+  await expect(nbg).toBeVisible();
+  const look = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${r.width}x${r.height} ${s.appearance}`; });
+  expect(await look(nbg)).toBe("38x22 none");
+  expect(await look(nls)).toBe("38x22 none");
+  expect(await card.evaluate((e) => e.shadowRoot.querySelectorAll("style").length), "no style of its own").toBe(0);
+  await expect(nls, "listening needs the background").toBeDisabled();
+  await nbg.click();
+  await expect.poll(() => nina.app.calls("set")).toEqual([["set", "background", true]]);
+  await expect(nls).toBeEnabled({ timeout: 4000 });
+  await nls.click();
+  await expect.poll(() => nina.app.calls("set")).toEqual([["set", "background", true], ["set", "listen", true]]);
 });

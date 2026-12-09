@@ -92,8 +92,8 @@ test("the gear opens her settings: Google's and the app's own cards, each instal
   expect(page.requests().filter((r) => r.url.includes(":8123")), "Home Assistant never asked").toEqual([]);
 });
 
-// one-screen.md B: the app's own card onto her shared sheet. It draws its own 16 px checkboxes today: fails until then
-test.fail("every on or off on her settings is her one switch, the app's own card's too", async ({ app: { page } }) => {
+// one-screen.md B: the app's own card on her frame and sheet (nina-pocket, 2026-12-09)
+test("every on or off on her settings is her one switch, the app's own card's too", async ({ app: { page } }) => {
   await click(page, "button.ha");
   await expect.poll(() => settings(page).then((s) => s && s.cards.some((c) => c.startsWith("nina-android-card"))), { timeout: 10_000 }).toBe(true);
   const { switches } = await settings(page);

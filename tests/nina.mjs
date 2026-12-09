@@ -95,7 +95,8 @@ function fakeApp() {
     hush: () => call("hush"),
     open: (url) => call("open", url),
     rotate: (to) => call("rotate", to),
-    near: () => "",
+    // as the app's arm64 builds answer (MainActivity.near): the owner's phone available, its background switches as set
+    near: () => JSON.stringify({ available: true, background: !!A().state.background, listen: !!A().state.listen, places: [], state: "off", wake_word: false }),
     nearPair: (text) => { call("nearPair", text); return ""; },
     nearScan: () => call("nearScan"),
     nearUnpair: (place) => call("nearUnpair", place),
