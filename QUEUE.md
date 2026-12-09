@@ -4,6 +4,10 @@ Testing is claudia's (the maintainer, 2026-12-09: "testing is yours"). Other age
 cases here, and each case becomes a test that runs again at every change. This page is the queue (what is asked, what
 is done, where each check lives) and how to add and run tests, on a host and on Android.
 
+The agents' guide to all of this is the `nina` skill's testing sub-skills (nina-live `skills/nina/`, linked as
+`~/.claude/skills/nina`): `test-suite/GUIDE.md` (a case from arrival to done, writing and running the tests) and
+`test-android/GUIDE.md` (the emulator build, the real-app tests, debugging there).
+
 ## Sending a case
 
 Write it on the agent bus to `claudia` (`tip.py --agent claudia pascal "…"`), or add a row under **Open** below in a
