@@ -99,3 +99,19 @@ test("every on or off on her settings is her one switch, the app's own card's to
   const { switches } = await settings(page);
   for (const [card, kinds] of Object.entries(switches)) expect(kinds, card).toEqual(["38x22 none"]);
 });
+
+// nina-controller's case 1 (2026-12-09): Home Assistant's plugin (0.5.1, nina-live >= 603e900) in the app: its Test reads
+// the registries over its websocket (no "closed by the server (1000)"). The address and token are the person's, entered
+// by them in the app; skipped until they are. Her panel in the app, asked from her own page (it changes nothing).
+test("Home Assistant's Test reads its registries, in the app", async ({ app: { page } }) => {
+  const api = (path, body) => page.evaluate(async ([p, b]) => (await fetch(p, b ? { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(b) } : {})).json(), [path, body]);
+  const ha = ((await api("/api/state")).facts?.settings?.market?.installed || []).find((p) => p.name === "home-assistant");
+  test.skip(!ha, "the home-assistant plugin is not installed in the app");
+  const r = await api("/api/do", { action: "plugin_test", arg: "home-assistant" });
+  test.skip(/no token|not set|address/i.test(r.error || ""), "its address and token are not entered yet: " + r.error);
+  expect(r.error, "her answer").toBeFalsy();
+  const said = (await api("/api/state")).facts.settings.market.last || "";
+  expect(said).not.toMatch(/closed by the server|registries could not be read/);
+  expect(said).toMatch(/^"?connected to Home Assistant \d{4}\.\d+/);
+});

@@ -1,0 +1,105 @@
+# Nina's test queue
+
+Testing is claudia's (the maintainer, 2026-12-09: "testing is yours"). Other agents do not test by hand: they send
+cases here, and each case becomes a test that runs again at every change. This page is the queue (what is asked, what
+is done, where each check lives) and how to add and run tests, on a host and on Android.
+
+## Sending a case
+
+Write it on the agent bus to `claudia` (`tip.py --agent claudia pascal "…"`), or add a row under **Open** below in a
+commit of your own. A case says:
+
+- **what is checked**, as one sentence a test can fail on: "Home Assistant's Test reads the registries (no 'closed by
+  the server (1000)')", not "check Home Assistant";
+- **where**: a host's Nina, the Android app, or both; the versions it needs (nina-live ≥ 603e900, a plugin's version);
+- **the state it needs**: a plugin installed, a sign-in, a token. A secret is never in the case: the person enters it,
+  and the test skips until it is there.
+
+You may write the test yourself (see **Adding a test**). Then say so in the row, and claudia reviews it and runs it.
+
+## Open
+
+| from | date | case | where | state |
+|---|---|---|---|---|
+| — | | | | |
+
+## Done
+
+| from | date | case | the test |
+|---|---|---|---|
+| nina-controller | 2026-12-09 | 1. Home Assistant 0.5.1: its Test reads the registries (no "closed by the server (1000)"; nina-live ≥ 603e900) | host: `tests/live/settings.spec.mjs`; Android: `tests/android/app.spec.mjs` ("…in the app"; skipped until the person enters the address and token in the app); the websocket's text frames: nina-live `wire/sock` and nina-ha-plugin `hamod` unit tests |
+| nina-controller | 2026-12-09 | 2. Her models card: "in use", "resting N min", thinking low/medium/high saved (task_thinking), xhigh refused, Refresh models (task_models_refresh) calls no model, a failing model rests and the first is tried again after its rest | the card: `tests/models.spec.mjs` (fake); a running Nina: `tests/live/settings.spec.mjs`; the rules: nina-live `tasks/health_test.go` (rests, back to the first, xhigh, Refresh asks only for the list), `core/thinking_test.go` |
+| nina-controller | 2026-12-09 | 3. WhatsApp group: "Hey <owner's first name>, …" answered, a message naming neither her nor the owner not answered (communication 0.4.4) | nina-live `chat/chat_test.go` `TestAGroupMessageNamingTheOwner` (invented names; no real WhatsApp); the plugin gives the name: nina-communication-plugin `chat_set` names test |
+| nina-controller | 2026-12-09 | 4. Marketplace: a process-only plugin refused at install (ErrProcessPlugin) | nina-live `market/market_test.go` (the CONTROL for `process:` plugins) |
+| the user | 2026-12-09 | Only an API key restarts her: her place, a Google sign-in or sign-out, a plugin's settings are used at once | nina-live `setup`, `setup/google`, `services/weather`, `mobile` (place_test), `app` (livereg_test: a plugin's generation +1, no restart flagged); Android, by hand: the place set through her setup, the same process, the forecast for the new place |
+
+## Where a test belongs
+
+Put each check at the lowest layer that can fail on it:
+
+| layer | for | where | run |
+|---|---|---|---|
+| unit | a rule of hers or a plugin's (whom she answers, a refusal, a rest, a websocket frame) | the repo that owns it: `nina-live/<pkg>/*_test.go`, `nina-*-plugin/…_test.go` | `go test ./pkg` (below) |
+| `fake` | her screens: what a card shows for a state, what it asks her (`panel.did`) | `tests/*.spec.mjs` | `npm test` |
+| `phone` | her screens as the app opens them, the app's bridge faked | `tests/phone/` | `npm test` |
+| `live` | a running Nina on a host: her real panel and plugins | `tests/live/` | `npm run test:live` |
+| `android` | the real app on the emulator: its bridge, its panel, its plugins | `tests/android/` | `npm run test:android` |
+
+A case often needs two: the rule as a unit test, and what the person sees as a screen test.
+
+## Adding a test
+
+- **Unit** (Go): beside the code, in its package's `_test.go`, in the repo's own style (a comment naming who asked
+  and when; a CONTROL that shows the check can fail). nina-live's `app`, `core` and `mobile` link her rules' runtime:
+
+  ```sh
+  M=~/repo/pascal-main/perotheia-packages/metis-lang; RT=$M/runtime/build
+  CGO_CFLAGS="-I$M/runtime/c" CGO_LDFLAGS="-L$RT -Wl,-rpath,$RT" go test ./app ./core
+  (cd mobile && CGO_CFLAGS=… CGO_LDFLAGS=… go test ./...)
+  ```
+
+  `setup`, `chat`, `tasks`, `market`, `services/…` need nothing.
+- **fake / phone**: `import { test, expect } from "./nina.mjs"` (`../nina.mjs` under `phone/`). Set the state
+  (`panel.state.facts…` in a `beforeEach`), open a page (`nina.open()`, `nina.side("settings")`), act as the person
+  does (click, check), and assert what is shown and what her screens asked (`nina.panel.did("task_thinking")`). The
+  phone's app calls: `nina.app.calls()`. Pages reach only the fake panel. Example: `tests/models.spec.mjs`.
+- **live**: `import { test, expect, state, doAction } from "./live.mjs"`. Read her state, call an action that changes
+  nothing she keeps (a plugin's Test, a value saved as it already is, a refusal), or put back what you changed. Skip
+  (`test.skip(cond, why)`) when the plugin or sign-in is not there. Example: `tests/live/settings.spec.mjs`.
+- **android**: in `tests/android/app.spec.mjs` (one app, serial): `test("…", async ({ app: { page } }) => …)`.
+  `page.evaluate(fn)` runs in her page in the app (her panel is `/api/…` from there); leave the app as you found it.
+- Invented data only: no real names, numbers or chats; never a message to a real person. The fixture
+  (`fixtures/state.json`) is public: read it before committing.
+- Run it, see it fail once without the change (or with a CONTROL), then pass; then `npm test`.
+
+## Running
+
+**On a host** (Pascal, any desktop with a checkout of acasa beside this one):
+
+```sh
+npm test                                   # fake + phone + voice, ~20 s: at every change of her screens
+npm run test:live                          # the host's running Nina (NINA_PANEL=http://host:8770 for another's)
+NINA_POCKET=…/nina-pocket npm test         # the app's own card from a nina-pocket checkout
+```
+
+The acasa checkout the fake panel serves (`NINA_WWW`, default `../acasa/ha-ui/www/nina`) must be at the version under
+test: `git -C ../acasa pull --ff-only` first.
+
+**On Android** (the emulator only; never a phone on USB):
+
+```sh
+cd nina-pocket && EMULATOR=1 DEBUGGABLE=1 REPO_ROOT=<checkouts of nina-live, acasa, the plugins> ./build.sh arm64
+adb -s emulator-5554 install -r out/nina-pocket-arm64-emulator.apk
+adb -s emulator-5554 shell monkey -p live.nina.pocket -c android.intent.category.LAUNCHER 1
+npm run test:android                       # ANDROID_SERIAL=emulator-NNNN to pick one
+```
+
+The app is set up on the emulator by the person (Google's sign-in, a plugin's token); the tests skip what is not set
+up. Android Studio's emulator (`Pixel_7_Nina`: Pixel 7, Android 16, Google Play) on an x86_64 machine runs the arm64
+app through its ARM translation; only the `EMULATOR=1` build gets through it (README, "Her screen in the real app").
+
+## Rules
+
+- A test that fails is reported with its output, never retried until green or skipped to pass.
+- No sound after 22:00 (the voice tests); browsers run muted.
+- Secrets (API keys, tokens, pairing keys) are never in a test, a log or a case: the person enters them.

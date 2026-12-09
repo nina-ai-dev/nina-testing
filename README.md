@@ -4,6 +4,9 @@ Nina's browser tests: her screens (acasa's `ha-ui/www/nina`: `shell.html`, `side
 cards, driven by [Playwright](https://playwright.dev) in Chromium. They are the check run at every step of the
 refactor of her screens (plugins give the content, her page the layout and styling).
 
+**Cases to test go through [QUEUE.md](QUEUE.md)**: how to send one, where each kind of check belongs, how to add a
+test and how to run them on a host and on Android.
+
 ```sh
 npm install && npx playwright install chromium
 npm test                  # fake + voice: her screens against a fake panel (~20 s)
@@ -22,7 +25,7 @@ npm run inventory         # what her screens show (top bar, tabs, each page's ca
 | `fake` | `fake/panel.mjs`, `fixtures/state.json` | her screen whole (`shell`), her top bar's buttons and what each does (`topbar`), her status line in each state (`status`), her conversation (`chat`), her side page's tabs and every page's cards drawn, each plugin's settings card present with its plugin and gone without it, a tool bringing its page up and home again (`side`), how her pages look (`look`, screenshots) |
 | `voice` | the fake panel, a recording as the microphone | a remote screen's microphone: 20 ms frames of 16 kHz s16le over `/api/audio`, the recording's sound (compared with a control), silence as silence, mic off; her voice played and cut, waiting its turn (`hold`, `floor`). Runs after `fake`, alone: a busy machine drops the fake microphone's sound |
 | `android` | the real Nina Pocket on an Android emulator | her screen in the app itself, through its WebView: the phone project's checks against the app's own bridge and panel. By hand (`npm run test:android`), not in `npm test` |
-| `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
+| `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `settings`: her plugins' Tests and her models (nothing she keeps changed). `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
 
 **The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from acasa, `/plugins/<name>/` from her
 installed plugins' web folders, `/personas/`) and answers her panel's API (`/api/state`, `/api/conversation`,
@@ -76,9 +79,9 @@ branches move into one device layer (nina-live `docs/design/one-screen.md`).
 **Her screen in the real app** (`tests/android/`, the `android` project, `npm run test:android`): the same checks
 against Nina Pocket itself on an Android emulator: the app's own `window.NinaApp` (its methods, the switches it holds),
 her mic and voice switched through it and back, the turn turning the emulator's screen and back, the gear to her
-settings (Google's card, the app's own, no host's plugins, Home Assistant never asked), her status in one word. One
-check is expected to fail until one-screen.md B: the app's own card still draws 16 px checkboxes, not her switch.
-Every check leaves the app as it found it.
+settings (Google's card, the app's own, no host's plugins, Home Assistant never asked), her status in one word, every on
+or off on her settings her one switch (the app's own card's too, since one-screen.md B), Home Assistant's Test when the
+person has set it up in the app. Every check leaves the app as it found it.
 - The app: nina-pocket `EMULATOR=1 ./build.sh arm64` (`out/nina-pocket-arm64-emulator.apk`). Android Studio's emulator
   on an x86_64 machine runs arm64 apps through its ARM translation, and only this build gets through it (no processor
   features read from the host, no wake word; nina-pocket `build.sh`). Install it, open it, and set it up (her Google
