@@ -5,6 +5,7 @@
   "scripts": {
     "test": "playwright test --project=fake --project=phone --project=voice",
     "test:phone": "playwright test --project=phone",
+    "test:android": "playwright test --project=android",
     "test:ui": "playwright test --project=fake --ui",
     "test:live": "playwright test --project=live",
     "test:unit": "node scripts/unit.mjs",

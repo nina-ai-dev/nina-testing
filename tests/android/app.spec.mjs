@@ -1,0 +1,95 @@
+// Her screen in the real Nina Pocket on an Android emulator (the android project: app.mjs). The phone project's checks
+// (tests/phone/, the app's bridge faked) against the app itself: its own window.NinaApp, its own panel, its plugins.
+// Run by hand when the app has changed (npm run test:android), never in npm test: it needs the emulator and the app set
+// up on it. Every check leaves the app as it found it (a switch turned back, the screen turned back).
+import { test, expect } from "./app.mjs";
+
+test.describe.configure({ mode: "serial" }); // one app, one screen
+
+const top = (p) => p.evaluate(() => {
+  const r = document.querySelector("nina-card").shadowRoot, b = (s) => r.querySelector(s);
+  const shown = (e) => !!e && getComputedStyle(e).display !== "none" && !e.hidden;
+  const st = b(".state");
+  return { remote: document.body.classList.contains("remote"), getapp: shown(b("button.getapp")), gear: b("button.ha").title,
+    turn: shown(b("button.turn")), turnBeforeGear: !!b("button.turn") && b("button.turn").nextElementSibling === b("button.ha"),
+    mic: b('button[data-p="mic"]').classList.contains("on"), voice: b('button[data-p="voice"]').classList.contains("on"),
+    state: st.textContent, stateHigh: st.getBoundingClientRect().height, stateFont: parseFloat(getComputedStyle(st).fontSize),
+    wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, size: [innerWidth, innerHeight] };
+});
+const click = (p, sel) => p.evaluate((s) => document.querySelector("nina-card").shadowRoot.querySelector(s).click(), sel);
+const app = (p, ...a) => p.evaluate((a) => window.NinaApp[a[0]](...a.slice(1)), a);
+// her settings page in the gear's frame (same origin)
+const settings = (p) => p.evaluate(() => {
+  const f = [...document.querySelectorAll("iframe")].find((f) => /side\.html\?page=settings/.test(f.src));
+  if (!f?.contentDocument) return null;
+  const d = f.contentDocument, w = f.contentWindow, sec = d.querySelector('section.page[data-path="settings"]');
+  if (!sec?.classList.contains("on")) return null;
+  const cards = [...sec.children].filter((e) => e.localName.startsWith("nina-"));
+  const h = (e) => e.shadowRoot?.querySelector("h3, h2, .title")?.textContent.trim() || null;
+  const boxes = (e) => [...(e.shadowRoot?.querySelectorAll("input[type=checkbox], button.switch") || [])].filter((x) => x.offsetParent)
+    .map((x) => { const r = x.getBoundingClientRect(); return `${r.width}x${r.height} ${w.getComputedStyle(x).appearance}`; });
+  return { cards: cards.map((e) => `${e.localName}: ${h(e)}`), wide: d.documentElement.scrollWidth - d.documentElement.clientWidth,
+    switches: Object.fromEntries(cards.map((e) => [e.localName, [...new Set(boxes(e))]]).filter(([, b]) => b.length)) };
+});
+
+test("her screen opens as in the app: her screen alone, no QR code to the app, the gear is her settings, the turn before it", async ({ app: { page } }) => {
+  expect(page.url).toMatch(/\/nina\/shell\.html\?remote&fps=20,8&lite&scale=0\.7$/); // as mobile/persona.go opens it
+  expect(await top(page)).toMatchObject({ remote: true, getapp: false, gear: "Her settings", turn: true, turnBeforeGear: true });
+  expect((await top(page)).wide, "nothing wider than the phone").toBeLessThanOrEqual(0);
+});
+
+test("the app's bridge: what her screens call, and the switches it holds", async ({ app: { page } }) => {
+  const m = await page.evaluate(() => { const o = []; for (const k in window.NinaApp) if (typeof window.NinaApp[k] === "function") o.push(k); return o.sort(); });
+  expect(m).toEqual(["get", "hush", "near", "nearPair", "nearScan", "nearUnpair", "open", "rotate", "say", "set"]);
+  for (const k of ["mic", "voice", "radio"]) expect(typeof (await app(page, "get", k)), k).toBe("boolean");
+});
+
+test("her status is one word on one line", async ({ app: { page } }) => {
+  const t = await top(page);
+  expect(t.state.trim()).toMatch(/^\S+$/);
+  expect(t.stateHigh, "one line").toBeLessThan(t.stateFont * 2);
+});
+
+test("her mic and voice are the app's: shown as it holds them, switched through it, never her panel's prefs", async ({ app: { page } }) => {
+  for (const k of ["mic", "voice"]) {
+    const was = await app(page, "get", k);
+    expect((await top(page))[k], `${k} shown as the app holds it`).toBe(was);
+    await click(page, `button[data-p="${k}"]`);
+    await expect.poll(() => app(page, "get", k), `${k} switched in the app`).toBe(!was);
+    await expect.poll(() => top(page).then((t) => t[k])).toBe(!was);
+    await click(page, `button[data-p="${k}"]`); // back as it was
+    await expect.poll(() => app(page, "get", k)).toBe(was);
+  }
+  expect(page.requests().filter((r) => r.url.includes("/api/prefs") && r.method === "POST"), "her panel's prefs untouched").toEqual([]);
+});
+
+test("the turn turns the phone's screen, and back", async ({ app: { page } }) => {
+  const [w, h] = (await top(page)).size;
+  expect(w, "upright to begin with").toBeLessThan(h);
+  await click(page, "button.turn");
+  await expect.poll(() => top(page).then((t) => t.size[0] > t.size[1]), { timeout: 10_000 }).toBe(true);
+  expect(await top(page)).toMatchObject({ gear: "Her settings", wide: 0 });
+  expect(await page.evaluate(() => localStorage.getItem("nina.layout")), "no layout kept in the page").toBe(null);
+  await click(page, "button.turn");
+  await expect.poll(() => top(page).then((t) => t.size[0] < t.size[1]), { timeout: 10_000 }).toBe(true);
+});
+
+test("the gear opens her settings: Google's and the app's own cards, no host's plugins, Home Assistant never asked", async ({ app: { page } }) => {
+  await click(page, "button.ha");
+  await expect.poll(() => settings(page), { timeout: 10_000 }).not.toBe(null);
+  await expect.poll(() => settings(page).then((s) => s.cards), { timeout: 10_000 }).toContain("nina-android-card: Android");
+  const s = await settings(page);
+  expect(s.cards).toContain("nina-setup-card: Google");
+  for (const t of ["nina-host-card", "nina-whatsapp-card", "nina-home-control-card", "nina-tuya-card", "nina-prana-card"])
+    expect(s.cards.join("\n")).not.toContain(t);
+  expect(s.wide, "nothing wider than the phone").toBeLessThanOrEqual(0);
+  expect(page.requests().filter((r) => r.url.includes(":8123")), "Home Assistant never asked").toEqual([]);
+});
+
+// one-screen.md B: the app's own card onto her shared sheet. It draws its own 16 px checkboxes today: fails until then
+test.fail("every on or off on her settings is her one switch, the app's own card's too", async ({ app: { page } }) => {
+  await click(page, "button.ha");
+  await expect.poll(() => settings(page).then((s) => s && s.cards.some((c) => c.startsWith("nina-android-card"))), { timeout: 10_000 }).toBe(true);
+  const { switches } = await settings(page);
+  for (const [card, kinds] of Object.entries(switches)) expect(kinds, card).toEqual(["38x22 none"]);
+});

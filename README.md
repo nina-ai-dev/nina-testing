@@ -21,6 +21,7 @@ npm run inventory         # what her screens show (top bar, tabs, each page's ca
 |---|---|---|
 | `fake` | `fake/panel.mjs`, `fixtures/state.json` | her screen whole (`shell`), her top bar's buttons and what each does (`topbar`), her status line in each state (`status`), her conversation (`chat`), her side page's tabs and every page's cards drawn, each plugin's settings card present with its plugin and gone without it, a tool bringing its page up and home again (`side`), how her pages look (`look`, screenshots) |
 | `voice` | the fake panel, a recording as the microphone | a remote screen's microphone: 20 ms frames of 16 kHz s16le over `/api/audio`, the recording's sound (compared with a control), silence as silence, mic off; her voice played and cut, waiting its turn (`hold`, `floor`). Runs after `fake`, alone: a busy machine drops the fake microphone's sound |
+| `android` | the real Nina Pocket on an Android emulator | her screen in the app itself, through its WebView: the phone project's checks against the app's own bridge and panel. By hand (`npm run test:android`), not in `npm test` |
 | `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
 
 **The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from acasa, `/plugins/<name>/` from her
@@ -71,6 +72,22 @@ every frame with one state (mic, voice, radio) and a list of the calls her pages
 phone's plugins are Google's and the app's own (`nina-android`, its card from a nina-pocket checkout: `NINA_POCKET`).
 They hold what the phone does differently (her mic and voice, the turn, the gear, the radio, her settings) while those
 branches move into one device layer (nina-live `docs/design/one-screen.md`).
+
+**Her screen in the real app** (`tests/android/`, the `android` project, `npm run test:android`): the same checks
+against Nina Pocket itself on an Android emulator: the app's own `window.NinaApp` (its methods, the switches it holds),
+her mic and voice switched through it and back, the turn turning the emulator's screen and back, the gear to her
+settings (Google's card, the app's own, no host's plugins, Home Assistant never asked), her status in one word. One
+check is expected to fail until one-screen.md B: the app's own card still draws 16 px checkboxes, not her switch.
+Every check leaves the app as it found it.
+- The app: nina-pocket `EMULATOR=1 ./build.sh arm64` (`out/nina-pocket-arm64-emulator.apk`). Android Studio's emulator
+  on an x86_64 machine runs arm64 apps through its ARM translation, and only this build gets through it (no processor
+  features read from the host, no wake word; nina-pocket `build.sh`). Install it, open it, and set it up (her Google
+  sign-in) by hand.
+- The emulator: Android Studio's (`Pixel_7_Nina` here: Pixel 7, Android 16, Google Play). `ANDROID_SERIAL` picks one
+  (`emulator-NNNN` only); without it, the only emulator running. The tests never address anything but an emulator.
+- How: the app's WebView DevTools socket forwarded by adb (`webview_devtools_remote_<pid>`), one page driven over the
+  DevTools protocol (`tests/android/app.mjs`). Playwright's `connectOverCDP` needs browser features a WebView lacks, and
+  its `_android` mode reads every device adb sees (phones on USB too).
 
 **Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own
 (`npx playwright test look --update-snapshots`). The clock is fixed, `Math.random` seeded (her backgrounds, her blinks),
