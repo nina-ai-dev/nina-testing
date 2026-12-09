@@ -53,6 +53,14 @@ for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) {
   });
 }
 
+test("her plugins card has no Restart Nina, even with a change waiting (her plugins are modules she loads herself)", async ({ page, nina, panel }) => {
+  panel.state.facts.settings.market.restart = true; // an older panel's word: a plugin waiting for her restart
+  await nina.side("settings");
+  const card = page.locator('section.page[data-path="settings"] nina-plugins-card');
+  await expect(card.locator("button.refresh")).toBeVisible(); // the card drawn, its market taken
+  await expect(card.getByRole("button", { name: /^Restart Nina$/ })).toHaveCount(0); // each plugin's own Restart stays
+});
+
 test("without Home Assistant's plugin, no Home Assistant tab", async ({ nina, panel }) => {
   const st = panel.state.facts.settings;
   st.plugins = st.plugins.filter((p) => p.name !== "home-assistant");
