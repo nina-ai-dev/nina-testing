@@ -56,6 +56,12 @@ while she is awake, and when no Nina answers there. Every test browser runs mute
 plays reaches this machine's speakers. Pascal, 2026-12-08: the three requests woke her ~1 s into the recording and were heard as
 "Hey Nina, what time is it?"; the two negatives did not wake her.
 
+**Her pages' scrolling** (`tests/pages.spec.mjs`, both layouts): three kinds of page. Home: the page scrolls, no
+card does (every part of its cards that could scroll is given 1500 px more, and none does). A page of one card (music,
+agenda, weather, communication): the card fills the page to its bottom, the page never scrolls, the card's content
+scrolls with her thin scrollbar (2000 px more), again after the window changes. Settings and surprises: the page
+scrolls through its cards.
+
 **Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own
 (`npx playwright test look --update-snapshots`). The clock is fixed, `Math.random` seeded (her backgrounds, her blinks),
 SVG animations held at their start. A change of look on purpose: update them, look at the new images, commit them.

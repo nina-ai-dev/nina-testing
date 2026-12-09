@@ -9,7 +9,7 @@ const NOT_YET = new Set([
 // the cards not in her frame (Nina.Base: .head, then .content) yet: the same rule, a list that only shrinks
 const NOT_FRAMED = new Set([
   "nina-weather-card", // the forecast graph: content in other cards' frames, not a card of its own
-  "nina-home-control-card", "nina-photos-card", "nina-video-card", "nina-media-card", "nina-chat-card", "nina-stage-card",
+  "nina-home-control-card", "nina-photos-card", "nina-video-card", "nina-media-card", "nina-stage-card",
 ]);
 
 const PAGES = ["home", "communication", "music", "agenda", "weather", "surprises", "settings"];
@@ -90,12 +90,13 @@ for (const vp of LAYOUTS) test.describe(`${vp.width}×${vp.height}`, () => {
           // long content in a short slot
           const filler = document.createElement("div"); filler.className = "note"; filler.style.height = "600px"; filler.textContent = "…";
           content.appendChild(filler);
+          const filled = host.hasAttribute("data-fill"); host.removeAttribute("data-fill"); // a card its page fills: as in any slot here (its page: pages.spec)
           host.style.setProperty("--card-max-height", "160px");
           const cs = getComputedStyle(content), hb = head.getBoundingClientRect(), cb = content.getBoundingClientRect();
           const out = { scrolls: content.scrollHeight > content.clientHeight, overflow: cs.overflowY, thin: cs.scrollbarWidth,
             headShown: hb.height > 0, apart, fits: Math.round(cb.bottom - hb.top) <= 160 + 1 };
           content.scrollTop = 200; out.scrolled = content.scrollTop > 0;
-          filler.remove(); host.style.removeProperty("--card-max-height");
+          filler.remove(); host.style.removeProperty("--card-max-height"); if (filled) host.setAttribute("data-fill", "");
           return out;
         }, i);
         if (!r) continue;
