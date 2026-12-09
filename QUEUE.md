@@ -25,7 +25,7 @@ You may write the test yourself (see **Adding a test**). Then say so in the row,
 
 | from | date | case | where | state |
 |---|---|---|---|---|
-| — | | | | |
+| the user | 2026-12-09 | Her own web search (nina-search-plugin, in place of SearXNG): installed on a host and in the app, `web_search` answers from it (her log's `searched` line says `backend: plugin`); with DuckDuckGo's bot check, Google's results still come back | unit and in her module host: nina-search-plugin `go test ./...`; nina-live `websearch/engine_test.go`; live and Android: to write once the plugin has a release (open) | open |
 
 ## Done
 
