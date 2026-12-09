@@ -3,8 +3,8 @@
 //   one: a card opened as its page (music, agenda, weather, communication): the page does not scroll, the card fills
 //        it, its head stays, its content scrolls inside (her thin scrollbar);
 //   many: settings, surprises: the page scrolls, a card may scroll its own part.
-// On every page her top bar stays where it is (the window never scrolls: her page does, under it); on Home her clock
-// stays too, only the cards under it scroll (the user, 2026-12-09: as the communication page keeps its head).
+// On every page her top bar stays where it is (the window never scrolls: her page does, under it); Home's clock and
+// date scroll away with its cards (the user, 2026-12-09: a clock held in place was not natural).
 // Exhaustive: every element of a page's cards that could scroll (overflow auto or scroll) is given more than it shows.
 import { test, expect } from "./nina.mjs";
 
@@ -15,7 +15,7 @@ const LAYOUTS = [{ name: "landscape", width: 1280, height: 800 }, { name: "portr
 const ALL = `(sec) => { const out = []; const walk = (r) => { for (const e of r.querySelectorAll("*")) { out.push(e); if (e.shadowRoot) walk(e.shadowRoot); } }; walk(sec); return out; }`;
 
 // a page made long (2000 px more at its end), then scrolled to its end: the window never scrolls, the page (its section)
-// does, its cards move; her top bar and the page's head (on Home her clock) stay where they were
+// does, its cards move; her top bar stays where it was; headStays: whether the given head (Home's clock) stayed too
 const scrolled = (page, path, headSel) => page.evaluate(([p, hs]) => {
   const sec = document.querySelector(`section.page[data-path="${p}"]`), nav = document.querySelector("nav");
   const f = document.createElement("div"); f.style.height = "2000px"; sec.append(f);
@@ -60,7 +60,7 @@ for (const L of LAYOUTS) {
       expect(r.could, "the parts that could scroll were found").toBeGreaterThan(0);
       expect(r.scrolls, "a part of a card on Home scrolls by itself").toEqual([]);
       const m = await scrolled(page, "home", ".clock");
-      expect(m, "Home's cards scroll under her top bar and her clock, which stay").toEqual({ window: false, page: true, cardsMoved: true, navStays: true, headStays: true });
+      expect(m, "Home's clock and cards scroll under her top bar, which stays").toEqual({ window: false, page: true, cardsMoved: true, navStays: true, headStays: false });
     });
 
     for (const path of Object.keys(KIND).filter((p) => KIND[p] === "one")) {

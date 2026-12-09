@@ -61,7 +61,7 @@ card does (every part of its cards that could scroll is given 1500 px more, and 
 agenda, weather, communication): the card fills the page to its bottom, the page never scrolls, the card's content
 scrolls with her thin scrollbar (2000 px more), again after the window changes. Settings and surprises: the page
 scrolls through its cards. On every page her top bar stays put (the window never scrolls, her page does under it);
-on Home her clock stays too, only the cards scroll. The settings card-by-card screenshots use a 1400 px tall window,
+Home's clock and date scroll with its cards. The settings card-by-card screenshots use a 1400 px tall window,
 each card whole in view.
 
 **Screenshots** (`tests/look.spec.mjs-snapshots/`) are this machine's (its fonts): another machine makes its own
