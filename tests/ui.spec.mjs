@@ -179,3 +179,59 @@ test("no card's own style reaches her frame's parts", async ({ page, nina }) => 
   }
   expect([...new Set(hits)]).toEqual([]);
 });
+
+// on or off: her one switch (the user, 2026-12-09: checkboxes did not look organic beside the narration card's switch).
+// A checkbox, whoever's card it is (hers or a plugin's), is drawn as her button.switch: the same pixels off and on, and
+// it still toggles; every checkbox on her pages has its size and colours (radios stay radios: one of a few)
+test("every on or off on her pages is her one switch", async ({ page, nina }) => {
+  await nina.side("settings");
+  await page.waitForFunction(() => !!window.Nina?.ui);
+  await page.evaluate(() => {
+    const h = document.createElement("div"); h.id = "canary";
+    h.style.cssText = "position:fixed;left:0;top:0;z-index:99;padding:10px;background:#14100e";
+    document.body.append(h);
+    const r = h.attachShadow({ mode: "open" }); r.adoptedStyleSheets = [window.Nina.ui.sheet];
+    // a card's own old rule (16 px, accent colour) after her sheet: her switch still wins
+    const own = new CSSStyleSheet(); own.replaceSync(".old input { width: 16px; height: 16px; accent-color: #d97757; margin: 4px; }");
+    r.adoptedStyleSheets = [window.Nina.ui.sheet, own];
+    r.innerHTML = `<div class="old" style="display:flex;gap:10px">
+      <input type="checkbox" id="c0"><button class="switch" id="s0"></button>
+      <input type="checkbox" id="c1" checked><button class="switch on" id="s1"></button></div>`;
+  });
+  const canary = page.locator("#canary");
+  const shot = (id) => canary.locator(`#${id}`).screenshot({ animations: "disabled" });
+  expect(Buffer.compare(await shot("c0"), await shot("s0")), "a checkbox off looks as her switch off").toBe(0);
+  expect(Buffer.compare(await shot("c1"), await shot("s1")), "a checkbox on looks as her switch on").toBe(0);
+  // it still toggles, and says so
+  const flipped = await page.evaluate(() => new Promise((ok) => {
+    const c = document.querySelector("#canary").shadowRoot.querySelector("#c0");
+    c.addEventListener("change", () => ok(c.checked), { once: true }); c.click(); }));
+  expect(flipped).toBe(true);
+  await page.evaluate(() => document.querySelector("#canary").remove());
+
+  const seen = new Set(), wrong = [];
+  for (const path of PAGES) {
+    await nina.side(path);
+    await expect(page.locator(`section.page[data-path="${path}"]`)).toHaveClass(/\bon\b/);
+    await page.waitForLoadState("networkidle");
+    const r = await page.evaluate(() => { const out = [];
+      const walk = (root) => root.querySelectorAll("*").forEach((e) => {
+        if (!e.shadowRoot) return;
+        for (const c of e.shadowRoot.querySelectorAll("input[type=checkbox]")) {
+          const cs = getComputedStyle(c);
+          out.push({ tag: e.localName, w: cs.width, h: cs.height, app: cs.appearance, bg: cs.backgroundColor, on: c.checked, img: cs.backgroundImage.startsWith("radial-gradient") });
+        }
+        walk(e.shadowRoot);
+      });
+      walk(document.querySelector("section.page.on")); return out; });
+    for (const c of r) {
+      seen.add(c.tag);
+      const want = { w: "38px", h: "22px", app: "none", bg: c.on ? "rgb(217, 119, 87)" : "rgba(255, 255, 255, 0.25)", img: true };
+      const got = { w: c.w, h: c.h, app: c.app, bg: c.bg, img: c.img };
+      if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${path}: ${c.tag} ${JSON.stringify(got)}`);
+    }
+  }
+  test.info().annotations.push({ type: "cards with switches", description: [...seen].sort().join(", ") });
+  expect([...seen], "her own cards' and her plugins' checkboxes were found").toEqual(expect.arrayContaining(["nina-settings-card", "nina-models-card", "nina-host-card", "nina-whatsapp-card", "nina-chat-card"]));
+  expect(wrong, "a checkbox not drawn as her switch").toEqual([]);
+});
