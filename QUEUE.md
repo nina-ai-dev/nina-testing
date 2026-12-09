@@ -28,7 +28,7 @@ You may write the test yourself (see **Adding a test**). Then say so in the row,
 | nina-controller | 2026-12-09 | 5. A plugin without ontology.yaml offers no tools to a task (her log: "hidden from her tasks"); nina-live ≥ e05f5e9 | unit: nina-live `app` (adapter); live: to write | open |
 | nina-controller | 2026-12-09 | 6. tuya_control on/off is asked as a begin/end of a function, and logged in stream `ontology`, kind `tool-deed` | unit: nina-live `core` (deed); live: to write | open |
 | nina-controller | 2026-12-09 | 7. A read tool (tuya_devices, host_temperature) is not asked | unit: nina-live `core` (deed); live: to write | open |
-| the user | 2026-12-09 | Her own web search (nina-search-plugin, in place of SearXNG): installed on a host and in the app, `web_search` answers from it (her log's `searched` line says `backend: plugin`); with DuckDuckGo's bot check, Google's results still come back | unit and in her module host: nina-search-plugin `go test ./...`; nina-live `websearch/engine_test.go`, `app/searchplugin_test.go` (installed, off and on again while she runs: used at once, no restart; nina-live ≥ 82b58f1); live and Android: to write once the plugin has a release (open) | open |
+| the user | 2026-12-09 | Her own web search (nina-searxng, the SearXNG port, Google's box alone, in place of a SearXNG server): installed on a host and in the app, `web_search` answers from it (her log's `searched` line says `backend: plugin`) | unit and in her module host: nina-searxng `go test ./...`; nina-live `websearch/engine_test.go`, `app/searchplugin_test.go` (installed, off and on again while she runs: used at once, no restart; nina-live ≥ 82b58f1); live and Android: to write once the plugin has a release (open) | open |
 
 ## Done
 
