@@ -139,6 +139,25 @@ test.describe("a video on her stage when her screen starts again", () => {
     expect(nina.panel.did("stage_audio"), "no program audio told to her").toEqual([]);
   });
 
+  // beside her pages the record is kept for later, with no player behind it: it says not playing (claudia's first tablet
+  // run found it 'playing'; nina-kiosk 479f090); turned upright, it is shown still (nina-controller, 2026-12-11)
+  test.describe("beside her pages", () => {
+    test.use({ viewport: { width: 839, height: 412 } });
+    test("kept, not playing; turned upright, shown still", async ({ page, nina }) => {
+      saved(nina.panel, 10);
+      await nina.open();
+      await nina.connected();
+      await expect.poll(() => shown(page)).toEqual({ what: "videos", playing: false, autoplay: null });
+      expect(await page.evaluate(() => window.__ninaShell.faceStage)).toBe(false);
+      await page.setViewportSize({ width: 412, height: 839 });
+      await expect.poll(() => page.evaluate(() => window.__ninaShell.faceStage)).toBe(true);
+      await expect.poll(() => shown(page)).toEqual({ what: "videos", playing: false, autoplay: "0" });
+      await page.waitForTimeout(1500);
+      expect(await shown(page)).toEqual({ what: "videos", playing: false, autoplay: "0" });
+      expect(nina.panel.did("stage_audio"), "no program audio told to her").toEqual([]);
+    });
+  });
+
   test("CONTROL: saved more than half an hour ago, nothing is shown again", async ({ page, nina }) => {
     saved(nina.panel, 31);
     await nina.open();
