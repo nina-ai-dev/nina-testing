@@ -33,7 +33,7 @@ export function check(suite, ops, plugins) {
     if (!p) { bad.push(`${op}: no plugin ${m.plugin}`); continue; }
     if (!p.tools.includes(m.tool)) bad.push(`${op}: ${m.tool} is not a tool of ${m.plugin}'s plugin.yaml`);
     const want = ops[op], tied = p.adapter[m.tool];
-    const same = want === "read" ? tied === "read"
+    const same = want === "read" ? tied === "read" || (tied && typeof tied === "object" && Object.keys(tied).join() === "read") // {read: CLASS}
       : tied && typeof tied === "object" && tied.deed === want.deed && tied.class === want.class;
     if (!same) bad.push(`${op}: ${m.tool} is tied as ${JSON.stringify(tied)}, the field says ${JSON.stringify(want)}`);
     if (!m.tests?.length) bad.push(`${op}: no test named`);
