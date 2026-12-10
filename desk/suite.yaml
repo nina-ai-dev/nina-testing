@@ -1,0 +1,37 @@
+# The desk's suite (plugin-desk, s-72d06f8e; the user, 2026-12-10: "create test suite for this plugin, send it to
+# claudia to integrate into CI"). Every operation of the desk field (nina-narratives ontology/fields/desk.yaml) is
+# here: the plugin that provides it, its tool, and the unit tests that call that tool. scripts/desk.mjs checks the map
+# against the field, each plugin's plugin.yaml and ontology.yaml and its tests, then runs them (npm run test:desk).
+# A new operation in the field, or a tool renamed, fails the map until it is here.
+plugins:
+  google-services:
+    repo: nina-google-plugin         # a checkout beside this one, or NINA_GOOGLE_PLUGIN
+    go: [{dir: ., env: {CGO_ENABLED: "0"}, pkg: ./gmod}]
+    version: 0.11.0                  # the deeds (invite, write, change, remove, share)
+  feeds:
+    repo: nina-feeds-plugin          # or NINA_FEEDS_PLUGIN
+    go: [{dir: ., env: {CGO_ENABLED: "0"}, pkg: ./moduletest}]   # the module built for wasip1, run in Nina's module host
+    version: 0.1.1
+operations:
+  list_calendars: {plugin: google-services, tool: google_calendars, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  list_events: {plugin: google-services, tool: google_calendar_events, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  find_free_time: {plugin: google-services, tool: google_free_time, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  add_event: {plugin: google-services, tool: google_calendar_add, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  invite: {plugin: google-services, tool: google_calendar_invite, tests: [TestHerDeedsOnTheDesk]}
+  find_documents: {plugin: google-services, tool: google_docs_find, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  read_document: {plugin: google-services, tool: google_doc_read, tests: [TestItsToolsAnswerAsTheProcessDid]}
+  write_document: {plugin: google-services, tool: google_doc_write, tests: [TestHerDeedsOnTheDesk]}
+  change_document: {plugin: google-services, tool: google_doc_change, tests: [TestHerDeedsOnTheDesk]}
+  remove_document: {plugin: google-services, tool: google_doc_remove, tests: [TestHerDeedsOnTheDesk]}
+  share_document: {plugin: google-services, tool: google_doc_share, tests: [TestHerDeedsOnTheDesk]}
+  list_feeds: {plugin: feeds, tool: feeds_list, tests: [TestFollowingAFeed]}
+  read_stories: {plugin: feeds, tool: feeds_read, tests: [TestTheStoriesOfTheFeedsFollowed, TestTheHeadlines]}
+  follow_feed: {plugin: feeds, tool: feeds_follow, tests: [TestFollowingAFeed]}
+  unfollow_feed: {plugin: feeds, tool: feeds_unfollow, tests: [TestFollowingAFeed]}
+# What the inspiring OpenClaw skills do that no desk plugin provides yet (read as text, 2026-12-10): no test until a
+# provider is asked for. Not operations of the field's own, except where named.
+not_provided:
+  - "calendars beyond Google: CalDAV (iCloud, Fastmail, Nextcloud) — caldav-calendar, calendar-scheduling, fastmail"
+  - "an event moved, changed or removed, and an invitation answered (update_event, delete_event, respond_to_event) — calendar-scheduling, fastmail"
+  - "notes and wikis beyond Drive: Notion, BookStack, Anki — better-notion, bookstack, anki-connect"
+  - "a feed's stories marked read (blogwatcher's read/unread); a story's publisher weighed (the field's own open item)"
