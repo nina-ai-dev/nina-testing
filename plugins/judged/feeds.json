@@ -1,0 +1,18 @@
+{
+ "add(feed)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "go",
+  "standing": "go"
+ },
+ "remove(feed)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ }
+}

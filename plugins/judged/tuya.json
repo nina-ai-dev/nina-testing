@@ -1,0 +1,26 @@
+{
+ "begin(function)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "end(function)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "set(function)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ }
+}

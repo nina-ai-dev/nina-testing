@@ -26,7 +26,14 @@ const newer = (have, want) => { // have >= want, both "MAJOR.MINOR.PATCH"
 // check: what is wrong with the map, given the field's operations and each plugin's manifest, adapter and test names
 export function check(suite, ops, plugins) {
   const bad = [];
-  for (const op of Object.keys(ops)) if (!suite.operations?.[op]) bad.push(`${op}: in the field, not in the suite`);
+  for (const op of Object.keys(ops)) if (!suite.operations?.[op] && !suite.coming?.[op]) bad.push(`${op}: in the field, not in the suite`);
+  for (const [op, c] of Object.entries(suite.coming || {})) { // an operation a release to come provides: named, not tested yet
+    if (!(op in ops)) bad.push(`${op}: coming, but not an operation of the field`);
+    if (suite.operations?.[op]) bad.push(`${op}: both coming and in the suite`);
+    const tied = plugins[c.plugin]?.adapter[c.tool];
+    if (tied && typeof tied === "object" && tied.deed === ops[op]?.deed && tied.class === ops[op]?.class)
+      bad.push(`${op}: ${c.tool} is tied now: move it from coming to operations, with its tests`);
+  }
   for (const [op, m] of Object.entries(suite.operations || {})) {
     if (!(op in ops)) { bad.push(`${op}: in the suite, not an operation of the field`); continue; }
     const p = plugins[m.plugin];
@@ -76,6 +83,7 @@ if (process.argv.includes("--control")) { // each wrong map is caught
   const clone = () => JSON.parse(JSON.stringify(suite));
   const cases = [
     ["an operation left out", (s) => { delete s.operations.share_document; }],
+    ["a coming operation already provided", (s) => { s.coming = { ...s.coming, change_document: { plugin: "google-services", tool: "google_doc_change" } }; delete s.operations.change_document; }],
     ["a tool renamed", (s) => { s.operations.invite.tool = "google_calendar_ask"; }],
     ["a test that does not exist", (s) => { s.operations.change_document.tests = ["TestNothing"]; }],
     ["a deed tied to the wrong operation", (s) => { s.operations.remove_document.tool = "google_doc_change"; }],
@@ -95,7 +103,8 @@ if (process.argv.includes("--control")) { // each wrong map is caught
 const bad = check(suite, ops, plugins);
 for (const [op, m] of Object.entries(suite.operations)) console.log(`${op.padEnd(16)} ${m.plugin}/${m.tool}  ${m.tests.join(", ")}`);
 if (bad.length) { console.error("\nthe map is wrong:\n  " + bad.join("\n  ")); process.exit(1); }
-console.log(`\nthe map: ${Object.keys(ops).length} operations, each with its tool and tests`);
+const soon = Object.keys(suite.coming || {});
+console.log(`\nthe map: ${Object.keys(ops).length - soon.length} operations, each with its tool and tests${soon.length ? `; coming: ${soon.join(", ")}` : ""}`);
 if (process.argv.includes("--map")) process.exit(0);
 
 let ok = run("python3", [path.join(nn, "ontology", "providers.py"), "--strict", ...Object.values(plugins).map((p) => p.dir)]);

@@ -1,0 +1,66 @@
+{
+ "add(appointment)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "go",
+  "standing": "go"
+ },
+ "add(entry)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "go",
+  "standing": "go"
+ },
+ "add(record)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "go",
+  "standing": "go"
+ },
+ "invite(person)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "publish(record)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ },
+ "remove(entry)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ },
+ "remove(record)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ },
+ "revise(document)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "turned_away",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "turned_away"
+ }
+}

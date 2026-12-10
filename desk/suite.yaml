@@ -28,6 +28,11 @@ operations:
   read_stories: {plugin: feeds, tool: feeds_read, tests: [TestTheStoriesOfTheFeedsFollowed, TestTheHeadlines]}
   follow_feed: {plugin: feeds, tool: feeds_follow, tests: [TestFollowingAFeed]}
   unfollow_feed: {plugin: feeds, tool: feeds_unfollow, tests: [TestFollowingAFeed]}
+# Operations of the field a release to come provides: named here, tested when it is out (then moved to operations:
+# the map fails once the tool is tied, so this list cannot go stale).
+coming:
+  archive_document: {plugin: google-services, tool: google_doc_archive,
+                     release: "with the adapters' read classes, after a Nina with nina-live 52d0f74 or later is on every host"}
 # What the inspiring OpenClaw skills do that no desk plugin provides yet (read as text, 2026-12-10): no test until a
 # provider is asked for. Not operations of the field's own, except where named.
 not_provided:

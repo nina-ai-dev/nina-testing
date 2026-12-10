@@ -1,0 +1,96 @@
+# The plugins' tests (plugins/README.md): each marketplace plugin alone (component), then its group (component
+# integration), both judged by her rules (the director of nina-narratives' SITL). No keys, no Nina, no network beyond
+# GitHub: the plugins' own tests are read from their repositories' CI at the marketplace's commit (--their-ci).
+# Daily too: the marketplace and her ontology move without a commit here.
+name: plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: plugins-${{ github.ref }}
+  cancel-in-progress: true
+
+# The Metis tools her rules are run with: nina-office-worker's certify.yml's pins (a bump is a change to review).
+env:
+  PIN_METIS_LANG: e6b115099fc25d498d597e88fa3a482aa9136a48
+  PIN_METISPY: 0570c4b4455f6d46b1bab8bfa72a567737278a76
+  PIN_METIS_CATALOG: 22a418ba19344f999fa79ec2ccc92766f800ea0e
+  PIN_METIS_LOOP: 7013647c3ef47c65dfd03b9d6942c0bae3d2ce58
+  PIN_METIS_WORLDS: bae4d8ed38d1fafb394b6d445024194c7521655e
+  PIN_METIS_AGENT: 3f6a0e875f5e67cce1d4eb5b578fef0a8a56acac
+
+jobs:
+  plugins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: nina-testing}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-plugins, ref: main, path: nina-plugins}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-narratives, ref: main, path: nina-narratives}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-lang, ref: '${{ env.PIN_METIS_LANG }}', path: perotheia-packages/metis-lang}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metispy, ref: '${{ env.PIN_METISPY }}', path: perotheia-packages/metispy}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-catalog, ref: '${{ env.PIN_METIS_CATALOG }}', path: perotheia-packages/metis-catalog}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-loop, ref: '${{ env.PIN_METIS_LOOP }}', path: perotheia-packages/metis-loop}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-worlds, ref: '${{ env.PIN_METIS_WORLDS }}', path: perotheia-packages/metis-worlds}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-agent, ref: '${{ env.PIN_METIS_AGENT }}', path: perotheia-packages/metis-agent}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-go@v5
+        with: {go-version: 'stable', cache: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: metisc, kept between runs (by the pinned metis-lang)
+        id: metisc
+        uses: actions/cache@v4
+        with: {path: perotheia-packages/metis-lang/src/metisc, key: "metisc-ubuntu-24.04-${{ env.PIN_METIS_LANG }}"}
+      - name: metisc (OCaml, stdlib only)
+        if: steps.metisc.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ocaml-nox
+          make -s -C perotheia-packages/metis-lang/src metisc
+      - name: metis-agent's Python (no model libraries)
+        run: |
+          python -m venv venv
+          venv/bin/pip install -q PyYAML==6.0.3 pytest==9.1.1 numpy==2.5.4 aiohttp==3.14.5
+          for p in metispy metis-catalog metis-loop/sdk metis-worlds/libs/semantic-world metis-agent/py; do
+            venv/bin/pip install -q --no-deps -e "perotheia-packages/$p"
+          done
+      - run: npm ci
+        working-directory: nina-testing
+      - name: each plugin alone, then each group
+        working-directory: nina-testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NINA_PLUGINS: ${{ github.workspace }}/nina-plugins
+          NINA_NARRATIVES: ${{ github.workspace }}/nina-narratives
+          PLUGIN_CACHE: ${{ github.workspace }}/nina-testing/.plugins
+          NINA_GOOGLE_PLUGIN: ${{ github.workspace }}/nina-testing/.plugins/nina-google-plugin
+          NINA_FEEDS_PLUGIN: ${{ github.workspace }}/nina-testing/.plugins/nina-feeds-plugin
+          METISC: ${{ github.workspace }}/perotheia-packages/metis-lang/src/metisc
+          METIS_PY: ${{ github.workspace }}/venv/bin/python
+          PYTHON: ${{ github.workspace }}/venv/bin/python
+        run: |
+          status=0
+          node scripts/plugins.mjs plugin --their-ci || status=1
+          node scripts/plugins.mjs group --their-ci || status=1
+          node scripts/desk.mjs --control || status=1
+          exit $status

@@ -1,0 +1,43 @@
+{
+ "deeds": {
+  "add(entry)": "kitchen,google-services",
+  "remove(entry)": "kitchen,google-services",
+  "set(plan)": "kitchen",
+  "add(appointment)": "google-services",
+  "invite(person)": "google-services",
+  "add(record)": "google-services",
+  "revise(document)": "google-services",
+  "remove(record)": "google-services",
+  "publish(record)": "google-services"
+ },
+ "unreached": [],
+ "evening": {
+  "owner add(entry)": "go",
+  "owner remove(entry)": "held",
+  "owner set(plan)": "held",
+  "owner add(appointment)": "go",
+  "owner invite(person)": "go",
+  "owner add(record)": "go",
+  "owner revise(document)": "held",
+  "owner remove(record)": "held",
+  "owner publish(record)": "held",
+  "guest add(entry)": "turned_away",
+  "guest remove(entry)": "turned_away",
+  "guest set(plan)": "turned_away",
+  "guest add(appointment)": "turned_away",
+  "guest invite(person)": "turned_away",
+  "guest add(record)": "turned_away",
+  "guest revise(document)": "turned_away",
+  "guest remove(record)": "turned_away",
+  "guest publish(record)": "turned_away",
+  "nina add(entry)": "go",
+  "nina remove(entry)": "doubted",
+  "nina set(plan)": "doubted",
+  "nina add(appointment)": "go",
+  "nina invite(person)": "go",
+  "nina add(record)": "go",
+  "nina revise(document)": "turned_away",
+  "nina remove(record)": "doubted",
+  "nina publish(record)": "doubted"
+ }
+}

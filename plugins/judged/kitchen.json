@@ -1,0 +1,26 @@
+{
+ "add(entry)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "go",
+  "standing": "go"
+ },
+ "remove(entry)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ },
+ "set(plan)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ }
+}

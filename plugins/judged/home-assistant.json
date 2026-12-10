@@ -1,0 +1,18 @@
+{
+ "install(automation_definition)": {
+  "guest": "turned_away",
+  "member": "none",
+  "nina": "turned_away",
+  "owner": "none",
+  "service": "turned_away",
+  "standing": "turned_away"
+ },
+ "retire(automation_definition)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "turned_away",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "turned_away"
+ }
+}

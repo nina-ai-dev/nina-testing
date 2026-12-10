@@ -1,0 +1,34 @@
+# The plugins' groups (npm run test:group): the plugins that serve one area of hers, tested together. The split follows
+# her ontology (nina-narratives ontology/fields/: desk, provisioning, travel; the home's devices and the qualities of a
+# place; her channels; her personas), the user's of 2026-12-10 ("house and sensors, kitchen provisioning, office
+# travel, office desk, Nina desk, Nina feeds; if you find a better split, use it"): the desk is one field (calendars,
+# documents, feeds), so Nina's desk, the office's desk and the feeds are one group. A plugin may be in more than one.
+#
+#   plugins:   marketplace names (nina-plugins), each tested alone first (npm run test:plugin)
+#   field:     nina-narratives ontology/fields/FIELD.yaml: each of its operations must be reachable through the group
+#   suite:     a map of the field's operations to tools and tests, run by its own script (the desk's: desk/suite.yaml)
+#   scenarios: SITL scenarios the group's rules are certified with (run by the group's repository: its certify.sh)
+groups:
+  house:
+    title: "the house and its sensors"
+    plugins: [household, home-assistant, tuya, prana, host]
+  provisioning:
+    title: "the kitchen and what the house is provisioned with"
+    plugins: [kitchen, google-services]
+    field: provisioning
+  office:
+    title: "the office and travel"
+    plugins: [office-worker, travel]
+    field: travel
+    scenarios: "nina-office-worker certify.sh (premises: office-arrival, office-radio)"
+  desk:
+    title: "the desk (Nina's and the office's): calendars, documents, feeds"
+    plugins: [google-services, feeds, search]
+    field: desk
+    suite: npm run test:desk
+  channels:
+    title: "her channels: messages, the phone"
+    plugins: [communication, nina-android]
+  personas:
+    title: "her personas"
+    plugins: [persona-elio, persona-juliette, persona-silas, persona-solenne, persona-teodor]

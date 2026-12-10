@@ -1,0 +1,26 @@
+{
+ "deeds": {
+  "install(automation_definition)": "home-assistant",
+  "retire(automation_definition)": "home-assistant",
+  "begin(function)": "tuya",
+  "end(function)": "tuya",
+  "set(function)": "tuya"
+ },
+ "evening": {
+  "owner install(automation_definition)": "none",
+  "owner retire(automation_definition)": "held",
+  "owner begin(function)": "go",
+  "owner end(function)": "go",
+  "owner set(function)": "go",
+  "guest install(automation_definition)": "turned_away",
+  "guest retire(automation_definition)": "turned_away",
+  "guest begin(function)": "go",
+  "guest end(function)": "go",
+  "guest set(function)": "turned_away",
+  "nina install(automation_definition)": "turned_away",
+  "nina retire(automation_definition)": "turned_away",
+  "nina begin(function)": "go",
+  "nina end(function)": "go",
+  "nina set(function)": "go"
+ }
+}

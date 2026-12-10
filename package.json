@@ -12,7 +12,9 @@
     "test:desk": "node scripts/desk.mjs",
     "fake": "node fake/panel.mjs",
     "inventory": "node scripts/inventory.mjs",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:plugin": "node scripts/plugins.mjs plugin",
+    "test:group": "node scripts/plugins.mjs group"
   },
   "repository": {
     "type": "git",
