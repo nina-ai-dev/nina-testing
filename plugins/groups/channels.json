@@ -1,3 +1,26 @@
 {
- "deeds": {}
+ "deeds": {
+  "begin(play)": "nina-android",
+  "resume(play)": "nina-android",
+  "pause(play)": "nina-android",
+  "set(play)": "nina-android",
+  "begin(timer)": "nina-android"
+ },
+ "evening": {
+  "owner begin(play)": "go",
+  "owner resume(play)": "go",
+  "owner pause(play)": "go",
+  "owner set(play)": "go",
+  "owner begin(timer)": "go",
+  "guest begin(play)": "go",
+  "guest resume(play)": "go",
+  "guest pause(play)": "go",
+  "guest set(play)": "turned_away",
+  "guest begin(timer)": "go",
+  "nina begin(play)": "go",
+  "nina resume(play)": "go",
+  "nina pause(play)": "go",
+  "nina set(play)": "go",
+  "nina begin(timer)": "go"
+ }
 }

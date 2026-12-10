@@ -8,10 +8,15 @@
 #   field:     nina-narratives ontology/fields/FIELD.yaml: each of its operations must be reachable through the group
 #   suite:     a map of the field's operations to tools and tests, run by its own script (the desk's: desk/suite.yaml)
 #   scenarios: SITL scenarios the group's rules are certified with (run by the group's repository: its certify.sh)
+#   known:     what the run reports and does not fail on, each with its reason (nina-controller, the ontology's owner);
+#              a field operation reached by none of the group's plugins fails unless it is known or coming
 groups:
   house:
     title: "the house and its sensors"
     plugins: [household, home-assistant, tuya, prana, host]
+    known:
+      no field: "the house is her own domains, not a field written first (nina-controller, 2026-12-10)"
+      install(automation_definition): "her rules answer nothing, meant (nina-narratives activity/facts.llp: install and revise stay unmarked, a routine is read back, then kept; arm is the deed). home-assistant's ha_automation (action set) is tied to it, so nina-live declines it as unmarked, the owner too: reported to nina-controller to close, 2026-12-10"
   provisioning:
     title: "the kitchen and what the house is provisioned with"
     plugins: [kitchen, google-services]
@@ -20,6 +25,9 @@ groups:
     title: "the office and travel"
     plugins: [office-worker, travel]
     field: travel
+    known:
+      reserve: "the travel plugin reads only (nina-controller, 2026-12-10)"
+      release: "the travel plugin reads only (nina-controller, 2026-12-10)"
     scenarios: "nina-office-worker certify.sh (premises: office-arrival, office-radio)"
   desk:
     title: "the desk (Nina's and the office's): calendars, documents, feeds"

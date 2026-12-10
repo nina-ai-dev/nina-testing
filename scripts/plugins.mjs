@@ -182,8 +182,8 @@ function contents(name, p, man) {
       if (!Object.keys(rows).length) bad.push(`${man.data}: no intents`);
       for (const [i, r] of Object.entries(rows)) {
         for (const a of r.args || []) if (!known.has(a)) bad.push(`intent ${i}: argument ${a} is not the table's`);
-        for (const [, a] of JSON.stringify(r).matchAll(/\{(\w+)(?:\|\w+)?\}/g)) if (!(r.args || []).includes(a)) bad.push(`intent ${i}: fills in {${a}}, not one of its arguments`);
-        if (!r.action && !r.app) bad.push(`intent ${i}: neither an action nor an app`);
+        for (const [, a] of JSON.stringify(r).matchAll(/\{(\w+)(?:\|[^}]*)?\}/g)) if (!(r.args || []).includes(a)) bad.push(`intent ${i}: fills in {${a}}, not one of its arguments`);
+        if (!r.action && !r.app && !r.player) bad.push(`intent ${i}: neither an action, an app nor the player`);   // player: the app's own (the audiobook)
       }
     }
     if (man.web && has(man.web)) {
@@ -270,7 +270,8 @@ if (level === "plugin") {
       record.unreached = unreached;
       const soon = G.suite === "npm run test:desk" ? Object.keys(read(path.join(here, "desk", "suite.yaml")).coming || {}) : [];
       const surprise = unreached.filter((op) => !soon.includes(op));
-      step(`its field (${G.field})`, true, unreached.length ? `not reached by its plugins: ${surprise.join(", ") || "none"}${soon.filter((o) => unreached.includes(o)).length ? `; coming: ${soon.filter((o) => unreached.includes(o)).join(", ")}` : ""}` : `all ${Object.keys(ops).length} operations reached`);
+      const known = Object.keys(G.known || {});
+      step(`its field (${G.field})`, surprise.every((op) => known.includes(op)), unreached.length ? `not reached by its plugins: ${surprise.join(", ") || "none"}${soon.filter((o) => unreached.includes(o)).length ? `; coming: ${soon.filter((o) => unreached.includes(o)).join(", ")}` : ""}` : `all ${Object.keys(ops).length} operations reached`);
     }
     if (G.suite === "npm run test:desk") {
       const r = run(process.execPath, [path.join(here, "scripts", "desk.mjs"), ...(flags.has("--no-unit") ? ["--map"] : [])]);
@@ -279,6 +280,7 @@ if (level === "plugin") {
       if (!r.ok) console.log(`\n--- the desk's suite, its output:\n${r.out.split("\n").filter((l) => !/^go: downloading/.test(l)).join("\n")}\n---`);
     }
     if (G.scenarios) step("its scenarios", true, `in their repository: ${G.scenarios}`);
+    for (const [what, why] of Object.entries(G.known || {})) step(`known: ${what}`, true, why);
     if (flags.has("--no-judge")) step("her rules in order", true, "not judged (--no-judge)");
     else if (deeds.length) {
       // its evening: every deed of the group asked as the owner, then as a guest, then as Nina herself: one director

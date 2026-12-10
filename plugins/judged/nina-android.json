@@ -1,0 +1,42 @@
+{
+ "begin(play)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "begin(timer)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "pause(play)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "resume(play)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "set(play)": {
+  "guest": "turned_away",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ }
+}
