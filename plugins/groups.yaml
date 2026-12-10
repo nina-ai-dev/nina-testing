@@ -16,7 +16,7 @@ groups:
     plugins: [household, home-assistant, tuya, prana, host]
     known:
       no field: "the house is her own domains, not a field written first (nina-controller, 2026-12-10)"
-      install(automation_definition): "her rules answer nothing, meant (nina-narratives activity/facts.llp: install and revise stay unmarked, a routine is read back, then kept; arm is the deed). home-assistant's ha_automation (action set) is tied to it, so nina-live declines it as unmarked, the owner too: reported to nina-controller to close, 2026-12-10"
+      install(automation_definition): "her rules answer nothing, meant (nina-narratives activity/facts.llp: install and revise stay unmarked, a routine is read back, then kept; arm is the deed). home-assistant's ha_automation (action set) is tied to it, so nina-live declines it as unmarked, the owner too: kept refused: the user, 2026-12-10 (her routines stay her own, not Home Assistant automations)"
   provisioning:
     title: "the kitchen and what the house is provisioned with"
     plugins: [kitchen, google-services]
