@@ -107,7 +107,7 @@ const soon = Object.keys(suite.coming || {});
 console.log(`\nthe map: ${Object.keys(ops).length - soon.length} operations, each with its tool and tests${soon.length ? `; coming: ${soon.join(", ")}` : ""}`);
 if (process.argv.includes("--map")) process.exit(0);
 
-let ok = run("python3", [path.join(nn, "ontology", "providers.py"), "--strict", ...Object.values(plugins).map((p) => p.dir)]);
+let ok = run(process.env.PYTHON || "python3", [path.join(nn, "ontology", "providers.py"), "--strict", ...Object.values(plugins).map((p) => p.dir)]);
 for (const [name, s] of Object.entries(suite.plugins)) {
   const p = plugins[name];
   const names = [...new Set(Object.values(suite.operations).filter((m) => m.plugin === name).flatMap((m) => m.tests))];
