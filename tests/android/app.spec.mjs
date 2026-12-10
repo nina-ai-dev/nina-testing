@@ -115,3 +115,38 @@ test("Home Assistant's Test reads its registries, in the app", async ({ app: { p
   expect(said).not.toMatch(/closed by the server|registries could not be read/);
   expect(said).toMatch(/^"?connected to Home Assistant \d{4}\.\d+/);
 });
+
+// Her screen starting again within half an hour of a video on her stage (nina-controller, 2026-12-11: her phone put
+// YouTube on at each restart; its sound, seen by the app as another app's program, sent her to sleep 3-15 s after her
+// start): the video is shown again still, the app hears no other program, she stays awake. nina-kiosk 2c2b6f1 and
+// nina-pocket 37fee4d; the screen's part alone: tests/phone/app.spec.mjs. Her page starts again here (a reload, her
+// process kept: what her screen showed lives in her panel's memory only). Left as found: the stage closed, nothing saved.
+test("a video on her stage when her screen starts again: shown still, no other program heard, she stays awake", async ({ app: { page, adb } }) => {
+  const stage = () => page.evaluate(() => {
+    const c = document.querySelector("nina-card"), st = c.stg, fr = c.shadowRoot.querySelector(".sbody iframe");
+    return { alone: window.__ninaShell?.faceStage !== false, what: st?.what, playing: st?.playing,
+      autoplay: fr ? new URL(fr.src).searchParams.get("autoplay") : null };
+  });
+  const state = () => page.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  await page.evaluate(() => fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ guests: {}, openGuest: null, stg: { what: "videos", o: {}, min: false } }) }));
+  expect((await state()).facts?.screen?.stg?.what).toBe("videos");
+  adb("logcat", "-c");
+  await page.send("Page.navigate", { url: page.url });
+  await expect.poll(() => page.evaluate(() => !document.querySelector("nina-card")?.shadowRoot?.querySelector('button[data-p="mic"]')?.disabled).catch(() => false),
+    { timeout: 20_000, message: "her screen connected again" }).toBe(true);
+  try {
+    for (let s = 0; s < 20; s++) { // the bug: asleep 3-15 s after her start
+      const st = await stage();
+      if (st.alone) expect(st).toEqual({ alone: true, what: "videos", playing: false, autoplay: "0" });
+      else expect(st.playing, "beside her pages: kept for later, not played").not.toBe(true);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    expect(adb("logcat", "-d", "-s", "fsttm:I", "*:S").split("\n").filter((l) => /sound: another app plays/.test(l)), "no other program heard").toEqual([]);
+    expect((await state()).status?.awake, "she stays awake").toBe(true);
+  } finally {
+    await page.evaluate(() => { const c = document.querySelector("nina-card"); if (c.stg) c.stageEnd(); });
+    await page.evaluate(() => fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guests: {}, openGuest: null, stg: null }) }));
+  }
+});

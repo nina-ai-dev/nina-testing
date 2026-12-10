@@ -115,3 +115,35 @@ test("the app's own card on her frame: its background settings her switch, switc
   await nls.click();
   await expect.poll(() => nina.app.calls("set")).toEqual([["set", "background", true], ["set", "listen", true]]);
 });
+
+// A video on her stage, shown again by her screen starting within half an hour (nina-presenter screenFrom), comes back
+// still: nothing starts its sound, so the app hears no other program and she is not sent to sleep (nina-controller,
+// 2026-12-11: her phone put YouTube on at each restart and its sound, seen as another app's, sent her to sleep;
+// nina-kiosk 2c2b6f1). The app's own part (her setup narration is not another app's) is nina-pocket 37fee4d; the whole
+// case on a device: tests/android/app.spec.mjs.
+test.describe("a video on her stage when her screen starts again", () => {
+  const shown = (page) => page.evaluate(() => {
+    const c = document.querySelector("nina-card"), st = c.stg, fr = c.shadowRoot.querySelector(".sbody iframe");
+    return st ? { what: st.what, playing: st.playing, autoplay: fr ? new URL(fr.src).searchParams.get("autoplay") : null } : null;
+  });
+  const saved = (panel, minutes) => (panel.state.facts.screen = { at: Math.floor(Date.now() / 1000) - minutes * 60,
+    guests: {}, openGuest: null, stg: { what: "videos", o: {}, min: false } });
+
+  test("within half an hour: the video is shown again, still; no program audio told", async ({ page, nina }) => {
+    saved(nina.panel, 10);
+    await nina.open();
+    await nina.connected();
+    await expect.poll(() => shown(page)).toEqual({ what: "videos", playing: false, autoplay: "0" });
+    await page.waitForTimeout(1500); // the player's handshake would have asked it to play by now
+    expect(await shown(page)).toEqual({ what: "videos", playing: false, autoplay: "0" });
+    expect(nina.panel.did("stage_audio"), "no program audio told to her").toEqual([]);
+  });
+
+  test("CONTROL: saved more than half an hour ago, nothing is shown again", async ({ page, nina }) => {
+    saved(nina.panel, 31);
+    await nina.open();
+    await nina.connected();
+    await page.waitForTimeout(1500);
+    expect(await shown(page)).toBe(null);
+  });
+});
