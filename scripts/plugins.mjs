@@ -274,7 +274,9 @@ if (level === "plugin") {
     }
     if (G.suite === "npm run test:desk") {
       const r = run(process.execPath, [path.join(here, "scripts", "desk.mjs"), ...(flags.has("--no-unit") ? ["--map"] : [])]);
-      step("its suite (npm run test:desk)", r.ok, r.ok ? (r.out.match(/the desk's suite passed|the map: [^\n]*/)?.[0] || "") : r.out.trim().split("\n").slice(-3).join(" | "));
+      step("its suite (npm run test:desk)", r.ok, r.ok ? (r.out.match(/the desk's suite passed|the map: [^\n]*/)?.[0] || "")
+        : r.out.split("\n").filter((l) => /FAIL|panic|error|wrong|cannot|undefined/i.test(l) && !/downloading/.test(l)).slice(0, 4).join(" | ") || "see its output above");
+      if (!r.ok) console.log(`\n--- the desk's suite, its output:\n${r.out.split("\n").filter((l) => !/^go: downloading/.test(l)).join("\n")}\n---`);
     }
     if (G.scenarios) step("its scenarios", true, `in their repository: ${G.scenarios}`);
     if (flags.has("--no-judge")) step("her rules in order", true, "not judged (--no-judge)");
