@@ -61,6 +61,26 @@ test("her plugins card has no Restart Nina, even with a change waiting (her plug
   await expect(card.getByRole("button", { name: /^Restart Nina$/ })).toHaveCount(0); // each plugin's own Restart stays
 });
 
+// the plugins by category (the user, 2026-12-12): branches closed at first, one opened stays open over her next settings
+test("her plugins card is a tree of categories; a branch opened stays open when her settings come again", async ({ page, nina, panel }) => {
+  const st = panel.state.facts.settings, cat = { "google-services": "services/google", communication: "services/messaging",
+    "home-assistant": "management/devices", host: "management/machines", household: "skills/home", "office-worker": "skills/office" };
+  for (const p of st.market.available) p.category = cat[p.name] || "";
+  await nina.side("settings");
+  const card = page.locator('section.page[data-path="settings"] nina-plugins-card'), services = card.locator('details[data-branch="services"]');
+  await expect(services.locator("summary b")).toHaveText("Services");
+  expect(await card.locator("details").evaluateAll((d) => d.map((x) => x.dataset.branch))).toEqual(["skills", "services", "management", "other"]);
+  await expect(services.getByText("google-services", { exact: true })).toBeHidden();
+  await services.locator("summary").click();
+  await expect(services.getByText("google-services", { exact: true })).toBeVisible();
+  await expect(services.locator("h4")).toHaveText(["Google", "Messaging"]);
+  st.market.last = "told again";
+  panel.emit({ ev: "settings", ...st });
+  await expect(card.locator(".msg")).toHaveText("told again");
+  await expect(services).toHaveAttribute("open", "");
+  await expect(card.locator('details[data-branch="skills"]')).not.toHaveAttribute("open", "");
+});
+
 test("without Home Assistant's plugin, no Home Assistant tab", async ({ nina, panel }) => {
   const st = panel.state.facts.settings;
   st.plugins = st.plugins.filter((p) => p.name !== "home-assistant");
