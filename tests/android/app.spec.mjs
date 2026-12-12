@@ -76,7 +76,7 @@ test("the turn turns the phone's screen, and back", async ({ app: { page } }) =>
 
 // a plugin's settings card on the phone: there when the plugin is (built in, or installed from a marketplace on the
 // phone: the user, 2026-12-09, Home Assistant), never otherwise; a desktop's own (host) never
-const PLUGIN_CARDS = { "home-assistant": "nina-home-control-card", communication: "nina-whatsapp-card", tuya: "nina-tuya-card", prana: "nina-prana-card", host: "nina-host-card" };
+const PLUGIN_CARDS = { "home-assistant": "nina-home-control-card", communication: "nina-communication-card", tuya: "nina-tuya-card", prana: "nina-prana-card", host: "nina-host-card" };
 
 test("the gear opens her settings: Google's and the app's own cards, each installed plugin's, no other, Home Assistant never asked by the page", async ({ app: { page } }) => {
   const installed = await page.evaluate(async () => ((await (await fetch("/api/state")).json()).facts?.settings?.plugins || []).map((p) => p.name));
@@ -131,9 +131,13 @@ test("a video on her stage when her screen starts again: shown still, no other p
   await page.evaluate(() => fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ guests: {}, openGuest: null, stg: { what: "videos", o: {}, min: false } }) }));
   expect((await state()).facts?.screen?.stg?.what).toBe("videos");
+  // awake to begin with: quiet for 90 s she sleeps of herself (mobile/android.yaml asleep_after)
+  await page.evaluate(() => fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wake", arg: "" }) }));
+  await expect.poll(() => state().then((s) => s.status?.awake), "awake to begin with").toBe(true);
   adb("logcat", "-c");
+  await page.evaluate(() => { window.__before = true; }); // the page before the reload answers too until the new one is in: never taken for it
   await page.send("Page.navigate", { url: page.url });
-  await expect.poll(() => page.evaluate(() => !document.querySelector("nina-card")?.shadowRoot?.querySelector('button[data-p="mic"]')?.disabled).catch(() => false),
+  await expect.poll(() => page.evaluate(() => { const b = document.querySelector("nina-card")?.shadowRoot?.querySelector('button[data-p="mic"]'); return !window.__before && !!b && !b.disabled; }).catch(() => false),
     { timeout: 20_000, message: "her screen connected again" }).toBe(true);
   try {
     for (let s = 0; s < 20; s++) { // the bug: asleep 3-15 s after her start
