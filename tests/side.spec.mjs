@@ -66,10 +66,13 @@ test("her plugins card is a tree of categories; a branch opened stays open when 
   const st = panel.state.facts.settings, cat = { "google-services": "services/google", communication: "services/messaging",
     "home-assistant": "management/devices", host: "management/machines", household: "skills/home", "office-worker": "skills/office" };
   for (const p of st.market.available) p.category = cat[p.name] || "";
+  const G = (...n) => n.map((name) => ({ name, title: name[0].toUpperCase() + name.slice(1) })); // the marketplace's enumeration
+  st.market.categories = [{ name: "skills", title: "Skills", groups: G("home", "office") }, { name: "services", title: "Services", groups: G("google", "messaging") },
+    { name: "management", title: "Management", groups: G("devices", "machines") }];
   await nina.side("settings");
   const card = page.locator('section.page[data-path="settings"] nina-plugins-card'), services = card.locator('details[data-branch="services"]');
   await expect(services.locator("summary b")).toHaveText("Services");
-  expect(await card.locator("details").evaluateAll((d) => d.map((x) => x.dataset.branch))).toEqual(["skills", "services", "management", "other"]);
+  expect(await card.locator("details").evaluateAll((d) => d.map((x) => x.dataset.branch))).toEqual(["skills", "services", "management", ""]);
   await expect(services.getByText("google-services", { exact: true })).toBeHidden();
   await services.locator("summary").click();
   await expect(services.getByText("google-services", { exact: true })).toBeVisible();
