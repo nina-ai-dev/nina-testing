@@ -25,6 +25,7 @@ OUT=${OUT:-$HOME/nina-harness/keep-cases}
 export DIR=$OUT/$arm/home PANEL_PORT=${PANEL_PORT:-18871} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18891} SAY_WAIT=${SAY_WAIT:-90}
 export PREMISES=house HOME_PROVIDER=fake FAKEPRANA=1 EMPTY_HOUSE=1 TASKS=local NO_FETCH=${NO_FETCH:-1}
 [ "$arm" = on ] && export KEEP=1 || export KEEP=
+export SPANS=${SPANS:-'{moment: 0.1, quarter: 0.33, half_hour: 0.67, hour: 1}'}   # short spans (nina-controller's rules.spans)
 unit=http://127.0.0.1:$FAKEPRANA_PORT
 db() { echo "$DIR/.local/share/nina/nina.db"; }
 
@@ -112,14 +113,14 @@ run_case() {
     wait_s 60 ;;
   2) # as 1, and the window does nothing
     air_start ""; from=$(mark); air_words; wait_s 120 ;;
-  3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier
-    fresh "" 20; from=$(mark)
+  3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier (it dries the kitchen to 58 % once on)
+    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here; I'd like it drier."; wait_s 20; say "Yes, do that."; wait_s 90 ;;
   4) # a lasting way, no
-    fresh "" 20; from=$(mark)
+    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here; I'd like it drier."; wait_s 20; say "No, don't."; wait_s 60 ;;
   5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
-    fresh "" 20; from=$(mark)
+    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here; I'd like it drier."; wait_s 200 ;;
   6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
@@ -134,7 +135,10 @@ run_case() {
     air_start ""; from=$(mark); air_words; wait_s 10; say "Enough, leave it."; wait_s 60 ;;
   9) # no way in this home: the air too dry (nothing of hers makes it damper); the kitchen's damp reading put fair first
     fresh "" 20 kitchen_humidity=45; from=$(mark)
-    say "The air is too dry in here: the humidity is too low; I'd like it more humid."; wait_s 30 ;;  # "too dry" alone was lifted as humidity high (2026-12-15)
+    # WORDING=natural (the person's "too dry": lifted as humidity high before nina-live 6623868) or plain
+    if [ "${WORDING:-natural}" = natural ]; then say "The air is too dry in here; I'd like it more humid."
+    else say "The air is too dry in here: the humidity is too low; I'd like it more humid."; fi
+    wait_s 30 ;;
   10) # a failed restore: as 7, the kept part made unreadable between stop and start (UNREADABLE=json|atom)
     air_start "" 40; from=$(mark); air_words; wait_s 15
     echo "  stop, the kept part made unreadable (${UNREADABLE:-atom})"; bash "$OFFICE" stop > /dev/null
