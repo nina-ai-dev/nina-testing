@@ -1,9 +1,10 @@
-// Her screens' tests (README.md). Five projects:
+// Her screens' tests (README.md). Six projects:
 //   fake   her screens against a fake panel (fake/panel.mjs), the fixture state: deterministic, run at every step
 //   voice  her remote screen's microphone and voice against the fake panel, a recording as the microphone: after fake,
 //          alone (a machine busy with the other tests drops the fake microphone's sound, and the comparison with fails)
 //   phone  her screen as Nina Pocket shows it: the Pixel 7, the app's bridge faked, the phone's plugins (tests/phone/)
 //   android  the real Nina Pocket on an Android emulator, through its WebView (tests/android/): by hand, not in npm test
+//   device   Nina Pocket with its full set of plugins, on the emulator or a tablet named by NINA_TABLET (tests/device/): by hand
 //   live   a running Nina's panel (NINA_PANEL, default http://127.0.0.1:8770), read only: smoke checks after an update
 import { defineConfig, devices } from "@playwright/test";
 
@@ -23,12 +24,14 @@ export default defineConfig({
     timezoneId: "Europe/Berlin",
   },
   projects: [
-    { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /device\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "voice", testMatch: /^(?!.*live\/).*voice\.spec\.mjs$/, dependencies: ["fake"], fullyParallel: false, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     // her screen in Nina Pocket: the Pixel 7's size and touch, the app's bridge faked (tests/nina.mjs phone), its plugins
     { name: "phone", testMatch: /phone\/.*\.spec\.mjs/, use: { ...devices["Pixel 7"], phone: true } },
     // the real app on an emulator (tests/android/app.mjs: one page over the DevTools protocol, no browser of Playwright's)
     { name: "android", testMatch: /android\/.*\.spec\.mjs/, fullyParallel: false, timeout: 60_000 },
+    // the app as installed, a release build too: her panel and her process (tests/device/device.mjs)
+    { name: "device", testMatch: /device\/.*\.spec\.mjs/, fullyParallel: false, timeout: 60_000 },
     { name: "live", testMatch: /live\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
   ],
 });
