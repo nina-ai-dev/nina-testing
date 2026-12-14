@@ -1,6 +1,6 @@
 # nina-testing
 
-Nina's browser tests: her screens (acasa's `ha-ui/www/nina`: `shell.html`, `side.html`, her cards) and her plugins'
+Nina's browser tests: her screens (nina-kiosk's `ha-ui/www/nina`, acasa until 2026-12-10: `shell.html`, `side.html`, her cards) and her plugins'
 cards, driven by [Playwright](https://playwright.dev) in Chromium. They are the check run at every step of the
 refactor of her screens (plugins give the content, her page the layout and styling).
 
@@ -11,7 +11,7 @@ test and how to run them on a host and on Android.
 npm install && npx playwright install chromium
 npm test                  # fake + voice: her screens against a fake panel (~20 s)
 npm run test:ui           # the same, watched and stepped through (Playwright's UI mode)
-npm run test:unit         # acasa's own unit tests (ha-ui/test, node --test)
+npm run test:unit         # nina-kiosk's own unit tests (ha-ui/test, node --test)
 npm run test:live         # a running Nina's screen, read only (NINA_PANEL, default http://127.0.0.1:8770)
 NINA_VOICE=1 npm run test:live -- voice   # her ears, live, on the isolated voice harness (see below)
 npm run fake              # a fake panel to look at in a browser: http://127.0.0.1:8790/nina/shell.html
@@ -27,14 +27,17 @@ npm run inventory         # what her screens show (top bar, tabs, each page's ca
 | `android` | the real Nina Pocket on an Android emulator | her screen in the app itself, through its WebView: the phone project's checks against the app's own bridge and panel. By hand (`npm run test:android`), not in `npm test` |
 | `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `settings`: her plugins' Tests and her models (nothing she keeps changed). `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
 
-**The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from acasa, `/plugins/<name>/` from her
-installed plugins' web folders, `/personas/`) and answers her panel's API (`/api/state`, `/api/conversation`,
+**The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from nina-kiosk, `/plugins/<name>/` from each
+plugin's checkout beside this one (`../nina-ha-plugin/web`: the version under test), else this machine's installed copy,
+`/personas/`) and answers her panel's API (`/api/state`, `/api/conversation`,
 `/api/recent`, `/api/events` SSE, `/api/do`, `/api/prefs`, `/api/screen`, the `/api/audio` WebSocket) from the state
 the test holds. A test sets the state (`panel.state`), sends her events (`panel.emit`, `panel.status`), reads what her
 screens asked of her (`panel.did("prefs")`), and for the voice: `panel.audio.last` (what came up), `panel.audio.speak`
 and `panel.audio.tell` (what goes down). Pages reach nothing but the panel: every other address is refused and listed.
-Where the files are: `NINA_WWW`, `NINA_PLUGINS_WEB`, `NINA_PERSONAS_WEB` (`fake/paths.mjs`; defaults: an acasa checkout
-beside this one, this machine's Nina).
+Where the files are: `NINA_WWW`, `NINA_PLUGINS_WEB`, `NINA_PERSONAS_WEB` (`fake/paths.mjs`; defaults: a nina-kiosk checkout
+beside this one, each plugin's checkout beside it, this machine's Nina). A test of a plugin whose web folder is in none
+of them skips and says why. `nina.connected()` waits until her screens' stream is open and their first reads of her
+panel are answered, so a status the test sends after it is the newest they have (`slowState`: a busy machine's).
 
 **The fixture** (`fixtures/state.json`) is a real panel's state with everything of the house replaced by invented
 values: `node scripts/capture-state.mjs [PANEL] > fixtures/state.json`. Read it before committing: this repository is
@@ -69,7 +72,7 @@ Home's clock and date scroll with its cards. The settings card-by-card screensho
 each card whole in view.
 
 **Her screen on the phone** (`tests/phone/`, the `phone` project): Nina Pocket shows her same screens (the APK
-carries acasa's `ha-ui/www/nina`), opened as nina-live `mobile/persona.go` opens them (`remote&fps=20,8&lite&scale=0.7`),
+carries nina-kiosk's `ha-ui/www/nina`), opened as nina-live `mobile/persona.go` opens them (`remote&fps=20,8&lite&scale=0.7`),
 at the Pixel 7's size and touch. The app's bridge (`window.NinaApp`, nina-pocket `MainActivity.NinaApp`) is faked in
 every frame with one state (mic, voice, radio) and a list of the calls her pages made (`nina.app.calls()`); the
 phone's plugins are Google's and the app's own (`nina-android`, its card from a nina-pocket checkout: `NINA_POCKET`).

@@ -88,7 +88,7 @@ A case often needs two: the rule as a unit test, and what the person sees as a s
 
 ## Running
 
-**On a host** (Pascal, any desktop with a checkout of acasa beside this one):
+**On a host** (Pascal, any desktop with a checkout of nina-kiosk beside this one; it was acasa until 2026-12-10):
 
 ```sh
 npm test                                   # fake + phone + voice, ~20 s: at every change of her screens
@@ -96,13 +96,13 @@ npm run test:live                          # the host's running Nina (NINA_PANEL
 NINA_POCKET=…/nina-pocket npm test         # the app's own card from a nina-pocket checkout
 ```
 
-The acasa checkout the fake panel serves (`NINA_WWW`, default `../acasa/ha-ui/www/nina`) must be at the version under
-test: `git -C ../acasa pull --ff-only` first.
+The nina-kiosk checkout the fake panel serves (`NINA_WWW`, default `../nina-kiosk/ha-ui/www/nina`) must be at the version
+under test: `git -C ../nina-kiosk pull --ff-only` first.
 
 **On Android** (the emulator only; never a phone on USB):
 
 ```sh
-cd nina-pocket && EMULATOR=1 DEBUGGABLE=1 REPO_ROOT=<checkouts of nina-live, acasa, the plugins> ./build.sh arm64
+cd nina-pocket && EMULATOR=1 DEBUGGABLE=1 REPO_ROOT=<checkouts of nina-live, nina-narratives, nina-kiosk, the plugins> ./build.sh arm64
 adb -s emulator-5554 install -r out/nina-pocket-arm64-emulator.apk
 adb -s emulator-5554 shell monkey -p live.nina.pocket -c android.intent.category.LAUNCHER 1
 npm run test:android                       # ANDROID_SERIAL=emulator-NNNN to pick one

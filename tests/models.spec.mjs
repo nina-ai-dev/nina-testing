@@ -1,4 +1,4 @@
-// Her models card (acasa nina-cards.js nina-models-card) on the fake panel: nina-controller's case 2 (2026-12-09).
+// Her models card (nina-kiosk nina-cards.js nina-models-card) on the fake panel: nina-controller's case 2 (2026-12-09).
 // What the card shows and asks; the refusals and the rests themselves are nina-live's (tasks/health_test.go,
 // core/thinking_test.go) and the live project's (tests/live/settings.spec.mjs).
 import { test, expect } from "./nina.mjs";

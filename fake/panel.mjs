@@ -13,14 +13,14 @@
 //   WS   /api/audio          a remote screen's microphone and her voice (fsttm-live sessions.go): up, binary s16le mono
 //                            16 kHz (kept: panel.audio) and text {"mic","voice"}; down, binary s16le 24 kHz (her
 //                            voice: panel.audio.speak) and text {"cut"}, {"hold","pos"}, {"floor"} (panel.audio.tell)
-//   GET  /nina/…  /plugins/<name>/…  /personas/…   the files: acasa's ha-ui/www/nina, her plugins' web folders, faces
+//   GET  /nina/…  /plugins/<name>/…  /personas/…   the files: nina-kiosk's ha-ui/www/nina, each plugin's web folder (its checkout, else installed), faces
 //
 // Run alone (to look at her screens with this state in a browser): node fake/panel.mjs [PORT]
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { paths } from "./paths.mjs";
+import { paths, pluginWeb } from "./paths.mjs";
 import { WebSocketServer } from "ws";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,7 +54,9 @@ const json = (res, v, code = 200) => { res.writeHead(code, { "Content-Type": "ap
 const body = (req) => new Promise((ok, bad) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { bad(e); } }); });
 
 // startPanel: a panel on 127.0.0.1 (port 0: any free one). Returns its url and the test's handles.
-export async function startPanel({ port = 0, state = fixture(), dirs = paths() } = {}) {
+// slowState: /api/state answered that many ms late, with her state as it was when asked (a busy machine: the
+// race her screens' tests must not lose, status.spec.mjs)
+export async function startPanel({ port = 0, state = fixture(), dirs = paths(), slowState = 0 } = {}) {
   const st = structuredClone(state);
   const conversation = [], recent = [], calls = [], clients = new Set();
   const send = (res, kind, v) => res.write(`event: ${kind}\ndata: ${JSON.stringify(v)}\n\n`);
@@ -106,7 +108,11 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths() }
     const u = new URL(req.url, "http://x"), p = u.pathname;
     try {
       if (req.method === "GET" && p === "/") { res.writeHead(302, { Location: "/nina/shell.html" }); return res.end(); }
-      if (req.method === "GET" && p === "/api/state") return json(res, st);
+      if (req.method === "GET" && p === "/api/state") {
+        if (!slowState) return json(res, st);
+        const asked = structuredClone(st);
+        return void setTimeout(() => json(res, asked), slowState);
+      }
       if (req.method === "GET" && p === "/api/conversation") return json(res, conversation);
       if (req.method === "GET" && p === "/api/recent") return json(res, recent);
       if (req.method === "GET" && p === "/api/events") {
@@ -134,7 +140,11 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths() }
       }
       if (req.method === "GET" && p.startsWith("/nina/")) return serveFile(res, dirs.www, p.slice("/nina/".length));
       if (req.method === "GET" && p.startsWith("/plugins/nina-android/") && dirs.pocketWeb) return serveFile(res, dirs.pocketWeb, p.slice("/plugins/nina-android/".length)); // the app's own plugin: in the app
-      if (req.method === "GET" && p.startsWith("/plugins/")) return serveFile(res, dirs.pluginsWeb, p.slice("/plugins/".length));
+      if (req.method === "GET" && p.startsWith("/plugins/")) { // each plugin's own web folder (paths.mjs pluginWeb)
+        const [name, ...rest] = p.slice("/plugins/".length).split("/");
+        const web = dirs.pluginWeb ? dirs.pluginWeb(name) : pluginWeb(name);
+        return serveFile(res, web, rest.join("/"));
+      }
       if (req.method === "GET" && p.startsWith("/personas/")) return serveFile(res, dirs.personasWeb, p.slice("/personas/".length));
       return notFound(res);
     } catch (e) {

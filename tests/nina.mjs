@@ -15,6 +15,8 @@ export const test = base.extend({
   // her screen as Nina Pocket shows it (the phone project): the app's bridge (window.NinaApp, MainActivity.NinaApp) faked
   // in every frame, one state for all (the app's one Java object); her screen opened as nina-live mobile/persona.go opens it
   phone: [false, { option: true }],
+  // her panel's /api/state answered this many ms late (fake/panel.mjs slowState): a busy machine
+  slowState: [0, { option: true }],
 
   page: async ({ page, micFile, playwright, viewport, locale, timezoneId }, use) => {
     if (!micFile) return use(page);
@@ -24,9 +26,9 @@ export const test = base.extend({
     await browser.close();
   },
 
-  panel: async ({ state, phone }, use) => {
-    const p = await startPanel({ state: phone ? phoneState(state) : state });
-    if (!p.dirs.www) throw new Error("her screens' files not found: set NINA_WWW to acasa's ha-ui/www/nina");
+  panel: async ({ state, phone, slowState }, use) => {
+    const p = await startPanel({ state: phone ? phoneState(state) : state, slowState });
+    if (!p.dirs.www) throw new Error("her screens' files not found: set NINA_WWW to nina-kiosk's ha-ui/www/nina (no ../nina-kiosk beside this checkout)");
     await use(p);
     await p.close();
   },
@@ -36,6 +38,13 @@ export const test = base.extend({
     if (phone) await page.addInitScript(fakeApp);
     await page.route((url) => !url.href.startsWith(panel.url), (r) => { outside.push(r.request().url()); return r.abort("blockedbyclient"); });
     page.on("pageerror", (e) => errors.push(`${e.name}: ${e.message}`));
+    // her pages' reads of her panel still under way (not her events' stream, which stays open): her screens take her
+    // state from /api/state when they start and again when the stream opens, so an answer still on its way lands after
+    // a status the test sends, and puts the older status back (status.spec, 2026-12-14: no cloud under load)
+    const reading = new Set();
+    const read = (r) => r.url().startsWith(panel.url + "/api/") && !r.url().includes("/api/events");
+    page.on("request", (r) => { if (read(r)) reading.add(r); });
+    for (const k of ["requestfinished", "requestfailed"]) page.on(k, (r) => reading.delete(r));
     const n = {
       panel, outside, errors,
       url: (p) => panel.url + p,
@@ -58,8 +67,14 @@ export const test = base.extend({
           return !!f && f.evaluate(() => typeof window.ninaOpenFor === "function").catch(() => false); },
         { message: "her side page ready" }).toBe(true);
       },
-      // waits for her events' stream to be open on the screens (n of them)
-      connected: async (count = 1) => expect.poll(() => panel.screens, { message: "her screens connected to her events" }).toBeGreaterThanOrEqual(count),
+      // waits for her events' stream to be open on the screens (n of them), and her pages' reads of her panel answered
+      // and taken in: what the test sends after it is the newest they have (a status sent sooner was overwritten by
+      // /api/state's older answer)
+      connected: async (count = 1) => {
+        await expect.poll(() => panel.screens, { message: "her screens connected to her events" }).toBeGreaterThanOrEqual(count);
+        await expect.poll(() => reading.size, { message: "her pages' reads of her panel answered" }).toBe(0);
+        await page.evaluate(() => new Promise((ok) => setTimeout(() => requestAnimationFrame(() => ok()), 0))); // their answers' handlers run
+      },
     };
     await use(n);
     if (n.errors.length && !info.annotations.some((a) => a.type === "page-errors-expected"))

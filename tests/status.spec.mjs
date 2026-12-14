@@ -38,6 +38,23 @@ test("her orb: grey asleep, lit awake", async ({ nina, panel }) => {
   await expect(orb).toHaveClass(/\bspeaking\b/);
 });
 
+// a busy machine (the whole suite at once, 2026-12-14): her state answered late, after the stream had opened. The test
+// sends her status only once her screens have their state (nina.connected): else the late answer put the older status
+// back over it, and the cloud was never seen
+test.describe("her state answered late", () => {
+  const late = 400;
+  test.use({ slowState: late });
+  test("a status sent once her screens are connected stands", async ({ page, nina, panel }) => {
+    await nina.open("remote&fps=20,8&lite&scale=0.7");
+    await nina.connected();
+    const line = nina.card.locator(".top .state");
+    panel.status({ ...asleep, ears: "cloud" });
+    await expect(line).toHaveClass(/\bcloud\b/);
+    await page.waitForTimeout(2 * late); // any answer of her state still on its way has landed by now
+    await expect(line, "still shown after her state's late answers").toHaveClass(/\bcloud\b/, { timeout: 0 });
+  });
+});
+
 test("asleep through Google: one word and a cloud, on the phone's screen too", async ({ page, nina, panel }) => {
   await page.setViewportSize({ width: 387, height: 800 }); // the Pixel's
   await nina.open("remote&fps=20,8&lite&scale=0.7"); // as nina-live mobile/persona.go opens her on the phone

@@ -1,5 +1,6 @@
 // Her side page (side.html): its tabs, its pages, and each page's cards drawn, her own and her plugins'.
 import { test, expect } from "./nina.mjs";
+import { pluginWeb, repoOf } from "../fake/paths.mjs";
 
 const TABS = ["home", "communication", "music", "agenda", "weather", null /* Home Assistant's */, "surprises", "settings"];
 
@@ -32,11 +33,24 @@ for (const path of TABS.filter(Boolean)) {
 const PLUGIN_SETTINGS = { "home-assistant": "nina-home-control-card", host: "nina-host-card", prana: "nina-prana-card",
   tuya: "nina-tuya-card", communication: "nina-whatsapp-card" };
 
-test("each plugin's settings card is on her Settings, from its own module", async ({ page, nina }) => {
+// a plugin's card is drawn from its own web folder (its checkout beside this one, else this machine's installed copy:
+// fake/paths.mjs pluginWeb); without the folder its card cannot be drawn here, and its check skips, saying why
+const absent = (plugin) => !pluginWeb(plugin) &&
+  `the ${plugin} plugin's web folder is not here (no ../${repoOf(plugin)} checkout, none installed; NINA_PLUGINS_WEB)`;
+
+for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) {
+  test(`the ${plugin} plugin's settings card is on her Settings, from its own module`, async ({ page, nina }) => {
+    test.skip(!!absent(plugin), absent(plugin));
+    await nina.side("settings");
+    await expect(page.locator('section.page[data-path="settings"]').locator(tag)).toHaveCount(1);
+  });
+}
+
+test("her plugins' settings cards come after her own, the backups last", async ({ page, nina }) => {
+  test.skip(!!absent("host"), absent("host"));
   await nina.side("settings");
   const s = page.locator('section.page[data-path="settings"]');
-  for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) await expect(s.locator(tag), plugin).toHaveCount(1);
-  // the plugins' cards come after her own, the backups last
+  await expect(s.locator("nina-host-card")).toHaveCount(1);
   const order = await s.evaluate((sec) => [...sec.children].map((c) => c.tagName.toLowerCase()));
   expect(order.at(-1)).toBe("nina-backups-card");
   expect(order.indexOf("nina-host-card")).toBeGreaterThan(order.indexOf("nina-settings-card"));
