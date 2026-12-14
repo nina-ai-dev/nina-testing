@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# keep-cases.sh: rules-run-on step 4 (s-2d98c0b9, steps/step4-cases.md), the ten live cases of the member that keeps
+# its state, each run with rules.keep OFF and ON on a localhost Nina: nina-live's scripts/harness/office.sh with the
+# invented home (HOME_PROVIDER=fake), an invented Prana unit in the kitchen (FAKEPRANA=1: her air member's airing and
+# heating carried out on it, its effect on the kitchen's humidity the test's), an empty house (EMPTY_HOUSE=1: only what
+# is discovered), her tasks on the local model (TASKS=local). Silent: no microphone, no sound, her own null player.
+#
+#   keep-cases.sh prepare off|on        build the arm's Nina once and keep a clean copy of her home (DIR.clean.tgz)
+#   keep-cases.sh run off|on N          case N on a fresh copy: its set-up, its words, its waits; then its record
+#   keep-cases.sh all off|on            the ten cases in turn
+#   keep-cases.sh record off|on N       the record again from the case's log (no run)
+#
+# Env: NINA_LIVE (default ~/repo/nina-live; the branch under test checked out there), METIS_LANG_DIR (nina-live's pin),
+# CATALOG (the house's catalog: a nina-live catalog/ whose domains are the rules under test; office.sh's default),
+# OUT (default ~/nina-harness/keep-cases): each case's log, record and trace under OUT/ARM/N/.
+# What each case reads (step4-cases.md): the director's questions (ontology tick-question), the kept part (world asked,
+# kept), step events, the deeds' receipts (world command, call), what she said (view note, dialog tick-said, reply),
+# the pursuit's end (satisfied / given_up and its reason), and the model requests (her task's "turn" events).
+set -euo pipefail
+cmd=${1:?prepare|run|all|record}; arm=${2:?off|on}
+case $arm in off|on) ;; *) echo "arm: off or on" >&2; exit 2 ;; esac
+NINA_LIVE=${NINA_LIVE:-$HOME/repo/nina-live}
+OFFICE=$NINA_LIVE/scripts/harness/office.sh
+OUT=${OUT:-$HOME/nina-harness/keep-cases}
+export DIR=$OUT/$arm/home PANEL_PORT=${PANEL_PORT:-18871} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18891} SAY_WAIT=${SAY_WAIT:-90}
+export PREMISES=house HOME_PROVIDER=fake FAKEPRANA=1 EMPTY_HOUSE=1 TASKS=local NO_FETCH=${NO_FETCH:-1}
+[ "$arm" = on ] && export KEEP=1 || export KEEP=
+unit=http://127.0.0.1:$FAKEPRANA_PORT
+db() { echo "$DIR/.local/share/nina/nina.db"; }
+
+effect() { curl -fsS -d "{\"effect\":\"$1\",\"after\":${2:-20}}" "$unit/fake/effect" > /dev/null; }  # "" none
+sense() { curl -fsS -H 'Content-Type: application/json' -d "$(jq -nc --arg e "$1" --arg s "$2" \
+  '{action:"plugin_call", arg:({plugin:"fakehome", path:"/ui/set", body:{entity:$e, state:$s}}|tojson)}')" \
+  "http://127.0.0.1:$PANEL_PORT/api/do" > /dev/null; }
+say() { echo "  say: $1"; bash "$OFFICE" say "$1" | grep -E '^(tool|reply) ' | cut -c1-240 | sed 's/^/    /'; }
+wait_s() { echo "  wait ${1}s"; sleep "$1"; }
+mark() { sqlite3 "$(db)" "select coalesce(max(seq),0) from events"; }
+
+prepare() {
+  bash "$OFFICE" stop > /dev/null 2>&1 || true
+  rm -rf "$DIR"; mkdir -p "$DIR"
+  bash "$OFFICE" prepare
+  bash "$OFFICE" start
+  for _ in $(seq 60); do grep -q 'plugin prana: .*prana_fake_kitchen_unit' "$DIR/nina.log" && break; sleep 1; done
+  sleep 5
+  bash "$OFFICE" stop
+  rm -f "$DIR/nina.log" "$DIR/fakeprana.log"
+  tar -C "$DIR" -czf "$DIR.clean.tgz" .
+  echo "prepared $arm: $DIR.clean.tgz ($(sed -n 1p "$DIR/sources.txt"))"
+}
+
+# fresh EFFECT AFTER [KEY=VALUE...]: her home as prepared, her log empty (her world's first beliefs are the case's), the
+# invented home's readings from the start (kitchen_humidity, kitchen_temperature, studio_humidity, studio_temperature:
+# its config), the unit's effect (ENTITY=STATE or ENTITY=FROM>TO, a ramp; "" none) after AFTER seconds of its fans
+fresh() {
+  local effect=${1:-} after=${2:-20}; shift 2 || true
+  bash "$OFFICE" stop > /dev/null 2>&1 || true
+  [ -f "$DIR.clean.tgz" ] || { echo "keep-cases.sh prepare $arm first" >&2; exit 1; }
+  rm -rf "$DIR"; mkdir -p "$DIR"; tar -C "$DIR" -xzf "$DIR.clean.tgz"
+  rm -f "$DIR"/.local/share/nina/nina.db*
+  local cfg=""
+  for kv in "$@"; do cfg="${cfg:+$cfg, }${kv%%=*}: \"${kv#*=}\""; done
+  [ -n "$cfg" ] && sed -i "s|^  - {name: fakehome, path: \(.*\)}$|  - {name: fakehome, path: \1, config: {$cfg}}|" "$DIR/nina/nina.yaml"
+  PRANA_EFFECT=$effect PRANA_AFTER=$after bash "$OFFICE" start | tail -1
+  sleep 15
+}
+
+# the record of one case: its rows of her log, by what step4-cases.md reads; then the trace
+record() {
+  local n=$1 from=${2:-0} d=$OUT/$arm/$n
+  mkdir -p "$d"; cp "$(db)" "$d/nina.db" 2>/dev/null || true; cp "$DIR/nina.log" "$d/nina.log" 2>/dev/null || true
+  curl -fsS "$unit/fake/log" > "$d/unit.log" 2>/dev/null || cp "$DIR/fakeprana.log" "$d/unit.log" 2>/dev/null || true
+  {
+    echo "# case $n, rules.keep $arm ($(date -Iseconds))"; echo
+    echo "## the deeds the unit was given"; echo; sed 's/^/    /' "$d/unit.log"; echo
+    echo "## her log"; echo
+    sqlite3 -separator ' | ' "$d/nina.db" "select seq, strftime('%H:%M:%S',at,'unixepoch','localtime'), stream, kind, substr(coalesce(key,''),1,40),
+      substr(replace(data, char(10), ' '),1,300) from events where seq > $from and (
+        (stream='ontology' and kind in ('tick-question','kept','step','steps_capped','pursuit','acted','reached','round','gate','act'))
+        or (stream='world' and kind in ('asked','kept','command'))
+        or (stream='call') or (stream='view' and kind='note') or (stream='dialog' and kind in ('turn','tool','tick-said','reply_done','note_queued','note_filtered'))
+        or (stream='tasks' and kind in ('created','turn','done')) or kind like '%satisfied%' or kind like '%given_up%' or data like '%given_up(%' or data like '%satisfied(%')
+      order by seq" | sed 's/^/    /'
+    echo; echo "## counts"; echo
+    echo "    director questions: $(sqlite3 "$d/nina.db" "select count(*) from events where seq>$from and stream='ontology' and kind='tick-question'")"
+    echo "    model requests (task turns): $(sqlite3 "$d/nina.db" "select count(*) from events where seq>$from and stream='tasks' and kind='turn'")"
+    echo "    deeds to the unit: $(grep -c '"what":"\(fans\|heater\)"' "$d/unit.log" || true)"
+  } > "$d/record.md"
+  local trace=${TRACE_PY:-$NINA_LIVE/../nina-narratives/evaluation/loop/trace.py}
+  [ -f "$trace" ] && python3 "$trace" "$d/nina.db" --seq "$from:999999999" > "$d/trace.txt" 2>&1 || true
+  echo "  record: $d/record.md"
+}
+
+# the cases (step4-cases.md); what the person says, typed. AIR (cases 1, 2, 7, 8, 10): freshness (step4-cases.md's
+# words; her home reads no freshness, so its only reading is what is said: the world's answer in case 1 is the person's
+# "the air is fresh now") or humidity (the kitchen thermometer's 78 % read, and its fall to 52 % once airing has run:
+# the unit's effect; none in case 2). With freshness the kitchen's humidity is put fair first (45 %), so it is the only
+# level that is off.
+AIR=${AIR:-freshness}
+air_start() { # $1: the unit's effect for humidity (case 1's world answer: the kitchen dries, 78 % to 58 %), "" none
+  if [ "$AIR" = humidity ]; then fresh "${1:+sensor.fake_kitchen_humidity=78>58}" "${2:-20}" kitchen_humidity=78
+  else fresh "" "${2:-20}" kitchen_humidity=45; fi
+}
+air_words() { say "I'm cooking in the kitchen."; if [ "$AIR" = humidity ]; then say "It's damp in here."; else say "The air is stale in here."; fi; }
+run_case() {
+  local n=$1 from
+  case $n in
+  1) # stale air while cooking; the world answers
+    air_start yes; from=$(mark); air_words; wait_s 30
+    [ "$AIR" = freshness ] && say "The air is fresh now."
+    wait_s 60 ;;
+  2) # as 1, and the window does nothing
+    air_start ""; from=$(mark); air_words; wait_s 120 ;;
+  3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier
+    fresh "" 20; from=$(mark)
+    say "It's damp in here."; wait_s 20; say "Yes, do that."; wait_s 90 ;;
+  4) # a lasting way, no
+    fresh "" 20; from=$(mark)
+    say "It's damp in here."; wait_s 20; say "No, don't."; wait_s 60 ;;
+  5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
+    fresh "" 20; from=$(mark)
+    say "It's damp in here."; wait_s 200 ;;
+  6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
+    say "The air is stale in here, and it's cold."; wait_s 120 ;;
+  7) # a restart in the middle: stopped while airing is out, started again
+    air_start yes 40; from=$(mark); air_words; wait_s 15
+    echo "  restart"; bash "$OFFICE" stop > /dev/null
+    PRANA_EFFECT=$([ "$AIR" = humidity ] && echo "sensor.fake_kitchen_humidity=78>58") PRANA_AFTER=40 bash "$OFFICE" start | tail -1
+    wait_s 30; [ "$AIR" = freshness ] && say "The air is fresh now."
+    wait_s 60 ;;
+  8) # the wish withdrawn while airing is out
+    air_start ""; from=$(mark); air_words; wait_s 10; say "Enough, leave it."; wait_s 60 ;;
+  9) # no way in this home: the air too dry (nothing of hers makes it damper); the kitchen's damp reading put fair first
+    fresh "" 20 kitchen_humidity=45; from=$(mark)
+    say "The air is too dry in here: the humidity is too low."; wait_s 30 ;;  # "too dry" alone was lifted as humidity high (2026-12-15)
+  10) # a failed restore: as 7, the kept part made unreadable between stop and start (UNREADABLE=json|atom)
+    air_start "" 40; from=$(mark); air_words; wait_s 15
+    echo "  stop, the kept part made unreadable (${UNREADABLE:-atom})"; bash "$OFFICE" stop > /dev/null
+    if [ "${UNREADABLE:-atom}" = json ]; then
+      sqlite3 "$(db)" "update events set data = '{not json' where seq = (select max(seq) from events where stream='world' and kind='kept')"
+    else # it reads, and cannot be put back: an atom of a predicate her director does not have, under its own key
+      sqlite3 "$(db)" "update events set data = json_set(data, '$.kept.\"no_such_pred(x)\"', 1) where seq = (select max(seq) from events where stream='world' and kind='kept')"
+    fi
+    bash "$OFFICE" start | tail -1; wait_s 60 ;;
+  *) echo "case 1..10" >&2; exit 2 ;;
+  esac
+  record "$n" "$from"
+  bash "$OFFICE" stop > /dev/null
+}
+
+case $cmd in
+prepare) prepare ;;
+run) run_case "${3:?case 1..10}" ;;
+all) for n in 1 2 3 4 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
+record) record "${3:?case}" "${4:-0}" ;;
+*) echo "prepare|run|all|record" >&2; exit 2 ;;
+esac
