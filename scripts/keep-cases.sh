@@ -68,7 +68,8 @@ fresh() {
 # the record of one case: its rows of her log, by what step4-cases.md reads; then the trace
 record() {
   local n=$1 from=${2:-0} d=$OUT/$arm/$n
-  mkdir -p "$d"; cp "$(db)" "$d/nina.db" 2>/dev/null || true; cp "$DIR/nina.log" "$d/nina.log" 2>/dev/null || true
+  mkdir -p "$d"; rm -f "$d/nina.db"; sqlite3 "$(db)" ".backup '$d/nina.db'"  # her log is WAL: a plain copy misses it
+  cp "$DIR/nina.log" "$d/nina.log" 2>/dev/null || true
   curl -fsS "$unit/fake/log" > "$d/unit.log" 2>/dev/null || cp "$DIR/fakeprana.log" "$d/unit.log" 2>/dev/null || true
   {
     echo "# case $n, rules.keep $arm ($(date -Iseconds))"; echo
@@ -79,11 +80,11 @@ record() {
         (stream='ontology' and kind in ('tick-question','kept','step','steps_capped','pursuit','acted','reached','round','gate','act'))
         or (stream='world' and kind in ('asked','kept','command'))
         or (stream='call') or (stream='view' and kind='note') or (stream='dialog' and kind in ('turn','tool','tick-said','reply_done','note_queued','note_filtered'))
-        or (stream='tasks' and kind in ('created','turn','done')) or kind like '%satisfied%' or kind like '%given_up%' or data like '%given_up(%' or data like '%satisfied(%')
+        or (stream='task' and kind in ('created','turn','done','failed','tool')) or kind like '%satisfied%' or kind like '%given_up%' or data like '%given_up(%' or data like '%satisfied(%')
       order by seq" | sed 's/^/    /'
     echo; echo "## counts"; echo
     echo "    director questions: $(sqlite3 "$d/nina.db" "select count(*) from events where seq>$from and stream='ontology' and kind='tick-question'")"
-    echo "    model requests (task turns): $(sqlite3 "$d/nina.db" "select count(*) from events where seq>$from and stream='tasks' and kind='turn'")"
+    echo "    model requests (task turns): $(sqlite3 "$d/nina.db" "select count(*) from events where seq>$from and stream='task' and kind='turn'")"
     echo "    deeds to the unit: $(grep -c '"what":"\(fans\|heater\)"' "$d/unit.log" || true)"
   } > "$d/record.md"
   local trace=${TRACE_PY:-$NINA_LIVE/../nina-narratives/evaluation/loop/trace.py}
@@ -101,7 +102,7 @@ air_start() { # $1: the unit's effect for humidity (case 1's world answer: the k
   if [ "$AIR" = humidity ]; then fresh "${1:+sensor.fake_kitchen_humidity=78>58}" "${2:-20}" kitchen_humidity=78
   else fresh "" "${2:-20}" kitchen_humidity=45; fi
 }
-air_words() { say "I'm cooking in the kitchen."; if [ "$AIR" = humidity ]; then say "It's damp in here."; else say "The air is stale in here."; fi; }
+air_words() { say "I'm cooking in the kitchen."; if [ "$AIR" = humidity ]; then say "It's damp in here; I'd like it drier."; else say "The air is stale in here; I'd like it fresh."; fi; }
 run_case() {
   local n=$1 from
   case $n in
@@ -113,16 +114,16 @@ run_case() {
     air_start ""; from=$(mark); air_words; wait_s 120 ;;
   3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier
     fresh "" 20; from=$(mark)
-    say "It's damp in here."; wait_s 20; say "Yes, do that."; wait_s 90 ;;
+    say "It's damp in here; I'd like it drier."; wait_s 20; say "Yes, do that."; wait_s 90 ;;
   4) # a lasting way, no
     fresh "" 20; from=$(mark)
-    say "It's damp in here."; wait_s 20; say "No, don't."; wait_s 60 ;;
+    say "It's damp in here; I'd like it drier."; wait_s 20; say "No, don't."; wait_s 60 ;;
   5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
     fresh "" 20; from=$(mark)
-    say "It's damp in here."; wait_s 200 ;;
+    say "It's damp in here; I'd like it drier."; wait_s 200 ;;
   6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
-    say "The air is stale in here, and it's cold."; wait_s 120 ;;
+    say "The air is stale in here and it's cold; I'd like it fresh and warm."; wait_s 120 ;;
   7) # a restart in the middle: stopped while airing is out, started again
     air_start yes 40; from=$(mark); air_words; wait_s 15
     echo "  restart"; bash "$OFFICE" stop > /dev/null
@@ -133,7 +134,7 @@ run_case() {
     air_start ""; from=$(mark); air_words; wait_s 10; say "Enough, leave it."; wait_s 60 ;;
   9) # no way in this home: the air too dry (nothing of hers makes it damper); the kitchen's damp reading put fair first
     fresh "" 20 kitchen_humidity=45; from=$(mark)
-    say "The air is too dry in here: the humidity is too low."; wait_s 30 ;;  # "too dry" alone was lifted as humidity high (2026-12-15)
+    say "The air is too dry in here: the humidity is too low; I'd like it more humid."; wait_s 30 ;;  # "too dry" alone was lifted as humidity high (2026-12-15)
   10) # a failed restore: as 7, the kept part made unreadable between stop and start (UNREADABLE=json|atom)
     air_start "" 40; from=$(mark); air_words; wait_s 15
     echo "  stop, the kept part made unreadable (${UNREADABLE:-atom})"; bash "$OFFICE" stop > /dev/null
