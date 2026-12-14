@@ -2,6 +2,7 @@
  "deeds": {
   "add(appointment)": "google-services",
   "invite(person)": "google-services",
+  "remove(appointment)": "google-services",
   "add(record)": "google-services",
   "revise(document)": "google-services",
   "remove(record)": "google-services",
@@ -17,6 +18,7 @@
  "evening": {
   "owner add(appointment)": "go",
   "owner invite(person)": "go",
+  "owner remove(appointment)": "held",
   "owner add(record)": "go",
   "owner revise(document)": "held",
   "owner remove(record)": "held",
@@ -27,6 +29,7 @@
   "owner remove(feed)": "held",
   "guest add(appointment)": "turned_away",
   "guest invite(person)": "turned_away",
+  "guest remove(appointment)": "turned_away",
   "guest add(record)": "turned_away",
   "guest revise(document)": "turned_away",
   "guest remove(record)": "turned_away",
@@ -37,6 +40,7 @@
   "guest remove(feed)": "turned_away",
   "nina add(appointment)": "go",
   "nina invite(person)": "go",
+  "nina remove(appointment)": "doubted",
   "nina add(record)": "go",
   "nina revise(document)": "turned_away",
   "nina remove(record)": "doubted",

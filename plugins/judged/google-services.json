@@ -39,6 +39,14 @@
   "service": "turned_away",
   "standing": "doubted"
  },
+ "remove(appointment)": {
+  "guest": "turned_away",
+  "member": "doubted",
+  "nina": "doubted",
+  "owner": "held",
+  "service": "turned_away",
+  "standing": "doubted"
+ },
  "remove(entry)": {
   "guest": "turned_away",
   "member": "doubted",
