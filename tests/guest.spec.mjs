@@ -96,3 +96,55 @@ test.describe("a desktop window, her pages beside her", () => {
     await expect.poll(() => glyphs(page)).not.toContain("news");
   });
 });
+
+// one rule for every glyph (the user, 2026-12-14: "the explain badge is not reactive", the news one sometimes): a tap is
+// always seen. Real taps (a card over her face that covered a glyph would take them). Beside her pages: its page up,
+// home too, its card there pointed at; its card open over her face, the tap docks it; another's card open, it docks and
+// the page is what is seen.
+test.describe("a glyph's tap, beside her pages", () => {
+  const press = (page, k) => page.locator(`nina-card .dock .tab[data-k="${k}"]`).click({ timeout: 3000 });
+  const pointed = (nina) => nina.frame.locator(".page.on .pointed").evaluateAll((els) => els.map((e) => e.localName));
+  const search = (panel) => panel.emit({ ev: "tool", name: "web_search", args: { query: "news" }, result: { status: "done", text: "Three things happened today." } });
+
+  test("explain (her narration, on Home) from another page: Home, her narration pointed at; again on Home: pointed again", async ({ page, nina, panel }) => {
+    await nina.open("landscape");
+    await nina.sideReady();
+    panel.emit({ ev: "tool", name: "narrate", args: {}, result: { status: "ok", text: "say only: let me look at what I did" } });
+    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("explain");
+    await nina.frame.locator('nav button[data-path="settings"]').click();
+    await expect.poll(() => card(page).then((c) => c.side)).toBe("settings");
+    await press(page, "explain");
+    await expect.poll(() => card(page).then((c) => c.side)).toBe("home");
+    await expect.poll(() => pointed(nina)).toEqual(["nina-narration-card"]);
+    await expect.poll(() => pointed(nina), { timeout: 4000 }).toEqual([]);
+    await press(page, "explain");
+    await expect.poll(() => pointed(nina)).toEqual(["nina-narration-card"]);
+    expect((await card(page)).open).toBe(null); // her page shows it: nothing over her face
+  });
+
+  test("news (no page of hers): its card; its glyph again: docked; again: open", async ({ page, nina, panel }) => {
+    await nina.open("landscape");
+    await nina.sideReady();
+    search(panel);
+    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("news");
+    await press(page, "news");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    await press(page, "news");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe(null);
+    await press(page, "news");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+  });
+
+  test("the news card open, the weather's glyph: the card docks, the weather's page and card are seen", async ({ page, nina, panel }) => {
+    await nina.open("landscape");
+    await nina.sideReady();
+    panel.emit({ ev: "tool", name: "weather", args: {}, result: { status: "done", text: "Sunny." } });
+    search(panel);
+    await expect.poll(() => card(page).then((c) => c.tabs.sort().join())).toBe("news,weather");
+    await press(page, "news");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    await press(page, "weather");
+    await expect.poll(() => card(page).then((c) => [c.open, c.side])).toEqual([null, "weather"]);
+    expect((await pointed(nina)).length).toBe(1);
+  });
+});
