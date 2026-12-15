@@ -181,6 +181,12 @@ run_case() {
   esac
   record "$n" "$from"
   bash "$OFFICE" stop > /dev/null
+  if [ "$arm" = on ]; then # what her director kept: a start writes it (world kept); read, then stopped (after the record)
+    bash "$OFFICE" start > /dev/null; sleep 12
+    sqlite3 "$(db)" "select data from events where stream='world' and kind='kept' order by seq desc limit 1" > "$OUT/$arm/$n/kept.json"
+    bash "$OFFICE" stop > /dev/null
+    echo "  kept: $(jq -c '.kept | keys' "$OUT/$arm/$n/kept.json" 2>/dev/null | cut -c1-200)"
+  fi
 }
 
 case $cmd in
