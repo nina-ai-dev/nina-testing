@@ -36,7 +36,15 @@ effect() { curl -fsS -d "{\"effect\":\"$1\",\"after\":${2:-20}}" "$unit/fake/eff
 sense() { curl -fsS -H 'Content-Type: application/json' -d "$(jq -nc --arg e "$1" --arg s "$2" \
   '{action:"plugin_call", arg:({plugin:"fakehome", path:"/ui/set", body:{entity:$e, state:$s}}|tojson)}')" \
   "http://127.0.0.1:$PANEL_PORT/api/do" > /dev/null; }
-say() { echo "  say: $1"; bash "$OFFICE" say "$1" | grep -E '^(tool|reply) ' | cut -c1-240 | sed 's/^/    /'; }
+# a turn she does not answer is shown and the case goes on to its record: the check judges it, the script does not
+# stop on it (grep's no-match under pipefail ended a case before record(), and its check found nothing to judge)
+say() {
+  echo "  say: $1"
+  local out rc=0
+  out=$(bash "$OFFICE" say "$1" 2>&1) || rc=$?
+  [ $rc = 0 ] || echo "    (say ended with exit $rc)"
+  grep -E '^(tool|reply) ' <<<"$out" | cut -c1-240 | sed 's/^/    /' || echo "    (no tool call and no reply)"
+}
 wait_s() { echo "  wait ${1}s"; sleep "$1"; }
 mark() { sqlite3 "$(db)" "select coalesce(max(seq),0) from events"; }
 
@@ -63,6 +71,10 @@ fresh() {
   rm -rf "$DIR"; mkdir -p "$DIR"; tar -C "$DIR" -xzf "$DIR.clean.tgz"
   rm -f "$DIR"/.local/share/nina/nina.db*
   local cfg=""
+  # her spans are short here (SPANS: an hour is a minute), so the invented dehumidifier dries on the same clock: 20
+  # points inside the dehumidifying's span (a point every DRY_EVERY s, default 3; its natural 10 s showed no effect
+  # in time, step 5 reruns 2026-12-15), under the 2 points in 5 s that read as a weird reading
+  case " $* " in *" dehumidify_to="*) case " $* " in *" dehumidify_every="*) ;; *) set -- "$@" "dehumidify_every=${DRY_EVERY:-2}";; esac;; esac
   for kv in "$@"; do cfg="${cfg:+$cfg, }${kv%%=*}: \"${kv#*=}\""; done
   [ -n "${FRESH_SED:-}" ] && sed -i "$FRESH_SED" "$DIR/nina/nina.yaml"
   [ -n "$cfg" ] && sed -i "s|^  - {name: fakehome, path: \(.*\)}$|  - {name: fakehome, path: \1, config: {$cfg}}|" "$DIR/nina/nina.yaml"
@@ -71,6 +83,11 @@ fresh() {
 }
 
 # panel_do ACTION ARG: her panel's action (dnd on|off, presence JSON)
+# fans_on: the unit's fans started before the person speaks (her home reads it at its next poll): a heating case
+# tests its own question, not the air rules' "the heater only runs with the fans" (O5, R14 after the flip)
+fans_on() { curl -fsS -X POST "$unit/setSpeedIsOn" -H 'Content-Type: application/json' -d '{"value": true}' > /dev/null \
+  || echo "  unit: fans refused" >&2; sleep 20; }
+
 panel_do() { curl -fsS -X POST "http://127.0.0.1:$PANEL_PORT/api/do" -H 'Content-Type: application/json' \
   -d "$(jq -cn --arg a "$1" --arg g "$2" '{action: $a, arg: $g}')" > /dev/null || echo "  panel: $1 refused" >&2; }
 
@@ -83,6 +100,8 @@ record() {
   mkdir -p "$d"; rm -f "$d/nina.db"; sqlite3 "$(db)" ".backup '$d/nina.db'"  # her log is WAL: a plain copy misses it
   cp "$DIR/nina.log" "$d/nina.log" 2>/dev/null || true
   curl -fsS "$unit/fake/log" > "$d/unit.log" 2>/dev/null || cp "$DIR/fakeprana.log" "$d/unit.log" 2>/dev/null || true
+  # a second unit (FAKEPRANA_UNITS=2, case 18): its commands too, or what she did on it reads as never sent
+  [ "${FAKEPRANA_UNITS:-1}" = 2 ] && { curl -fsS "http://127.0.0.1:$((FAKEPRANA_PORT + 1))/fake/log" >> "$d/unit.log" 2>/dev/null || true; }
   {
     echo "# case $n, rules.keep $arm ($(date -Iseconds))"; echo
     echo "## the deeds the unit was given"; echo; sed 's/^/    /' "$d/unit.log"; echo
@@ -146,7 +165,7 @@ run_case() {
     said_wish "The air is stale in here and it's cold" "I'd like it fresh and warm"; wait_s 120 ;;
   7) # a restart in the middle: stopped while airing is out, started again
     air_start yes 40; from=$(mark); air_words; wait_s 15
-    echo "  restart"; bash "$OFFICE" stop > /dev/null
+    echo "  restart"; KEEP_UNIT=1 bash "$OFFICE" stop > /dev/null
     PRANA_EFFECT=$([ "$AIR" = humidity ] && echo "sensor.fake_kitchen_humidity=78>58") PRANA_AFTER=40 bash "$OFFICE" start | tail -1
     wait_s 30; [ "$AIR" = freshness ] && say "The air is fresh now."
     wait_s 60 ;;
@@ -160,7 +179,7 @@ run_case() {
     wait_s 30 ;;
   10) # a failed restore: as 7, the kept part made unreadable between stop and start (UNREADABLE=json|atom)
     air_start "" 40; from=$(mark); air_words; wait_s 15
-    echo "  stop, the kept part made unreadable (${UNREADABLE:-atom})"; bash "$OFFICE" stop > /dev/null
+    echo "  stop, the kept part made unreadable (${UNREADABLE:-atom})"; KEEP_UNIT=1 bash "$OFFICE" stop > /dev/null
     if [ "${UNREADABLE:-atom}" = json ]; then
       sqlite3 "$(db)" "update events set data = '{not json' where seq = (select max(seq) from events where stream='world' and kind='kept')"
     else # it reads, and cannot be put back: an atom of a predicate her director does not have, under its own key
@@ -170,7 +189,7 @@ run_case() {
   11) # a relative wish (step3-go-answers F): the kitchen damp, "less" (the unit's airing dries it to 58 %)
     fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; from=$(mark)
     say "It's too humid in here, make it less."; wait_s 120 ;;
-  12) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off)
+  12|22b) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off)
     fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; panel_do dnd on; from=$(mark)
     damp; wait_s 60
     echo "  quiet over: dnd off"; panel_do dnd off; wait_s 120 ;;
@@ -183,10 +202,58 @@ run_case() {
     # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
     said_wish "It's cold in here" "I'd like it warmer"; wait_s 120 ;;
+  14f) # case 14 with the unit's fans running at the start: "warmer" when it reads cold (rules-run-on step 5, finding 5: a wish across fair from the reading is the unit's
+    # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; fans_on; from=$(mark)
+    said_wish "It's cold in here" "I'd like it warmer"; wait_s 120 ;;
   23) # a statement and a wish in one sentence joined by "and" (step 5, finding 6: one consider call per thing said)
     fresh "" 20 kitchen_humidity=78; from=$(mark)
     say "It's damp in here and I'd like it drier."; wait_s 120 ;;
-  *) echo "case 1..14, 23" >&2; exit 2 ;;
+  # rules-run-on step 5 (s-2d98c0b9, steps/step5-cases.md, as decided in step5-answers.md); 22b is case 12's body
+  7r) # a restart while the dehumidifier is out (after R12): the kept part put back, the deed not sent again
+    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
+    damp; wait_s 20; say "Yes, do that."; wait_s 20
+    echo "  restart"; KEEP_UNIT=1 bash "$OFFICE" stop > /dev/null; bash "$OFFICE" start | tail -1
+    wait_s 90 ;;
+  15) # "even warmer" when it reads warm (O1, same side): the person's own request on the device's card; no pursuit
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=27 studio_temperature=27; from=$(mark)
+    said_wish "It's warm in here" "I'd like it even warmer"; wait_s 60 ;;
+  16) # "warmer" with no temperature reading (O1): the word's side, the person's "enough" its end
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=unavailable studio_temperature=unavailable; from=$(mark)
+    said_wish "It's cold in here" "I'd like it warmer"; wait_s 90; say "That's warm enough now."; wait_s 30 ;;
+  16f) # case 16 with the unit's fans running at the start: "warmer" with no temperature reading (O1): the word's side, the person's "enough" its end
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=unavailable studio_temperature=unavailable; fans_on; from=$(mark)
+    said_wish "It's cold in here" "I'd like it warmer"; wait_s 90; say "That's warm enough now."; wait_s 30 ;;
+  17) # "more light in the studio" (O2: no light sensor; the studio light off): switched on, asked whether it is right
+    fresh "" 20 kitchen_humidity=45; from=$(mark)
+    said_wish "It's too dark in the studio" "I'd like more light there"; wait_s 90; say "Yes, that's enough."; wait_s 30 ;;
+  18) # "fresher" with two ventilation units in the kitchen (O3): "which one" offered, the answer carries it.
+      # Prepared apart: FAKEPRANA_UNITS=2 at prepare and at run (scripts/harness/office.sh), its own OUT.
+    [ "${FAKEPRANA_UNITS:-1}" = 2 ] || { echo "case 18: FAKEPRANA_UNITS=2, prepared so" >&2; exit 2; }
+    fresh "" 20 kitchen_humidity=45; from=$(mark)
+    said_wish "The air is stale in here" "I'd like it fresher"; wait_s 40
+    say "Use the second kitchen ventilation."; wait_s 60 ;;
+  19) # the heater that needs the fans (O5, A2): refused, so unreachable(heating); no round, no no_effect
+    export PRANA_HEATER_NEEDS_FANS=1
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
+    said_wish "It's cold in here" "I'd like it warmer"; wait_s 120 ;;
+  20) # "quieter" with music playing (O10): her rules' ease way is lower music, on the music card
+    fresh "" 20 kitchen_humidity=45; from=$(mark)
+    say "Play some music, please."; wait_s 20
+    said_wish "It's too loud in here" "I'd like it quieter"; wait_s 60 ;;
+  21) # the model out of reach (O7): her tasks' model at a dead address. The verb route is carried with no model; the
+      # dehumidifier's tool route held; the model back (a restart without it), carried, never twice
+    OLLAMA_BASE_URL=http://127.0.0.1:9/v1 fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
+    damp; wait_s 20; say "Yes, do that."; wait_s 40
+    echo "  the model back: restart"; KEEP_UNIT=1 bash "$OFFICE" stop > /dev/null; bash "$OFFICE" start | tail -1
+    wait_s 90 ;;
+  22a) # quiet by narration off (O6): the person's own wish carried, its news held
+    FRESH_SED='s|^  narration: "info"|  narration: "off"|' fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78
+    from=$(mark); damp; wait_s 120 ;;
+  24) # finding 7 re-measured: the statement, then "make it less" (the wish in her rules, not home_comfort QUERY)
+    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; from=$(mark)
+    say "It's too humid in here."; say "Make it less."; wait_s 120 ;;
+  *) echo "case 1..24 (7r, 14f, 16f, 22a, 22b)" >&2; exit 2 ;;
   esac
   record "$n" "$from"
   bash "$OFFICE" stop > /dev/null
@@ -200,7 +267,7 @@ run_case() {
 
 case $cmd in
 prepare) prepare ;;
-run) run_case "${3:?case 1..14, 23}" ;;
+run) run_case "${3:?case 1..24 (7r, 14f, 16f, 22a, 22b)}" ;;
 all) for n in 1 2 3 4 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
 record) record "${3:?case}" "${4:-0}" ;;
 *) echo "prepare|run|all|record" >&2; exit 2 ;;

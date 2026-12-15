@@ -226,9 +226,11 @@ if __name__ == "__main__":
     checking = "--check" in args
     failed = 0
     for d in [a for a in args if a != "--check"]:
-        print(block(d, case(d)))
+        c = case(d)
+        print(block(d, c))
         if checking:
-            fs = check(d)
+            # a case with no record is a failed run, never a pass: the check has nothing to judge
+            fs = check(d) if c is not None else ["no run: nothing was recorded for this case"]
             failed += bool(fs)
             print("- record check: " + ("**FAIL**\n" + "\n".join("  - " + f for f in fs) if fs else "pass") + "\n")
     sys.exit(1 if failed else 0)
