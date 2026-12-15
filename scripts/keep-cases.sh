@@ -180,6 +180,13 @@ run_case() {
     damp; wait_s 150
     echo "  someone comes"; panel_do presence '{"present":true,"near":true,"in_reach":true,"distance":1.2}'; wait_s 180 ;;
   *) echo "case 1..13" >&2; exit 2 ;;
+  14) # "warmer" when it reads cold (rules-run-on step 5, finding 5: a wish across fair from the reading is the unit's
+    # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
+    fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
+    said_wish "It's cold in here" "I'd like it warmer"; wait_s 120 ;;
+  23) # a statement and a wish in one sentence joined by "and" (step 5, finding 6: one consider call per thing said)
+    fresh "" 20 kitchen_humidity=78; from=$(mark)
+    say "It's damp in here and I'd like it drier."; wait_s 120 ;;
   esac
   record "$n" "$from"
   bash "$OFFICE" stop > /dev/null
@@ -193,7 +200,7 @@ run_case() {
 
 case $cmd in
 prepare) prepare ;;
-run) run_case "${3:?case 1..13}" ;;
+run) run_case "${3:?case 1..14, 23}" ;;
 all) for n in 1 2 3 4 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
 record) record "${3:?case}" "${4:-0}" ;;
 *) echo "prepare|run|all|record" >&2; exit 2 ;;
