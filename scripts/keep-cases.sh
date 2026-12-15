@@ -179,7 +179,6 @@ run_case() {
     fresh_radar "" 20 kitchen_humidity=78 dehumidify_to=58; panel_do presence '{"present":false}'; from=$(mark)
     damp; wait_s 150
     echo "  someone comes"; panel_do presence '{"present":true,"near":true,"in_reach":true,"distance":1.2}'; wait_s 180 ;;
-  *) echo "case 1..13" >&2; exit 2 ;;
   14) # "warmer" when it reads cold (rules-run-on step 5, finding 5: a wish across fair from the reading is the unit's
     # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
@@ -187,6 +186,7 @@ run_case() {
   23) # a statement and a wish in one sentence joined by "and" (step 5, finding 6: one consider call per thing said)
     fresh "" 20 kitchen_humidity=78; from=$(mark)
     say "It's damp in here and I'd like it drier."; wait_s 120 ;;
+  *) echo "case 1..14, 23" >&2; exit 2 ;;
   esac
   record "$n" "$from"
   bash "$OFFICE" stop > /dev/null
