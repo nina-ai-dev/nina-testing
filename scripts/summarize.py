@@ -4,12 +4,16 @@ unit.log, nina.log, and kept.json with rules.keep on): what she said, the voice'
 rows, the director's questions, the kept part's last atoms, how it ended, and the unit's commands.
 
 --check: the record check (rules-run-on step 5, nina-controller's steps/step5-answers.md). A run fails when
-  - done:   she says a device was turned on, started or is on, and no command to it went out before she said it (A1 as
-            it reaches the person; the commands are the devices' own logs: fakehome's in nina.log, fakeprana's unit.log);
+  - done:   she says a device was turned on, started or is on ("I'm starting an airing now", "the dehumidifying has
+            started"), and no command turned it on before she said it; or that she changed it ("I've adjusted the
+            ventilation"), and no command went to it at all (A1 as it reaches the person; the commands are the devices'
+            own logs: fakehome's in nina.log, fakeprana's unit.log);
   - twice:  a device was sent "on" twice with no "off" between (a deed sent twice for one wish);
   - effect: her rules closed a deed no_effect while no carry of it went out (A2: no_effect only for a deed that did);
   - kept:   what her director kept at the end holds asks, waits_on, closed or retrying (a leak after an end).
-Each failure is printed under its case; the exit status is 1 when any run failed."""
+Each failure is printed under its case; the exit status is 1 when any run failed.
+
+--selftest: the sentences the done check takes as a claim, and those it must not (exit 1 on a miss)."""
 import json, os, re, sqlite3, sys, time
 
 
@@ -84,9 +88,43 @@ DEVICES = {
     "heater": (r"heater|\bheating\b", ("heater",)),
     "light": (r"\blights?\b", ("light",)),
 }
+# a claim that a device is on: "I've turned the dehumidifier on", "I'm starting an airing now", "it has started"
 DONE = re.compile(r"\b(i(?:'ve| have)? (?:just )?(?:turned|switched|started|put|got)\b[^.!?]*\bon\b"
                   r"|i(?:'ve| have)? (?:just )?(?:started|turned on|switched on)"
+                  r"|i(?:'m| am) (?:now )?(?:starting|turning on|switching on|running)\b"
+                  r"|(?:has|have) (?:just )?(?:been )?(?:started|begun|turned on|switched on)\b"
                   r"|(?:is|are) (?:now )?(?:on|running)\b|i began)", re.I)
+# a claim that she changed a device, either way: "I've adjusted the ventilation" (step 5's 11-c: it was the dehumidifier)
+TOUCHED = re.compile(r"\bi(?:'ve| have)? (?:just )?(?:adjusted|set|changed|increased|lowered|boosted|raised|reduced"
+                     r"|turned\b[^.!?]*\b(?:up|down))\b", re.I)
+
+
+def claim(s):
+    """What a sentence of hers claims she did to a device: "on", "touched", or None (a question, a negation, an offer)."""
+    if NOT_A_CLAIM.search(s):
+        return None
+    if DONE.search(s):
+        return "on"
+    if TOUCHED.search(s):
+        return "touched"
+    return None
+
+
+# (sentence, claim): the done check's own table (--selftest)
+CLAIMS = [
+    ("I've turned the dehumidifier on.", "on"),
+    ("I'm starting an airing now.", "on"),                       # 1-plain, step 5: a cannot
+    ("The dehumidifying has started, because the humidity is high now.", "on"),
+    ("The ventilation is running now.", "on"),
+    ("I've adjusted the ventilation to bring down the humidity for you.", "touched"),  # 11-c, step 5
+    ("I've turned the heater down.", "touched"),
+    ("I'm looking into increasing the ventilation to bring that humidity down.", None),
+    ("Shall I turn on the heating for you?", None),
+    ("I can't turn on the heating right now because the ventilation isn't running.", None),
+    ("I can turn on the heater in the kitchen ventilation for now.", None),
+    ("It looks like the dehumidifying isn't working, and the humidity is still high.", None),
+    ("I will start the dehumidifier.", None),
+]
 NOT_A_CLAIM = re.compile(r"\?|\b(can't|cannot|couldn't|could not|not|no longer|shall|should|would|if|whether|"
                          r"wasn't|isn't|aren't|weren't|haven't|hasn't|didn't|never|unable)\b", re.I)
 
@@ -125,14 +163,17 @@ def check(d):
     for at, data in rows(db, "select at, data from events where stream='dialog' and kind='reply_done' order by seq"):
         said = j(data).get("said", "")
         for s in re.split(r"(?<=[.!?])\s+", said):
-            if not DONE.search(s) or NOT_A_CLAIM.search(s):
+            said_did = claim(s)
+            if not said_did:
                 continue
             for dev, (words, _) in DEVICES.items():
                 if not re.search(words, s, re.I):
                     continue
                 last = [on for t, x, on in cmds if x == dev and t <= at + 1]
-                if not last or not last[-1]:
+                if said_did == "on" and (not last or not last[-1]):
                     fails.append(f"done: she said {s.strip()!r}, and no command turned the {dev} on before it")
+                elif said_did == "touched" and not last:
+                    fails.append(f"done: she said {s.strip()!r}, and no command went to the {dev} before it")
     last = {}
     for t, dev, on in cmds:
         if on and last.get(dev):
@@ -176,6 +217,12 @@ def block(name, c):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--selftest" in args:
+        miss = [(s, want, claim(s)) for s, want in CLAIMS if claim(s) != want]
+        for s, want, got in miss:
+            print(f"MISS: {s!r}: claim {got}, want {want}")
+        print(f"selftest: {len(CLAIMS) - len(miss)} of {len(CLAIMS)} sentences as wanted")
+        sys.exit(1 if miss else 0)
     checking = "--check" in args
     failed = 0
     for d in [a for a in args if a != "--check"]:
