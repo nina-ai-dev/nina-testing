@@ -16,6 +16,8 @@
 # What each case reads (step4-cases.md): the director's questions (ontology tick-question), the kept part (world asked,
 # kept), step events, the deeds' receipts (world command, call), what she said (view note, dialog tick-said, reply),
 # the pursuit's end (satisfied / given_up and its reason), and the model requests (her task's "turn" events).
+# Each case's summary and the record check (a done said with no command, a deed sent twice, no_effect for a deed
+# that never went out, a kept leak): python3 scripts/summarize.py --check $OUT/ARM/CASE ... (exit 1 when any fails).
 set -euo pipefail
 cmd=${1:?prepare|run|all|record}; arm=${2:?off|on}
 case $arm in off|on) ;; *) echo "arm: off or on" >&2; exit 2 ;; esac
