@@ -123,6 +123,8 @@ run_case() {
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here; I'd like it drier."; wait_s 200 ;;
   6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
+    # expect (nina-narratives rules-pursuit-shared 0546bbb): one way out per wish; a tied wish's other LASTING way may
+    # still come as her suggestion, a question beside the served wish: count it, and say whether it was asked once
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
     say "The air is stale in here and it's cold; I'd like it fresh and warm."; wait_s 120 ;;
   7) # a restart in the middle: stopped while airing is out, started again
