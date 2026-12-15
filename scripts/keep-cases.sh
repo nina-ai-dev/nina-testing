@@ -113,7 +113,12 @@ air_start() { # $1: the unit's effect for humidity (case 1's world answer: the k
   if [ "$AIR" = humidity ]; then fresh "${1:+sensor.fake_kitchen_humidity=78>58}" "${2:-20}" kitchen_humidity=78
   else fresh "" "${2:-20}" kitchen_humidity=45; fi
 }
-air_words() { say "I'm cooking in the kitchen."; if [ "$AIR" = humidity ]; then say "It's damp in here; I'd like it drier."; else say "The air is stale in here; I'd like it fresh."; fi; }
+# WISH=split: the situation and the wish as two turns (the voice lifted "It's damp in here; I'd like it drier." as the
+# statement alone, the wish dropped: step 4's first arms); default: one sentence, as step4-cases.md has it
+said_wish() { if [ "${WISH:-one}" = split ]; then say "$1."; say "$2."; else say "$1; $2."; fi; }
+damp() { said_wish "It's damp in here" "I'd like it drier"; }
+stale() { said_wish "The air is stale in here" "I'd like it fresh"; }
+air_words() { say "I'm cooking in the kitchen."; if [ "$AIR" = humidity ]; then damp; else stale; fi; }
 run_case() {
   local n=$1 from
   case $n in
@@ -125,18 +130,18 @@ run_case() {
     air_start ""; from=$(mark); air_words; wait_s 120 ;;
   3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier (it dries the kitchen to 58 % once on)
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    say "It's damp in here; I'd like it drier."; wait_s 20; say "Yes, do that."; wait_s 90 ;;
+    damp; wait_s 20; say "Yes, do that."; wait_s 90 ;;
   4) # a lasting way, no
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    say "It's damp in here; I'd like it drier."; wait_s 20; say "No, don't."; wait_s 60 ;;
+    damp; wait_s 20; say "No, don't."; wait_s 60 ;;
   5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    say "It's damp in here; I'd like it drier."; wait_s 200 ;;
+    damp; wait_s 200 ;;
   6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
     # expect (nina-narratives rules-pursuit-shared 0546bbb): one way out per wish; a tied wish's other LASTING way may
     # still come as her suggestion, a question beside the served wish: count it, and say whether it was asked once
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
-    say "The air is stale in here and it's cold; I'd like it fresh and warm."; wait_s 120 ;;
+    said_wish "The air is stale in here and it's cold" "I'd like it fresh and warm"; wait_s 120 ;;
   7) # a restart in the middle: stopped while airing is out, started again
     air_start yes 40; from=$(mark); air_words; wait_s 15
     echo "  restart"; bash "$OFFICE" stop > /dev/null
@@ -165,12 +170,12 @@ run_case() {
     say "It's too humid in here, make it less."; wait_s 120 ;;
   12) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off)
     fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; panel_do dnd on; from=$(mark)
-    say "It's damp in here; I'd like it drier."; wait_s 60
+    damp; wait_s 60
     echo "  quiet over: dnd off"; panel_do dnd off; wait_s 120 ;;
   13) # a wish's question that lapses, declined only after it was seen: a presence sensor sees nobody; someone comes;
       # the lapse (core/confirm.go confirmOpen, 120 s: a constant, no config) runs from then
     fresh_radar "" 20 kitchen_humidity=78 dehumidify_to=58; panel_do presence '{"present":false}'; from=$(mark)
-    say "It's damp in here; I'd like it drier."; wait_s 150
+    damp; wait_s 150
     echo "  someone comes"; panel_do presence '{"present":true,"near":true,"in_reach":true,"distance":1.2}'; wait_s 180 ;;
   *) echo "case 1..13" >&2; exit 2 ;;
   esac
