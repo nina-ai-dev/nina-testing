@@ -25,6 +25,7 @@ OUT=${OUT:-$HOME/nina-harness/keep-cases}
 export DIR=$OUT/$arm/home PANEL_PORT=${PANEL_PORT:-18871} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18891} SAY_WAIT=${SAY_WAIT:-90}
 export PREMISES=house HOME_PROVIDER=fake FAKEPRANA=1 EMPTY_HOUSE=1 TASKS=local NO_FETCH=${NO_FETCH:-1}
 [ "$arm" = on ] && export KEEP=1 || export KEEP=
+export NARRATION=${NARRATION:-info}   # her narration on: off asks quiet, which holds her deeds (case 12 asks quiet itself, by dnd)
 export SPANS=${SPANS:-'{moment: 0.1, quarter: 0.33, half_hour: 0.67, hour: 1}'}   # short spans (nina-controller's rules.spans)
 unit=http://127.0.0.1:$FAKEPRANA_PORT
 db() { echo "$DIR/.local/share/nina/nina.db"; }
@@ -61,10 +62,18 @@ fresh() {
   rm -f "$DIR"/.local/share/nina/nina.db*
   local cfg=""
   for kv in "$@"; do cfg="${cfg:+$cfg, }${kv%%=*}: \"${kv#*=}\""; done
+  [ -n "${FRESH_SED:-}" ] && sed -i "$FRESH_SED" "$DIR/nina/nina.yaml"
   [ -n "$cfg" ] && sed -i "s|^  - {name: fakehome, path: \(.*\)}$|  - {name: fakehome, path: \1, config: {$cfg}}|" "$DIR/nina/nina.yaml"
   PRANA_EFFECT=$effect PRANA_AFTER=$after bash "$OFFICE" start | tail -1
   sleep 15
 }
+
+# panel_do ACTION ARG: her panel's action (dnd on|off, presence JSON)
+panel_do() { curl -fsS -X POST "http://127.0.0.1:$PANEL_PORT/api/do" -H 'Content-Type: application/json' \
+  -d "$(jq -cn --arg a "$1" --arg g "$2" '{action: $a, arg: $g}')" > /dev/null || echo "  panel: $1 refused" >&2; }
+
+# fresh_radar: as fresh, with her radar's readings taken (the harness writes radar: false; presence is a radar's)
+fresh_radar() { local e=$1 a=$2; shift 2; FRESH_SED='s|^radar: false|radar: true|' fresh "$e" "$a" "$@"; }
 
 # the record of one case: its rows of her log, by what step4-cases.md reads; then the trace
 record() {
@@ -78,8 +87,9 @@ record() {
     echo "## her log"; echo
     sqlite3 -separator ' | ' "$d/nina.db" "select seq, strftime('%H:%M:%S',at,'unixepoch','localtime'), stream, kind, substr(coalesce(key,''),1,40),
       substr(replace(data, char(10), ' '),1,300) from events where seq > $from and (
-        (stream='ontology' and kind in ('tick-question','kept','step','steps_capped','pursuit','acted','reached','round','gate','act'))
-        or (stream='world' and kind in ('asked','kept','command'))
+        (stream='ontology' and kind in ('tick-question','kept','step','steps_capped','pursuit','acted','reached','round','gate','act','member','carried','idea','crossing'))
+        or (stream='world' and kind in ('asked','kept','command')) or (stream='world' and kind='tell' and data like '%receipt\_%' escape '\\')
+        or (stream='confirm') or (stream='world' and kind in ('dnd','narration'))
         or (stream='call') or (stream='view' and kind='note') or (stream='dialog' and kind in ('turn','tool','tick-said','reply_done','note_queued','note_filtered'))
         or (stream='task' and kind in ('created','turn','done','failed','tool')) or kind like '%satisfied%' or kind like '%given_up%' or data like '%given_up(%' or data like '%satisfied(%')
       order by seq" | sed 's/^/    /'
@@ -150,7 +160,19 @@ run_case() {
       sqlite3 "$(db)" "update events set data = json_set(data, '$.kept.\"no_such_pred(x)\"', 1) where seq = (select max(seq) from events where stream='world' and kind='kept')"
     fi
     bash "$OFFICE" start | tail -1; wait_s 60 ;;
-  *) echo "case 1..10" >&2; exit 2 ;;
+  11) # a relative wish (step3-go-answers F): the kitchen damp, "less" (the unit's airing dries it to 58 %)
+    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; from=$(mark)
+    say "It's too humid in here, make it less."; wait_s 120 ;;
+  12) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off)
+    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; panel_do dnd on; from=$(mark)
+    say "It's damp in here; I'd like it drier."; wait_s 60
+    echo "  quiet over: dnd off"; panel_do dnd off; wait_s 120 ;;
+  13) # a wish's question that lapses, declined only after it was seen: a presence sensor sees nobody; someone comes;
+      # the lapse (core/confirm.go confirmOpen, 120 s: a constant, no config) runs from then
+    fresh_radar "" 20 kitchen_humidity=78 dehumidify_to=58; panel_do presence '{"present":false}'; from=$(mark)
+    say "It's damp in here; I'd like it drier."; wait_s 150
+    echo "  someone comes"; panel_do presence '{"present":true,"near":true,"in_reach":true,"distance":1.2}'; wait_s 180 ;;
+  *) echo "case 1..13" >&2; exit 2 ;;
   esac
   record "$n" "$from"
   bash "$OFFICE" stop > /dev/null
@@ -158,7 +180,7 @@ run_case() {
 
 case $cmd in
 prepare) prepare ;;
-run) run_case "${3:?case 1..10}" ;;
+run) run_case "${3:?case 1..13}" ;;
 all) for n in 1 2 3 4 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
 record) record "${3:?case}" "${4:-0}" ;;
 *) echo "prepare|run|all|record" >&2; exit 2 ;;
