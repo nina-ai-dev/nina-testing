@@ -10,7 +10,9 @@ rows, the director's questions, the kept part's last atoms, how it ended, and th
             own logs: fakehome's in nina.log, fakeprana's unit.log);
   - twice:  a device was sent "on" twice with no "off" between (a deed sent twice for one wish);
   - effect: her rules closed a deed no_effect while no carry of it went out (A2: no_effect only for a deed that did);
-  - kept:   what her director kept at the end holds asks, waits_on, closed or retrying (a leak after an end).
+  - kept:   what her director kept at the end holds asks, waits_on, closed or retrying (a leak after an end); or a
+            question pursuit (pursuing(question, Q, …)) still kept after the wish on its quality ended: a question
+            outlives no wish (nina-controller, rules-run-on step 5, 2026-12-16).
 Each failure is printed under its case; the exit status is 1 when any run failed.
 
 --selftest: the sentences the done check takes as a claim, and those it must not (exit 1 on a miss)."""
@@ -179,18 +181,22 @@ def check(d):
         if on and last.get(dev):
             fails.append(f"twice: the {dev} was sent on again with no off between")
         last[dev] = on
-    went, ends = set(), set()
+    went, ends, wished = set(), set(), set()
     for kind, data in rows(db, "select kind, data from events where stream='ontology' and kind in ('member','crossing') order by seq"):
         e = j(data)
         if kind == "member" and e.get("deed") and (e.get("status") in ("done", "pending") or "already so" in e.get("how", "")):
             went.add((e["deed"], e.get("class")))
-        for m in re.finditer(r"closed\((\w+),(\w+),\w+,no_effect\)", " ".join(e.get("concluded") or []) + " " + (e.get("what") or "")):
+        text = " ".join(e.get("concluded") or []) + " " + (e.get("what") or "")
+        for m in re.finditer(r"closed\((\w+),(\w+),\w+,no_effect\)", text):
             ends.add((m.group(1), m.group(2)))
+        for m in re.finditer(r"(?:satisfied|given_up)\(wish,(\w+),", text):
+            wished.add(m.group(1))
     for deed, cls in sorted(ends - went):
         fails.append(f"effect: closed({deed},{cls},…,no_effect), and no carry of it went out")
     try:
         k = json.load(open(os.path.join(d, "kept.json"))).get("kept") or {}
         leaks = [a for a in k if re.match(r"(asks|waits_on|closed|retrying)\(", a)]
+        leaks += [a for a in k if (m := re.match(r"pursuing\(question,(\w+),", a)) and m.group(1) in wished]
         if leaks:
             fails.append("kept: after the end, her director kept " + " ".join(sorted(leaks)))
     except (OSError, ValueError):
