@@ -189,8 +189,9 @@ run_case() {
   11) # a relative wish (step3-go-answers F): the kitchen damp, "less" (the unit's airing dries it to 58 %)
     fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; from=$(mark)
     say "It's too humid in here, make it less."; wait_s 120 ;;
-  12|22b) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off)
-    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; panel_do dnd on; from=$(mark)
+  12|22b) # a deed held while quiet is asked (do-not-disturb on), carried when the quiet is over (dnd off); the kitchen
+      # dries whichever way is carried: the unit's airing (its effect) or the dehumidifier (dehumidify_to)
+    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78 dehumidify_to=58; panel_do dnd on; from=$(mark)
     damp; wait_s 60
     echo "  quiet over: dnd off"; panel_do dnd off; wait_s 120 ;;
   13) # a wish's question that lapses, declined only after it was seen: a presence sensor sees nobody; someone comes;
@@ -206,8 +207,9 @@ run_case() {
     # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; fans_on; from=$(mark)
     said_wish "It's cold in here" "I'd like it warmer"; wait_s 120 ;;
-  23) # a statement and a wish in one sentence joined by "and" (step 5, finding 6: one consider call per thing said)
-    fresh "" 20 kitchen_humidity=78; from=$(mark)
+  23) # a statement and a wish in one sentence joined by "and" (step 5, finding 6: one consider call per thing said);
+      # the dehumidifier dries the kitchen to 58 % once on, so the wish can end satisfied
+    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here and I'd like it drier."; wait_s 120 ;;
   # rules-run-on step 5 (s-2d98c0b9, steps/step5-cases.md, as decided in step5-answers.md); 22b is case 12's body
   7r) # a restart while the dehumidifier is out (after R12): the kept part put back, the deed not sent again
@@ -250,8 +252,9 @@ run_case() {
   22a) # quiet by narration off (O6): the person's own wish carried, its news held
     FRESH_SED='s|^  narration: "info"|  narration: "off"|' fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78
     from=$(mark); damp; wait_s 120 ;;
-  24) # finding 7 re-measured: the statement, then "make it less" (the wish in her rules, not home_comfort QUERY)
-    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78; from=$(mark)
+  24) # finding 7 re-measured: the statement, then "make it less" (the wish in her rules, not home_comfort QUERY); the
+      # kitchen dries whichever way is carried (the unit's airing, or the dehumidifier: dehumidify_to)
+    fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's too humid in here."; say "Make it less."; wait_s 120 ;;
   *) echo "case 1..24 (7r, 14f, 16f, 22a, 22b)" >&2; exit 2 ;;
   esac
