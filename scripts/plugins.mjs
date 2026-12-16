@@ -61,9 +61,25 @@ function market() {
 }
 
 // a plugin's adapter: its reads, its deeds on classes, its tools
+// a plugin whose adapter is its port (nina-live skills/nina/plugin-writing 4d: port.llp and its generated port.rows in
+// place of ontology.yaml; kitchen 0.3.4 the first released so): its deeds are the port's does rows (tool deed class),
+// its reads its own tools but those its host calls (hosted), as ontology.yaml's read and host were
+function portTies(f) {
+  const deeds = [], own = [], hosted = new Set();
+  let part = "";
+  for (const line of fs.readFileSync(f, "utf8").split("\n")) {
+    const w = line.trim().split(/\s+/);
+    if (w[0] === "T" && w[2] === "own") own.push(...w.slice(4));
+    else if (w[0] === "H") part = w[1];
+    else if (w[0] === "h" && part === "does" && w.length === 4) deeds.push([w[2], w[3], w[1]]);
+    else if (w[0] === "h" && part === "hosted" && w.length === 2) hosted.add(w[1]);
+  }
+  return { deeds, reads: own.filter((t) => !hosted.has(t)) };
+}
+
 function ties(dir) {
   const f = path.join(dir, "ontology.yaml");
-  if (!fs.existsSync(f)) return null;
+  if (!fs.existsSync(f)) return fs.existsSync(path.join(dir, "port.rows")) ? portTies(path.join(dir, "port.rows")) : null;
   const ad = read(f), deeds = [], reads = [];
   for (const [tool, t] of Object.entries(ad.tools || {})) {
     if (typeof t === "string") { if (t === "read") reads.push(tool); continue; }
