@@ -22,12 +22,12 @@ concurrency:
 
 # The Metis tools her rules are run with: nina-office-worker's certify.yml's pins (a bump is a change to review).
 env:
-  PIN_METIS_LANG: e6b115099fc25d498d597e88fa3a482aa9136a48
-  PIN_METISPY: 0570c4b4455f6d46b1bab8bfa72a567737278a76
+  PIN_METIS_LANG: ff9f8af65408ac86c07d464e632c35f1d78cc15f
+  PIN_METISPY: 56a89ee897b2a78a5ad6dcf3e13c3f0566a4f558
   PIN_METIS_CATALOG: 22a418ba19344f999fa79ec2ccc92766f800ea0e
   PIN_METIS_LOOP: 7013647c3ef47c65dfd03b9d6942c0bae3d2ce58
-  PIN_METIS_WORLDS: bae4d8ed38d1fafb394b6d445024194c7521655e
-  PIN_METIS_AGENT: 3f6a0e875f5e67cce1d4eb5b578fef0a8a56acac
+  PIN_METIS_WORLDS: 45fd662cd88421e8e9fbad7c1c3b2992bee6cf8b
+  PIN_METIS_AGENT: 72cf4adf1bfbc437859d7ad451420562d568a41e
 
 jobs:
   plugins:

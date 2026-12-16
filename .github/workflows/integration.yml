@@ -1,0 +1,180 @@
+# Integration: every repo's main together (the user, 2026-12-16). Agents unit-test their own change and push to main
+# in parallel; each repo's own CI tests that repo against pinned siblings. This workflow is the coherence check
+# between features that different agents land: all the mains at once, the full regression, certification included.
+# A red run here names its commit range (the "mains" step); nina-controller routes it to the commit's author.
+# Its scheduled runs are watched by agent-comm's ci-nightly.sh (nina-ai-dev/nina-testing in ci-repos.txt), so a red
+# becomes a bus event. The procedure: nina-live skills/nina/integration/GUIDE.md.
+name: integration
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'          # every two hours: the mains move without a commit here
+  repository_dispatch:
+    types: [main-moved]            # a repo's CI may send this after a push to its main (needs a token there)
+  push:
+    branches: [main]
+    paths: ['.github/workflows/integration.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration
+  cancel-in-progress: false        # a run in progress finishes; the next waits (a cancelled run tells nobody anything)
+
+# The Metis tools: the language and its Python stay pinned (a bump is a change to review); everything Nina's, and the
+# semantic world, is taken at main: that is what this workflow is for.
+env:
+  PIN_METIS_LANG: ff9f8af65408ac86c07d464e632c35f1d78cc15f
+  PIN_METISPY: 56a89ee897b2a78a5ad6dcf3e13c3f0566a4f558
+  PIN_METIS_CATALOG: 22a418ba19344f999fa79ec2ccc92766f800ea0e
+  PIN_METIS_LOOP: 7013647c3ef47c65dfd03b9d6942c0bae3d2ce58
+  PIN_METIS_AGENT: 72cf4adf1bfbc437859d7ad451420562d568a41e
+
+jobs:
+  # The rules: the deployed images against their goldens, the composition and the semantic world on every scenario,
+  # the SITL's tests, the ontology's traces and its generated set: sitl/certify.sh, with every plugin at main.
+  certify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-narratives, ref: main, path: nina-narratives}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-ha-plugin, ref: main, path: nina-ha-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-household-plugin, ref: main, path: nina-household-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-google-plugin, ref: main, path: nina-google-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-kitchen-plugin, ref: main, path: nina-kitchen-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-office-worker, ref: main, path: nina-office-worker}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-lang, ref: '${{ env.PIN_METIS_LANG }}', path: perotheia-packages/metis-lang}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metispy, ref: '${{ env.PIN_METISPY }}', path: perotheia-packages/metispy}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-catalog, ref: '${{ env.PIN_METIS_CATALOG }}', path: perotheia-packages/metis-catalog}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-loop, ref: '${{ env.PIN_METIS_LOOP }}', path: perotheia-packages/metis-loop}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-worlds, ref: main, path: perotheia-packages/metis-worlds}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-agent, ref: '${{ env.PIN_METIS_AGENT }}', path: perotheia-packages/metis-agent}
+      - name: mains (the commit range a red names)
+        run: |
+          for d in nina-narratives nina-ha-plugin nina-household-plugin nina-google-plugin nina-kitchen-plugin nina-office-worker perotheia-packages/metis-worlds; do
+            echo "$d $(git -C $d log -1 --format='%h %an %s' | cut -c1-120)"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: nina-narratives/sitl/semworld-step/go.mod, cache: false}
+      - name: metisc, kept between runs (by the pinned metis-lang)
+        id: metisc
+        uses: actions/cache@v4
+        with: {path: perotheia-packages/metis-lang/src/metisc, key: "metisc-ubuntu-24.04-${{ env.PIN_METIS_LANG }}"}
+      - name: metisc (OCaml, stdlib only)
+        if: steps.metisc.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ocaml-nox
+          make -s -C perotheia-packages/metis-lang/src metisc
+      - name: metis-agent's Python (no model libraries)
+        run: |
+          python -m venv venv
+          venv/bin/pip install -q PyYAML==6.0.3 pytest==9.1.1 numpy==2.5.4 aiohttp==3.14.5
+          for p in metispy metis-catalog metis-loop/sdk metis-worlds/libs/semantic-world metis-agent/py; do
+            venv/bin/pip install -q --no-deps -e "perotheia-packages/$p"
+          done
+      - name: certify (sitl/certify.sh), every plugin and the semantic world at main
+        env:
+          METISC: ${{ github.workspace }}/perotheia-packages/metis-lang/src/metisc
+          METIS_PY: ${{ github.workspace }}/venv/bin/python
+          METIS: ${{ github.workspace }}/venv/bin/metis
+        run: bash nina-narratives/sitl/certify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: integration-certificate, path: nina-narratives/sitl/runs/certificate.json, if-no-files-found: ignore}
+
+  # Her code: nina-live built and tested beside every sibling at main (its own CI does this only on its own pushes).
+  nina-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-live, ref: main, path: nina-live}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-narratives, ref: main, path: nina-narratives}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-household-plugin, ref: main, path: nina-household-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-ha-plugin, ref: main, path: nina-ha-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-google-plugin, ref: main, path: nina-google-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-kitchen-plugin, ref: main, path: nina-kitchen-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-office-worker, ref: main, path: nina-office-worker}
+      - uses: actions/checkout@v4
+        with: {repository: metis-lang-dev/metis-lang, ref: '${{ env.PIN_METIS_LANG }}', path: perotheia-packages/metis-lang}
+      - name: mains
+        run: |
+          for d in nina-live nina-narratives nina-ha-plugin nina-office-worker; do
+            echo "$d $(git -C $d log -1 --format='%h %an %s' | cut -c1-120)"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-go@v5
+        with: {go-version-file: nina-live/go.mod, cache: false}
+      - name: metisc, kept between runs (by the pinned metis-lang)
+        id: metisc
+        uses: actions/cache@v4
+        with: {path: perotheia-packages/metis-lang/src/metisc, key: "metisc-ubuntu-24.04-${{ env.PIN_METIS_LANG }}"}
+      - name: metisc (OCaml, stdlib only)
+        if: steps.metisc.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ocaml-nox
+          make -s -C perotheia-packages/metis-lang/src metisc
+      - name: build, vet, test (under CI a rig runs or fails)
+        working-directory: nina-live
+        env:
+          METISC: ${{ github.workspace }}/perotheia-packages/metis-lang/src/metisc
+          CI: 'true'
+        run: |
+          ./build.sh
+          ./build.sh vet ./...
+          ./build.sh test -count=1 ./...
+
+  # Her screens and her plugins' cards: the fake panel, the phone and the voice projects, with nina-kiosk and each
+  # plugin's web folder at main beside this checkout (fake/paths.mjs).
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-testing, ref: main, path: nina-testing}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-kiosk, ref: main, path: nina-kiosk}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-ha-plugin, ref: main, path: nina-ha-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-google-plugin, ref: main, path: nina-google-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-kitchen-plugin, ref: main, path: nina-kitchen-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-household-plugin, ref: main, path: nina-household-plugin}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install
+        working-directory: nina-testing
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: her screens against the fake panel; nina-kiosk's own unit tests
+        working-directory: nina-testing
+        run: |
+          status=0
+          npm test || status=1
+          npm run test:unit || status=1
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: screens-report, path: nina-testing/playwright-report, if-no-files-found: ignore}
