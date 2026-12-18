@@ -4,7 +4,7 @@
 // the routes. Only the routes that read (READS) are called; every other one may act (link, pair, unpair, save,
 // connect) and is listed, never called.
 import { readFileSync } from "node:fs";
-import { test, expect, PANEL, DIR, doAction, settings, state, endsSoon, typedTask } from "./release.mjs";
+import { test, expect, PANEL, DIR, doAction, settings, state, endsSoon, typedTask, ready } from "./release.mjs";
 
 // the routes that only read: a state, a list, what is paired
 export const READS = /^\/ui\/(state|read|paired|groups|info|list|status)?$/;
@@ -314,16 +314,6 @@ test("P5 host: how warm this machine is, asked, is read by host's tool", async (
 // each, run by her tasks on the local model, judged by what was done: the plugin's tool called and what it answered
 // (and, for feeds, its stand-in's own access log), never her words. CONTROL each time: a request needing none of it
 // ends done with none of its tools called. A miss is named the model's (not chosen) or the plugin's (wrong answer).
-// ready: her log says the plugin is ready since it last loaded (asked before, a task is offered none of its tools:
-// the first P5 travel after her start, 2026-12-18, ran 10 s before travel was ready and was told of no travel tool).
-async function ready(name, wait = 120_000) {
-  for (const end = Date.now() + wait; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
-    const log = readFileSync(`${DIR}/nina.log`, "utf8");
-    if (log.lastIndexOf(`plugin ${name}: ready`) > log.lastIndexOf(`plugin ${name}: loaded`)) return;
-  }
-  throw new Error(`plugin ${name} not ready in her log within ${wait / 1000} s`);
-}
-
 async function p5(asking, tools, answered, what) {
   const asked = await typedTask(asking);
   const used = asked.calls.filter((c) => tools.test(c.name || ""));

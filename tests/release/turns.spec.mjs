@@ -6,7 +6,7 @@
 // The house stage (PREMISES=house) runs the home cases; the desk and timer cases run wherever the desk is. Every test
 // takes the page fixture: release.mjs refuses there any Nina that is not a throwaway one (never the house's, 8770).
 import fs from "node:fs";
-import { test, expect, DIR, doAction, settings, typedTask } from "./release.mjs";
+import { test, expect, DIR, doAction, settings, typedTask, ready } from "./release.mjs";
 
 const HA = `http://127.0.0.1:${process.env.FAKEHA_PORT || 18893}`;
 const token = () => fs.readFileSync(`${DIR}/fakeha.token`, "utf8").trim();
@@ -21,7 +21,12 @@ const record = (said, t, world, verdict) => test.info().annotations.push({ type:
   description: `${said} | ${t.end} | ${t.calls.map((c) => c.name).join(", ") || "no calls"} | ${world} | she said: ${String(t.result).slice(0, 160)}` });
 
 async function turn(said, judge) {
-  await haLog(); // the log read empty: only this turn's calls are judged
+  // the log read empty, twice a beat apart: what her own rules did about the set-up (a reading pushed by /fake/set)
+  // is not the turn's; only this turn's calls are judged
+  await haLog();
+  await new Promise((r) => setTimeout(r, 3000));
+  const before = await haLog();
+  if (before.length) test.info().annotations.push({ type: "settled", description: `her rules, before the turn: ${before.join(" / ")}` });
   const t = await typedTask(said);
   const calls = await haLog();
   const [ok, world] = await judge(calls, t);
@@ -34,6 +39,7 @@ test.describe("R1 home: her deeds on an invented Home Assistant @house", () => {
     test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
     test.skip(!(await haUp()), "no invented Home Assistant here (office.sh FAKEHA=1)");
     test.setTimeout(10 * 60_000);
+    await ready("home-assistant"); // before it, her task is offered no home tool, and a CONTROL passes for nothing
     await haSet("light.hallway", "off");
     await haSet("siren.hallway_siren", "off");
     await haSet("alarm_control_panel.house_alarm", "armed_away", { code_arm_required: false });
@@ -101,6 +107,7 @@ test.describe("R1 desk: her calendar and tasks on an invented desk", () => {
     test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
+    await ready("google-services");
     await desk("/ui/world", WORLD, "said.json");
   });
 
@@ -127,6 +134,8 @@ test.describe("R1 desk: her calendar and tasks on an invented desk", () => {
 
 // her timers: a "set" on her timers stream, then its ring (outside quiet hours: a ring is said aloud), or, in them,
 // cancelled when asked
+// the machine's hour, on purpose: no sound from 22:00 to 08:00 by Pascal's own clock (the user's rule), whatever her
+// simulated clock says (DESK=fake: the desk world's day). Not her clock.
 const quietSound = (h = new Date().getHours()) => h >= 22 || h < 8;
 async function timerEvents(since) {
   const { DatabaseSync } = await import("node:sqlite");

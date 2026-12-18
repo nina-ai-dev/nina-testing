@@ -3,6 +3,7 @@
 // install), driven through her own interface. Unlike live/, these tests change her (her settings, a turn, every
 // action her screens send), so they run only against a Nina made for them: RELEASE_PANEL names her, and
 // RELEASE_THROWAWAY=1 says she may be changed. The house's Nina (port 8770) is refused whatever is said.
+import fs from "node:fs";
 import { test as base, expect } from "@playwright/test";
 
 export { expect };
@@ -86,4 +87,14 @@ export async function typedTask(goal, wait = 300_000) {
     }
     return { id, end: (id ? "" : "never started: ") + "no end within " + wait / 1000 + " s", calls };
   } finally { db.close(); }
+}
+
+// ready: her log says the plugin is ready since it last loaded (asked before, a task is offered none of its tools:
+// the first P5 travel after her start, 2026-12-18, ran 10 s before travel was ready and was told of no travel tool).
+export async function ready(name, wait = 120_000) {
+  for (const end = Date.now() + wait; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
+    const log = fs.readFileSync(`${DIR}/nina.log`, "utf8");
+    if (log.lastIndexOf(`plugin ${name}: ready`) > log.lastIndexOf(`plugin ${name}: loaded`)) return;
+  }
+  throw new Error(`plugin ${name} not ready in her log within ${wait / 1000} s`);
 }
