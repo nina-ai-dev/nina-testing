@@ -238,6 +238,19 @@ fail, before it counts.
 - People's three tests and the phone's two follow nina-kiosk 3f49a20 (its author says the new way).
 - The two screenshots are taken again after a person has read them.
 
+**R9. Her choice cards** (`tests/release/choice.spec.mjs`; choice-cards s-eeceac6b, step 3; revisor, 2026-12-18)
+- An invented desk whose person has a contact book (two people a letter apart, one with two addresses, a name two
+  share). A goal is typed to her task runner on the local model; the desk checks her draft as the Google plugin does,
+  and a card opens. The card is answered by a tap on her shell's chat card. Judged by the desk (drafts, calendar) and
+  her card events (opened, answered, replaced, how), never by her words.
+- Cases: a misheard address → which card, a tap drafts to the one chosen (CONTROL: nothing drafted before); None of
+  these drafts nothing; a newer card replaces the open one and a late tap on the old one is refused; a removal her
+  rules hold waits for a yes, asked in words, and No leaves the event. CONTROL: an address close to no one opens no card.
+- **Built** and run on nina-live 17010fe (harness, gpt-oss:20b): 5 pass in 35 s. Mutation (the other option tapped)
+  fails the first.
+- Not here: answers in words (the voice's choose, its quote and the gate; "delivered" by her voice or a screen) need her
+  voice's model, which the release check does not reach. Those are lab cases, run by hand (the step 3 explore reports).
+
 **Every stage** keeps quiet hours: no sound after 22:00 and none before 08:00, and no restart of any Nina between 03:00
 and 08:00. A stage that would play sound or restart her is skipped then, and the report says so. It cleans up what it
 made (timers, calendar entries, settings), and its harness is stopped at the end.
