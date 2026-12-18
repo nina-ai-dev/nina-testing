@@ -64,7 +64,8 @@ level does not apply to that plugin.
 | persona-elio, -juliette, -silas, -solenne, -teodor | persona: data | — | ✓ | — | — | — | — | — | — |
 | nina-android | built into Nina Pocket | — | — | — | — | — | — | — | — |
 
-**Personas** (`tests/release/personas.spec.mjs`, R5's persona part, for each of the five):
+**Personas** (`tests/release/personas.spec.mjs`, R5's persona part, for each of the five; wake v3 models for elio,
+silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
 - **Install and switch.** Install it from her store, and switch to it on her persona card. Her card shows its name
   and its face (its frames load), and her voice is the persona's.
 - **Signing.** Her answers on a channel are signed with the account's name, never the persona's (s-d94b4fc0,
@@ -78,11 +79,11 @@ level does not apply to that plugin.
 
 ## What it needs that does not exist yet
 
-1. **A harness with her store on.** `office.sh` runs with `plugin_store: none`.
-   - Add `STORE=1`: `plugin_store` under `DIR`, and the marketplace at the release's commit of nina-plugins (exported
-     like the other repos).
-   - P1 then installs from it. The plugins' release files come from GitHub, as on a house's Nina.
-   - The VM (R6) has the store on by default.
+1. ~~**A harness with her store on.**~~ Done: `office.sh STORE=1` (nina-live 37daa1a, d693e59). Her store is under
+   `DIR/store`, and nina-plugins is exported at `PLUGINS_REF` to `DIR/marketplace`, which the test adds through her
+   own action. She ends herself after some installs (75: her service starts her again), so with her store on
+   `start` runs her in a loop that does what `nina.service` does. The release check's local target sets it. The VM
+   (R6) has the store on by default.
 2. **The stand-ins started together** when a plugin is installed: `FAKEHA=1` (claudia's branch, to merge),
    `FAKEPRANA=1`, `DESK=fake`, `TRAVEL=fake`, `KITCHEN=1`.
 3. **Each stand-in's trace readable by a test:** fakeha's `/fake/log`, fakeprana's and faketravel's calls (to check),
@@ -99,11 +100,24 @@ level does not apply to that plugin.
 5. **The personas.**
 6. **feeds and search**, once the open questions are answered.
 
+## Written, and the first results (2026-12-18)
+
+`tests/release/plugins.spec.mjs`:
+- **P4** (every read route a card calls, answered): passes on host. Mutation (a route the module lacks): caught.
+- **P1 and P3** (every plugin of the marketplace installed, its Test pressed, uninstalled; her store left empty, her
+  own plugins as before; CONTROL nina-android refused for needing an Android): runs in about a minute over the 17
+  others. Mutation (prana's uninstall skipped): caught. Four failures, all Nina's, sent to nina-controller:
+  1. **home-assistant's Test can't run.** Its card offers Test, and her answer is "home-assistant has no test in
+     this Nina". Her Test (nina-live `app/app.go` `Market.test`) asks a plugin's own process, or else a built-in
+     plugin. A WASM module in her own process is neither, though the module has `nina_plugin_test`.
+  2. **feeds, kitchen and travel are installed and never started, and her screen does not say why.** The office
+     premises do not admit them. Her log says so ("not started: the premises office (office-worker) do not admit
+     it"), but her store says only "installed", or nothing after the restart an install brings.
+
 ## Open questions
 
-- **feeds:** may her module read an address on 127.0.0.1, so the test can serve an invented feed? If not, what stands
-  in for a feed?
-- **search:** is the web itself acceptable at a release check, or does search have no P5 at all?
+- **feeds:** claudia (until she answers): no web, and a feed only on 127.0.0.1 from a stand-in.
+- **search:** claudia (until she answers): no web, so no P5 for now.
 - **communication:** should P3 say "not linked" and stop there, with the two-device lab as the rest? (Proposed: yes.)
 - **tuya:** with no account ever given here, is "no account" in its Test enough at a release? (Proposed: yes. Its
   contract with her home is tested on fakehome, and its own repository tests its module against recorded answers.)

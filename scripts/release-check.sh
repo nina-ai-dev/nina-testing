@@ -7,7 +7,8 @@
 #
 # Stages (each is reported; a stage that fails does not stop the next unless she cannot start):
 #   1 screens   her screens against the fake panel, the phone's, the voice frames; nina-kiosk's unit tests
-#   2 start     (local) office.sh prepare + start: TASKS=local (Ollama), an invented home, desk and travel
+#   2 start     (local) office.sh prepare + start: TASKS=local (Ollama), an invented home, desk and travel, her
+#               plugin store on (STORE=1) with nina-plugins' marketplace beside her, for tests/release/plugins.spec.mjs
 #   3 live      the live project read only against her (smoke, settings, desk)
 #   4 release   her tabs and cards on her real panel; her plugins' settings cards
 #   5 contract  every action her screens send is one her panel knows (last: it changes her)
@@ -49,7 +50,8 @@ stage "1 screens (fake panel, phone, voice)" npx playwright test --project=fake 
 stage "1 kiosk unit tests" npm run --silent test:unit
 
 if [ "$TARGET" = local ]; then
-  export TASKS=local HOME_PROVIDER=fake DESK=fake TRAVEL=fake TYPED=1
+  export TASKS=local HOME_PROVIDER=fake DESK=fake TRAVEL=fake TYPED=1 STORE=1 # STORE=1: her store, for her plugins' tests
+  export RELEASE_MARKETPLACE=$DIR/marketplace # nina-plugins at the release, beside her (office.sh STORE=1)
   "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1
   [ -d "$DIR" ] && mv "$DIR" "$DIR.before-$id" # a new Nina each run: nothing kept from the last
   stage "2 prepare (office.sh, TASKS=local)" "$NINA_LIVE/scripts/harness/office.sh" prepare
