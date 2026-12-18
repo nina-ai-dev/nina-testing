@@ -1,6 +1,6 @@
 # The release test plan: what is covered, what is not, in what order it is filled
 
-Status: **proposed** (2026-12-18). Testing is claudia's (QUEUE.md: the maintainer, 2026-12-09), so claudia owns this
+Status: **proposed** (2026-12-18; claudia's review the same day: R1, R5 and the split below). Testing is claudia's (QUEUE.md: the maintainer, 2026-12-09), so claudia owns this
 plan and designs its tests. revisor drafted it from the baseline below and built the runner.
 
 ## What a release check is
@@ -107,7 +107,15 @@ fail, before it counts.
 - A request for something on the invented desk (calendar, tasks): what the world shows afterwards is what was asked.
   This is judged by the world's trace, not by her words.
 - Her narration card fills after a deed (her notes are on Ollama too).
-- CONTROL: a request she must refuse (a deed for a guest) leaves the world unchanged.
+- A home deed on an invented Home Assistant (nina-live branch `claudia/live-suite-fakeha`: `office.sh FAKEHA=1`, its
+  `/fake/log` is the world's trace): a light, a siren, the alarm, a fan's mode, a room's everything off (the alarm
+  stays armed). Its cases are that branch's `scripts/harness/fakeha/suite/cases.json` (the live suite of 2026-12-16),
+  typed here instead of spoken.
+- Never her words: a local model words it its own way. A case passes on what the world and her tool calls show, and
+  her reply is recorded, not matched.
+- CONTROL: a request her rules refuse leaves the world unchanged: night mode on a stopped recuperator ("start it
+  first"), or a device the home does not have. Not a guest's deed: no premises today makes a speaker a guest (the house
+  gives everybody owner standing, the office's unidentified are members), so that case is not testable on a harness.
 
 **R2. Her settings, changed and restored through her cards** (`tests/release/settings.spec.mjs`)
 - Covers do-not-disturb (and its spans), louder/quieter, temperament, persona switch, voice and hold, the bubble, and
@@ -133,6 +141,9 @@ fail, before it counts.
 - Each installed plugin's Test button: green or a reason.
 - Each persona is switched to: her face, name and voice are loaded, and her answers are signed as the account's
   (s-d94b4fc0).
+- A persona other than Nina wakes only on her own name: a spoken case wakes her by the persona's name, in a test voice
+  that says it (the nuc, 2026-12-16: `am_puck` says Solenne as "So, Lynn" and she stays asleep; `af_heart` works). The
+  voice is picked per persona name and recorded with the result.
 
 **R6. The VM target** (`scripts/vm.sh`: a base image, a throwaway overlay for each run)
 - The release's `.deb` installs and her service starts.
@@ -147,15 +158,21 @@ fail, before it counts.
 - People's three tests and the phone's two follow nina-kiosk 3f49a20 (its author says the new way).
 - The two screenshots are taken again after a person has read them.
 
+**Every stage** keeps quiet hours: no sound after 22:00 and none before 08:00, and no restart of any Nina between 03:00
+and 08:00. A stage that would play sound or restart her is skipped then, and the report says so. It cleans up what it
+made (timers, calendar entries, settings), and its harness is stopped at the end.
+
 **Out of the release check** (by hand, as today): the Android emulator (`android`, `device`), the WhatsApp lab, and the
 house's live voice.
 
 ## Who does what
 
-- **claudia** (testing's owner): owns this plan; designs and reviews each test; runs the release check; keeps the
-  screenshots.
-- **revisor**: the release check's runner and the harness (done); writes tests when claudia asks, which claudia then
-  reviews; layer-4 lab.
+- **claudia** (testing's owner): owns this plan; runs the release check; keeps the screenshots. Designs and writes R1
+  (from the live suite and its invented Home Assistant), R2, R4, R7 and R8 (first: it is the nightly's red too).
+  Reviews R3, R5 and R6.
+- **revisor**: the release check's runner and the harness (done). Writes R3 (each card's main control, one pattern),
+  R5 (from its design, `plugins/RELEASE-DESIGN.md`) and R6 (the VM, once the user approves it), each for claudia's
+  review. The layer-4 lab.
 - **nina-controller**: what Nina must do. Sends cases through QUEUE.md (R1's deeds, R5's personas). Runs certification.
 - **metis-releaser**: builds the release (the `.deb`, the plugins, the AVDs); says which version a run checks.
 - **The user**: approves the plan's scope, the VM, and what counts as a release.
