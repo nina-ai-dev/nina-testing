@@ -98,3 +98,65 @@ export async function ready(name, wait = 120_000) {
   }
   throw new Error(`plugin ${name} not ready in her log within ${wait / 1000} s`);
 }
+
+// voiceTurn: one sentence typed to her voice (her panel's "type" action, as her chat box sends it; her voice's cloud
+// model answers), and what that turn did, read from her event log (DIR's nina.db): her calls (name, args, result
+// {status, text}), her stage events, cards and verdicts, and her reply's words. Its own turn only: the "turn" event
+// right after its "typed" one gives its number, and the turn ends at that number's voice_turn_closed and the
+// reply_done after it; so a turn before it that answers late is never counted (SCREEN-TOOLS-TEST-DESIGN.md).
+export async function voiceTurn(text, wait = 30_000) {
+  if (!DIR) throw new Error("voiceTurn: RELEASE_DIR, her event log");
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const json = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
+  const out = { said: text, turn: 0, calls: [], stages: [], cards: [], verdicts: [], reply: null, events: [] };
+  try {
+    let seen = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
+    const r = await doAction("type", text);
+    if (r.error) return { ...out, error: r.error };
+    // her own follow-up: a reply silent after a tool is followed by a turn of hers (silent_after_tool, then a "turn"
+    // with no typed one) that says what became of it; the turn is over when that one is too, and its words are the
+    // reply. A turn typed during it is lost today (2026-12-19: its call "cancelled: This turn has ended", no reply).
+    let typed = false, closed = false, done = 0, follow = false;
+    for (const t0 = Date.now(); Date.now() - t0 < wait; await new Promise((r) => setTimeout(r, 300))) {
+      for (const row of db.prepare("select seq, kind, data from events where seq > ? and stream = 'dialog' order by seq").all(seen)) {
+        seen = row.seq;
+        const d = json(row.data);
+        if (!typed) { typed = row.kind === "typed" && d.text === text; continue; }
+        if (!out.turn || follow) { if (row.kind === "turn") { out.turn = d.turn; follow = false; } continue; }
+        out.events.push(row.kind);
+        if (row.kind === "tool") out.calls.push({ name: d.name, args: d.args || {}, result: d.result || {} });
+        else if (row.kind === "stage") out.stages.push(d);
+        else if (row.kind === "card") out.cards.push(d);
+        else if (row.kind === "verdict") out.verdicts.push(d);
+        else if (row.kind === "voice_turn_closed" && d.turn === out.turn) closed = true;
+        else if (row.kind === "reply_done" && closed) { out.reply = d.said || ""; done = Date.now(); }
+        else if (row.kind === "silent_after_tool" && done) { follow = true; closed = false; done = 0; }
+        else if (row.kind === "typed") return { ...out, error: "another turn was typed before this one ended" };
+      }
+      if (done && Date.now() - done > 1500) return out;
+    }
+    return { ...out, error: `no reply within ${wait / 1000} s (typed: ${typed}, turn: ${out.turn}, events: ${out.events.join(" ")})` };
+  } finally { db.close(); }
+}
+
+// stageOf: her stage as the layout draws it. Upright (a phone, a tablet ?portrait: her card's own stage, faceStage):
+// nina-card's .stage; landscape: the side page's #nina-stage (.pip). {visible, title, sub, full, playing, kind
+// (img | iframe | weather | ""), src (the picture shown or the video's address)}.
+export async function stageOf(page) {
+  return page.evaluate(() => {
+    const kindOf = (body) => !body ? "" : body.querySelector("nina-weather-card") ? "weather" : body.querySelector("iframe") ? "iframe" : body.querySelector("img") ? "img" : "";
+    const srcOf = (body) => { if (!body) return ""; const f = body.querySelector("iframe"); if (f) return f.src;
+      const i = body.querySelector("img.on") || body.querySelector("img"); return i ? i.src : ""; };
+    const card = document.querySelector("nina-card");
+    if (window.__ninaShell?.faceStage !== false && card?.shadowRoot) {
+      const st = card.shadowRoot.querySelector(".stage"), body = st?.querySelector(".sbody");
+      const visible = !!st && !st.hidden && getComputedStyle(st).visibility === "visible" && st.getBoundingClientRect().width > 0;
+      return { layout: "card", visible, title: st?.querySelector(".gtitle")?.textContent || "", sub: st?.querySelector(".gsub")?.textContent || "",
+        full: !!st?.classList.contains("full"), playing: card.stg ? !!card.stg.playing : null, kind: visible ? kindOf(body) : "", src: visible ? srcOf(body) : "" };
+    }
+    const side = document.querySelector("#ha")?.contentDocument, host = side?.querySelector("#nina-stage"), pip = host?.shadowRoot?.querySelector(".pip"), body = pip?.querySelector(".body");
+    const visible = !!pip && getComputedStyle(pip).display !== "none" && pip.getBoundingClientRect().width > 0;
+    return { layout: "side", visible, title: "", sub: "", full: !!pip?.classList.contains("full"), playing: null, kind: visible ? kindOf(body) : "", src: visible ? srcOf(body) : "" };
+  });
+}

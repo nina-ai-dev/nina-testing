@@ -256,6 +256,20 @@ fail, before it counts.
 - Not here: answers in words (the voice's choose, its quote and the gate; "delivered" by her voice or a screen) need her
   voice's model, which the release check does not reach. Those are lab cases, run by hand (the step 3 explore reports).
 
+**R10. Her screen tools, agenda, timers and notes, asked of her voice** (`tests/release/screen.spec.mjs`; design:
+SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
+- One sentence typed to her voice (`voiceTurn`: her panel's `type`, her voice's cloud model; its own turn only, by
+  its turn number, through her own follow-up turn when her first reply was silent). Judged by her call, her screen
+  (`stageOf`: her card's stage upright, the side page's `#nina-stage` in landscape) and her world, never her words.
+  Runs only with `VOICE_TURNS=1`.
+- **Step 1 built**, S1 weather, S2 photos, S3 videos, on the phone (412×915) and the upright tablet (800×1280):
+  6 pass on the voice harness (nina-live 9c8092d, kiosk 13d76cd). Mutations, each failing its case: stageOf blind
+  (S1), "previous" judged as a new picture (S2), S1's CONTROL inverted. S3's pause and play are judged by the call
+  only: the playing state is YouTube's player's, blocked here.
+- Found while building: a turn typed while her own follow-up turn runs (after a silent reply to a tool) is lost: its
+  call is "cancelled: This turn has ended" and no reply comes. `voiceTurn` waits that follow-up out; the bug is filed.
+- Next: S1–S4 in landscape (F1), S4, S5–S8, then R11.
+
 **Every stage** keeps quiet hours: no sound after 22:00 and none before 08:00, and no restart of any Nina between 03:00
 and 08:00. A stage that would play sound or restart her is skipped then, and the report says so. It cleans up what it
 made (timers, calendar entries, settings), and its harness is stopped at the end.
