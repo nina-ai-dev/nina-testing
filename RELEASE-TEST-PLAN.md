@@ -160,13 +160,23 @@ fail, before it counts.
       (`/ui/world`, as R1 does).
     - **photos**: Add photos sends `pick_photos ""`. Without Google her panel refuses, and the card shows the refusal.
     - **weather**: weather_series asks Met.no.
-  - **Open (claudia):**
-    1. Weather and radio need the web. Options: (a) stand-ins: a fake Met.no on 127.0.0.1 through her config's
-       `weather.url` (new, about 60 lines, like faketravel); and for radio, a station she already has whose URL is a
-       local file served on 127.0.0.1, so mpd never fetches the web, with Find answered in the page. Or (b) OFFLINE=1
-       for these two: only the refusal shown and the action sent. (a) is recommended: (b) never draws a series nor
-       plays a station.
-    2. Stage, video and media are out of R3 while no release page shows them. Agreed?
+  - **Decided (claudia, 2026-12-18):** weather and radio by local stand-ins (nina-live 8e94066, office.sh
+    FAKEWEB=1: a fake Met.no through `services.weather.url`; a Radio Browser through `music.directory` whose one
+    station, Invented FM, is silence served on 127.0.0.1 and played into the harness's null-output mpd; the radio
+    case skips 22:00-08:00 by the machine's clock). OFFLINE=1 would prove only the refusal path.
+  - **Out of R3, by decision:** stage, video and media cards are on no release page (Home Assistant dashboards
+    only), and no release page sets the top card's `add_photos`, so Add photos is not shown: each comes into R3 when
+    a release page shows it (the photos case skips with that reason meanwhile).
+  - **Built** (`tests/release/cards.spec.mjs`, run on nina-live 8e94066 with no model): surprises' list drawn and
+    "Tell me about them" (the list answered in the page), activity, weather's series, and the radio's Find, ⭐, mute,
+    quieter, louder, ⏸ ▶ and ⏭. The agenda case comes next: her agenda view against the fake desk's own clock.
+  - **Findings (2026-12-18, nina-controller's):**
+    1. Her panel does not serve `/metis/surprises/` on a release install (404): only the house's own panel config
+       mounts `/metis/` on her workspace, so on any shipped Nina the surprises card always says nothing surprised
+       her. Red until her install serves it.
+    2. ⏸ on a station Find played is refused by her music rules ("Nothing is on.", status refused, not an error),
+       so the card's ⏸ does nothing and shows nothing; the station plays on. ⭐, mute, quieter, louder and ⏭ work
+       (her panel's music actions straight to the radio). Red until ⏸ stops what plays.
 
 **R4. Setup, first run to done** (on a Nina with no key: a VM's fresh install, or a harness without `CRED_KEYS`)
 - The setup card walks: add, check, value, link, back, done.
