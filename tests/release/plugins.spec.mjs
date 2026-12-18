@@ -4,7 +4,7 @@
 // the routes. Only the routes that read (READS) are called; every other one may act (link, pair, unpair, save,
 // connect) and is listed, never called.
 import { readFileSync } from "node:fs";
-import { test, expect, PANEL, DIR, doAction, settings, state, endsSoon } from "./release.mjs";
+import { test, expect, PANEL, DIR, doAction, settings, state, endsSoon, typedTask } from "./release.mjs";
 
 // the routes that only read: a state, a list, what is paired
 export const READS = /^\/ui\/(state|read|paired|groups|info|list|status)?$/;
@@ -284,5 +284,25 @@ test("P7: a plugin restarted alone comes back, and the others go on", async ({ p
   expect((end.market.installed || []).map((i) => i.name).sort(), "her store as before").toEqual(had);
   expect(end.plugins.map((p) => p.name), "her own plugins as before").toEqual(before);
   expect(fails, "restarts that did not come back, or touched another").toEqual([]);
+  await page.goto("about:blank");
+});
+
+// P5: a plugin's tools used as a person would ask for them, typed to her and run by her tasks on the release's model
+// (TASKS=local), judged by what was done: the plugin's tool called and its result, never her words (kept for the
+// report). CONTROL: a request that needs none of it leaves it uncalled. A local target only (her event log). host: this
+// machine's temperature, read; the others need their stand-ins (plugins/RELEASE-DESIGN.md).
+test("P5 host: how warm this machine is, asked, is read by host's tool", async ({ page }) => {
+  test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
+  test.skip(!(await settings()).plugins?.some((p) => p.name === "host"), "no host plugin here");
+  test.setTimeout(12 * 60_000);
+  const asked = await typedTask("How warm is this machine right now?");
+  const read = asked.calls.filter((c) => c.name === "host_temperature");
+  test.info().annotations.push({ type: "asked", description: `${asked.end}: ${read.map((c) => c.result).join(" | ").slice(0, 200)}; she said: ${String(asked.result).slice(0, 160)}` });
+  expect(asked.end, "her task ended").toBe("done");
+  expect(read.length, "host_temperature called").toBeGreaterThan(0);
+  expect(read.some((c) => /-?\d+(\.\d+)? ?°C/.test(c.result || "")), "a temperature read").toBe(true);
+  const control = await typedTask("What is 17 plus 25?"); // CONTROL: nothing of this machine's asked
+  test.info().annotations.push({ type: "CONTROL", description: `${control.end}: calls ${control.calls.map((c) => c.name).join(", ") || "none"}; she said: ${String(control.result).slice(0, 120)}` });
+  expect(control.calls.filter((c) => c.name === "host_temperature").length, "CONTROL: host_temperature not called").toBe(0);
   await page.goto("about:blank");
 });

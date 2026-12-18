@@ -52,3 +52,29 @@ export async function open(page) {
   await expect.poll(() => !!side()).toBe(true);
   return { nav, side, tabs: await nav.evaluateAll((bs) => bs.map((b) => b.dataset.path)) };
 }
+
+// typedTask: a goal typed to her task runner (her panel's "task" action, office.sh TYPED=1), as a person's request, and
+// what her task did: its calls (name, args, result) and how it ended, read from her event log (DIR's nina.db; a local
+// target). Judged by what was done, never by her words: her answer is kept (result) for the report, not matched.
+export async function typedTask(goal, wait = 300_000) {
+  if (!DIR) throw new Error("typedTask: RELEASE_DIR, her event log");
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  try {
+    let seen = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
+    const r = await doAction("task", goal);
+    if (r.error) return { error: r.error, calls: [] };
+    const calls = [];
+    for (const t0 = Date.now(); Date.now() - t0 < wait; await new Promise((r) => setTimeout(r, 1000))) {
+      for (const row of db.prepare("select seq, stream, kind, data from events where seq > ? order by seq").all(seen)) {
+        seen = row.seq;
+        if (row.stream !== "task") continue;
+        let d = {};
+        try { d = JSON.parse(row.data || "{}"); } catch {}
+        if (row.kind === "tool") calls.push({ name: d.name || d.tool, args: d.args, result: typeof d.result === "string" ? d.result : JSON.stringify(d.result) });
+        if (["done", "failed", "stopped", "limit"].includes(row.kind)) return { end: row.kind, result: d.result || d.error || "", calls };
+      }
+    }
+    return { end: "no end within " + wait / 1000 + " s", calls };
+  } finally { db.close(); }
+}

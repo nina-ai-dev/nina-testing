@@ -137,6 +137,15 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
   premises, is refused in words ("no plugin of that name running"), and nothing restarts. 6 s. Mutation (a second
   plugin restarted with the first): caught. Her action is checked, not her card's button: R3 (card controls)
   covers the buttons.
+- **P5, host** (the first of P5): "How warm is this machine right now?" typed to her and run by her tasks on the
+  local model (gpt-oss:20b). Judged by her `host_temperature` call and the temperature it read (86.0 °C), not by her
+  words, which are recorded. CONTROL: "What is 17 plus 25?" calls nothing of host's. 9 s. Mutation (the control's
+  question asked instead): caught. `typedTask` (`release.mjs`) reads her task's calls from her event log
+  (`RELEASE_DIR`, a local target); R1 can use it too.
+  - On the office harness, her tasks are offered no tools from travel, kitchen or feeds: her premises keep them out.
+    Their P5 needs a harness on house premises, or is left out of the office release check.
+  - Next: prana on `FAKEPRANA=1` (judged by fakeprana's log), and home-assistant on claudia's `FAKEHA=1` (judged by
+    `/fake/log`), once release-check's harness is agreed with her R1.
 - claudia's PASS (c7bbe47), with two notes:
   - P3 presses Test only where a card offers one. If tuya's or prana's card gains a Test, the check that no config
     gives a reason covers it with no change.
