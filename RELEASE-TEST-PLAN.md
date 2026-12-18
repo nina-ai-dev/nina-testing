@@ -1,0 +1,161 @@
+# The release test plan: what is covered, what is not, in what order it is filled
+
+Status: **proposed** (2026-12-18). Testing is claudia's (QUEUE.md: the maintainer, 2026-12-09), so claudia owns this
+plan and designs its tests. revisor drafted it from the baseline below and built the runner.
+
+## What a release check is
+
+The user, 2026-12-18: the tests run **on a release, not in CI**. They run by hand, locally from Pascal, through
+**Nina's own interface**, on **localhost and on a VM**, with her tasks on a **local model**.
+
+    npm run release-check                                     # TARGET=local (default)
+    TARGET=vm RELEASE_PANEL=http://127.0.0.1:PORT npm run release-check   # a VM's install, its panel forwarded here
+
+- **localhost**: a new throwaway Nina for each run, from nina-live's office harness (`scripts/harness/office.sh`), at
+  the mains or the refs given. Her tasks run on Ollama (`TASKS=local`). Her home, desk and travel are invented. She
+  is stopped after the run, and her folder is kept for reading.
+- **VM**: a fresh VM made from a base image for each run. It installs the release's `.deb` and the marketplace's
+  plugins, and uses Pascal's Ollama.
+- **Never the house's Nina** (port 8770). The release tests change the Nina they run on, so only the read-only `live`
+  project may ever point at the house's Nina.
+
+Each run writes `reports/release/<time>.md`: each stage's result and time, and the versions tested.
+
+## Baseline (first run, `reports/release/20261218T1309.md`)
+
+| stage | tests | result |
+|---|---|---|
+| 1 her screens against the fake panel, the phone's layout, the voice frames | 127 | 120 pass, **7 stale** (below) |
+| 1 nina-kiosk's unit tests | 22 files | pass |
+| 2 the release Nina built and started, tasks on `ollama/gpt-oss:20b` | | pass |
+| 3 `live`, read only: smoke, her models, the desk's plugins ready | 3 (+8 that need a plugin, `NINA_TALK` or `NINA_VOICE`) | pass |
+| 4 `release`: each tab and every card on it drawn on her real panel; each plugin's settings card | 2 | pass |
+| 5 `release-contract`: every action her screens send is one her panel knows | 1 (50 actions asked) | pass |
+
+**The 7 stale tests**: nina-kiosk 3f49a20 (2026-12-17) removed the People button and the phone's turn switch. People's
+three tests and the phone's two still look for those buttons. Two screenshots in `look` predate the card changes of
+12-17 and 12-18. Fixing them needs the card's new way to People (from that commit's author), and the new screenshots
+read by a person before `--update`.
+
+## Coverage now, area by area
+
+Legend: **tested** means something is done and its result is checked. **drawn** means the card is only shown, or
+screenshotted. **none** means it is not tested at all.
+
+### Her screen (the top bar, the status line, the conversation)
+
+| area | fake panel | real panel (release) |
+|---|---|---|
+| shell loads, her conversation so far, first-run setup page | tested (shell) | drawn |
+| top bar's buttons and what each does | tested (topbar) | none |
+| status line, each state | tested (status) | none |
+| conversation: typed, shown, tool calls | tested (chat, narration) | **none: no turn is made** |
+| glyphs (radio, news, weather, explain), guest/landscape/portrait layouts | tested (guest) | none |
+| voice: microphone frames up, her voice down | tested (voice, a recording) | `live/voice`, only with `NINA_VOICE=1` |
+
+### Her pages and cards
+
+| card | fake panel | real panel |
+|---|---|---|
+| every page's layout and scrolling, landscape and portrait | tested (pages, ui) | drawn (release) |
+| people | tested (people), **stale** | drawn |
+| models | tested (models) | tested (live/settings) |
+| persona, attire | tested (attire) | drawn |
+| sensors, narration | tested (1 each) | drawn |
+| chat (communication page) | tested (google-panels, ui) | drawn |
+| settings, plugins (tree, no restart) | tested (side) | drawn |
+| **setup** (14 `setup_*` actions: add, check, sign in and out, link, forget, done) | first face only (kiosk unit) | none |
+| **backups** (backup now, restore) | drawn | none |
+| **surprises, weather, music, agenda, radio/media, photos, video, stage, bubble, narration settings, activity** | drawn (ui, look) | drawn |
+
+### Her panel's actions (61 sent by her screens)
+
+- **Named by a test: 21.** type, wake, look, music, persona, persona_attire, narration, gesture, stage_audio,
+  task_models, task_models_refresh, task_thinking, contacts_find, contacts_read, plugin_test, plugin_install,
+  plugin_config, plugin_restart, and the stage card's own full, size and play.
+- **Named by no test: 40.**
+  - every `setup_*` action;
+  - backup_now, backup_restore;
+  - plugin_market_add, plugin_market_remove, plugin_market_update, plugin_uninstall, plugin_call;
+  - whatsapp_link, whatsapp_refresh, whatsapp_show, whatsapp_unlink, chat_set;
+  - dnd, dnd_spans, louder, quieter, temperament;
+  - persona_voice, persona_hold;
+  - pick_photos, pick_photos_cancel, album_photos;
+  - weather_series, bubble_here, bubble_reset, sample.
+- **Known to her real panel:** all 50 she has on a harness, checked by the contract. The `plugin_*` actions exist only
+  where her plugin store is on, so they are checked on the VM.
+
+### Plugins (18 in the marketplace)
+
+| | covered by |
+|---|---|
+| manifest, ontology ties, their own tests, her rules' answers (6 recorded: tuya, home-assistant, google-services, feeds, kitchen, nina-android) | `test:plugin`, `test:group` (CI, daily) |
+| settings card present: home-assistant, host, prana, tuya, communication | side.spec (fake); release (real: those installed) |
+| a card's own buttons and routes | only communication (its repository's card test) |
+| install, uninstall, restart from her store; a plugin's Test button | none (only `live/settings`: Home Assistant's Test, when installed) |
+| personas (5): loaded and switched to in a running Nina | none (checked as data only) |
+| the WhatsApp channel, two devices | `lab/whatsapp` (by hand, emulators and a sender) |
+
+## The plan: what to add, in order
+
+Each item says what it checks, so a test can fail on it. Each new test gets a CONTROL, or a mutation that makes it
+fail, before it counts.
+
+**R1. Turns on the local model** (`tests/release/turns.spec.mjs`; desk world: `office.sh desk world FILE`)
+- A typed request is answered in her conversation. The answer is recorded with its model (`ollama/…`) and its latency.
+- "Set a timer for two minutes": a timer is in her state and on her screen. It rings, then it is gone.
+- A request for something on the invented desk (calendar, tasks): what the world shows afterwards is what was asked.
+  This is judged by the world's trace, not by her words.
+- Her narration card fills after a deed (her notes are on Ollama too).
+- CONTROL: a request she must refuse (a deed for a guest) leaves the world unchanged.
+
+**R2. Her settings, changed and restored through her cards** (`tests/release/settings.spec.mjs`)
+- Covers do-not-disturb (and its spans), louder/quieter, temperament, persona switch, voice and hold, the bubble, and
+  the chat answering switch.
+- Each is changed by the card's own control. Her state shows the change, a reload keeps it, and the test changes it
+  back.
+- backup_now, then backup_restore: a setting changed between the two comes back after the restore.
+
+**R3. Each card's main control** (the cards only drawn today)
+- surprises, weather (its series), music/agenda (play, next), radio/media, photos (the picker answers "not set" without
+  Google), video, stage, activity.
+- Each control sends the action the contract knows, and the card shows the answer.
+
+**R4. Setup, first run to done** (on a Nina with no key: a VM's fresh install, or a harness without `CRED_KEYS`)
+- The setup card walks: add, check, value, link, back, done.
+- Each step is shown, and after done her screen is her home.
+- CONTROL: forget brings the step back.
+
+**R5. Plugins through her store** (VM, or a harness with `plugin_store` on)
+- The marketplace is listed.
+- Install a plugin: its settings card is drawn and its Test button is green. Restart it, then uninstall it: its card
+  and its tools are gone.
+- Each installed plugin's Test button: green or a reason.
+- Each persona is switched to: her face, name and voice are loaded, and her answers are signed as the account's
+  (s-d94b4fc0).
+
+**R6. The VM target** (`scripts/vm.sh`: a base image, a throwaway overlay for each run)
+- The release's `.deb` installs and her service starts.
+- Her panel answers, first-run setup (R4) passes, then stages 3–5 and R1–R5 run against the VM.
+
+**R7. A ratchet**
+- An action her screens send, or a card she draws, that no test names fails the release check, unless it is listed
+  with a reason.
+- The two lists above shrink and never grow.
+
+**R8. The stale tests**
+- People's three tests and the phone's two follow nina-kiosk 3f49a20 (its author says the new way).
+- The two screenshots are taken again after a person has read them.
+
+**Out of the release check** (by hand, as today): the Android emulator (`android`, `device`), the WhatsApp lab, and the
+house's live voice.
+
+## Who does what
+
+- **claudia** (testing's owner): owns this plan; designs and reviews each test; runs the release check; keeps the
+  screenshots.
+- **revisor**: the release check's runner and the harness (done); writes tests when claudia asks, which claudia then
+  reviews; layer-4 lab.
+- **nina-controller**: what Nina must do. Sends cases through QUEUE.md (R1's deeds, R5's personas). Runs certification.
+- **metis-releaser**: builds the release (the `.deb`, the plugins, the AVDs); says which version a run checks.
+- **The user**: approves the plan's scope, the VM, and what counts as a release.
