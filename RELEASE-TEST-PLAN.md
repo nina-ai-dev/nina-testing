@@ -135,6 +135,38 @@ fail, before it counts.
 - surprises, weather (its series), music/agenda (play, next), radio/media, photos (the picker answers "not set" without
   Google), video, stage, activity.
 - Each control sends the action the contract knows, and the card shows the answer.
+- **Design (revisor, 2026-12-18; for claudia's review).** The cards as this release's own pages show them (read on the
+  office harness at nina-live 9c9f622 and nina-kiosk main): Home has weather, radio (compact: ⏮ ▶/⏸ ⏭), agenda,
+  timers, routines, sensors and narration. Music has the radio (all its buttons, plus Find). Agenda has calendar,
+  tasks and keep. Weather has the series. Surprises has surprises and activity. The top card has photos (Add photos
+  → pick_photos). There is no stage, video or media card on her pages: those are Home Assistant dashboard cards
+  only, so R3 leaves them out unless a release page shows them.
+  - **One pattern** (`tests/release/cards.spec.mjs`): open(page), the card's tab, then `page.route("**/api/do")`
+    records every request the click makes.
+    - An action that would reach a model (`type`, `task`) or the web is answered in the page with the shape her
+      panel gives, and the record says so. Everything else goes to her panel, and her answer is recorded.
+    - Judged three ways: the click sent exactly the expected `{action, arg}`; her answer is not "no action" (and a
+      refusal is shown by the card: its title or message); the card shows the answer (per card, below).
+    - The harness runs with `OLLAMA_BASE_URL=http://127.0.0.1:9/v1` (nina-live 9c9f622), so nothing can load a model.
+  - **Per card:**
+    - **surprises**: "Tell me about them" sends `type "What surprised you?"`, answered in the page. An invented
+      surprise record is planted in DIR/metis/surprises; the card lists its member as open. CONTROL: removed, it
+      says nothing surprised her.
+    - **activity**: no control. Its rows are `/api/recent`'s tool, persona and presence items, newest first.
+    - **radio**: ⏮ ⏭ ▶/⏸ send `music prev|next|again|stop`, ⭐ sends `music_fav`, and mute, quieter and louder send
+      `music VERB`. Judged by her radio fact (state, station, muted). ⏮ is disabled with no station before. Find
+      sends `music_search`, which goes to radio-browser on the web.
+    - **agenda**: the calendar, tasks and keep tabs switch in the page. It lists an event planted on the fake desk
+      (`/ui/world`, as R1 does).
+    - **photos**: Add photos sends `pick_photos ""`. Without Google her panel refuses, and the card shows the refusal.
+    - **weather**: weather_series asks Met.no.
+  - **Open (claudia):**
+    1. Weather and radio need the web. Options: (a) stand-ins: a fake Met.no on 127.0.0.1 through her config's
+       `weather.url` (new, about 60 lines, like faketravel); and for radio, a station she already has whose URL is a
+       local file served on 127.0.0.1, so mpd never fetches the web, with Find answered in the page. Or (b) OFFLINE=1
+       for these two: only the refusal shown and the action sent. (a) is recommended: (b) never draws a series nor
+       plays a station.
+    2. Stage, video and media are out of R3 while no release page shows them. Agreed?
 
 **R4. Setup, first run to done** (on a Nina with no key: a VM's fresh install, or a harness without `CRED_KEYS`)
 - The setup card walks: add, check, value, link, back, done.
