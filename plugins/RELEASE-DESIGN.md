@@ -155,6 +155,22 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
   - A second Nina follows on the same ports once the office one is stopped: `PREMISES=house FAKEHA=1 FAKEPRANA=1
     DESK=fake TRAVEL=fake KITCHEN=1`. On it run P5 for travel, kitchen and feeds (her office premises keep them out),
     and claudia's R1 home cases. About a minute more. The office stays the main target for everything else.
+- **P5 on house premises** (`@house`, release-check stage 7; each with the arithmetic CONTROL, which ends `done` and
+  calls none of the plugin's tools):
+  - **travel**: "When is the next train from here to the city?" is judged by a departure or journey with its time
+    from faketravel. It was red at first: faketravel's departures were always empty. Fixed in nina-live (its one
+    train among Altstadt Hbf's departures too).
+  - **kitchen**: "What do we have in the pantry?" with nothing set up. Judged by its own "not set up" answer, nothing
+    invented. Mutation (an unrelated question asked): caught.
+  - **feeds**: installed from her store and pointed at a feed the test serves on 127.0.0.1 with an invented headline.
+    Judged by the feed's own access log and the headline in `feeds_read`'s answer. Asked by the feed's address: with
+    none set at its first start, the plugin follows BBC News by itself, and "my feeds" read that from the web. That
+    was the first run, red; the release check reads no web.
+  - Her words in these runs, recorded and not judged: once she spoke the model's reasoning aloud ("Probably just
+    one? … We'll answer in voice"), and once she named the stop "Bucharest Centru" when it was Altstadt Hbf. Both
+    are the local model's, and both go to nina-controller.
+- Stage 0 of release-check: every checkout the house catalog links must be at its origin/main, named in the report.
+  A household checkout left at an old commit broke the house image (2026-12-18).
 - claudia's PASS (c7bbe47), with two notes:
   - P3 presses Test only where a card offers one. If tuya's or prana's card gains a Test, the check that no config
     gives a reason covers it with no change.
