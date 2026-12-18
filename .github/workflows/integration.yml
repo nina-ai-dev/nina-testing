@@ -163,6 +163,18 @@ jobs:
         with: {repository: nina-ai-dev/nina-kitchen-plugin, ref: main, path: nina-kitchen-plugin}
       - uses: actions/checkout@v4
         with: {repository: nina-ai-dev/nina-household-plugin, ref: main, path: nina-household-plugin}
+      # the fixture's other plugins (fixtures/state.json: communication, host, prana, tuya): without their web folders
+      # their cards draw as errors under the settings goldens; and Nina Pocket's own card for the phone project
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-communication-plugin, ref: main, path: nina-communication-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-host-plugin, ref: main, path: nina-host-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-prana-plugin, ref: main, path: nina-prana-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-tuya-plugin, ref: main, path: nina-tuya-plugin}
+      - uses: actions/checkout@v4
+        with: {repository: nina-ai-dev/nina-pocket, ref: main, path: nina-pocket}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: install
