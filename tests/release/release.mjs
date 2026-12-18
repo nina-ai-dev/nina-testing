@@ -55,26 +55,35 @@ export async function open(page) {
 
 // typedTask: a goal typed to her task runner (her panel's "task" action, office.sh TYPED=1), as a person's request, and
 // what her task did: its calls (name, args, result) and how it ended, read from her event log (DIR's nina.db; a local
-// target). Judged by what was done, never by her words: her answer is kept (result) for the report, not matched.
+// target). Only this goal's task is read: its id from her typed_task event for this goal (that event names the task),
+// then only the rows keyed by it, so a task of hers running meanwhile is never counted as this one. Judged by what was
+// done, never by her words: her answer is kept (result) for the report, not matched.
 export async function typedTask(goal, wait = 300_000) {
   if (!DIR) throw new Error("typedTask: RELEASE_DIR, her event log");
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const json = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
   try {
-    let seen = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
+    const since = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
     const r = await doAction("task", goal);
-    if (r.error) return { error: r.error, calls: [] };
+    if (r.error) return { error: r.error, end: "not started: " + r.error, calls: [] };
+    let id = "", seen = since;
     const calls = [];
     for (const t0 = Date.now(); Date.now() - t0 < wait; await new Promise((r) => setTimeout(r, 1000))) {
-      for (const row of db.prepare("select seq, stream, kind, data from events where seq > ? order by seq").all(seen)) {
+      if (!id) {
+        for (const row of db.prepare("select data from events where seq > ? and kind = 'typed_task' order by seq").all(since)) {
+          const d = json(row.data);
+          if (d.goal === goal && d.task) { id = d.task; break; }
+        }
+        if (!id) continue;
+      }
+      for (const row of db.prepare("select seq, kind, data from events where seq > ? and stream = 'task' and key = ? order by seq").all(seen, id)) {
         seen = row.seq;
-        if (row.stream !== "task") continue;
-        let d = {};
-        try { d = JSON.parse(row.data || "{}"); } catch {}
+        const d = json(row.data);
         if (row.kind === "tool") calls.push({ name: d.name || d.tool, args: d.args, result: typeof d.result === "string" ? d.result : JSON.stringify(d.result) });
-        if (["done", "failed", "stopped", "limit"].includes(row.kind)) return { end: row.kind, result: d.result || d.error || "", calls };
+        if (["done", "failed", "stopped", "limit"].includes(row.kind)) return { id, end: row.kind, result: d.result || d.error || "", calls };
       }
     }
-    return { end: "no end within " + wait / 1000 + " s", calls };
+    return { id, end: (id ? "" : "never started: ") + "no end within " + wait / 1000 + " s", calls };
   } finally { db.close(); }
 }

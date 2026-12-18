@@ -144,8 +144,17 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
   (`RELEASE_DIR`, a local target); R1 can use it too.
   - On the office harness, her tasks are offered no tools from travel, kitchen or feeds: her premises keep them out.
     Their P5 needs a harness on house premises, or is left out of the office release check.
-  - Next: prana on `FAKEPRANA=1` (judged by fakeprana's log), and home-assistant on claudia's `FAKEHA=1` (judged by
-    `/fake/log`), once release-check's harness is agreed with her R1.
+  - claudia's review: `typedTask` reads only its own task (the id her `typed_task` event names for this goal, then
+    the rows keyed by it). With another task started just before, the old version counted that task's call and its
+    end; the new one does not. The CONTROL must have ended `done`. A miss is named as the model's ("asked,
+    host_temperature not chosen", one try, kept as a finding) or as host's ("called, no temperature read").
+- **Harness, agreed with claudia (2026-12-18):**
+  - The local target's office Nina runs with `STORE=1 FAKEHA=1 FAKEPRANA=1`, for R1 and R5. With FAKEHA her config
+    lists home-assistant, so P1 never installs it from the store locally. Its store install is covered on the VM
+    target (a fresh install, no FAKEHA).
+  - A second Nina follows on the same ports once the office one is stopped: `PREMISES=house FAKEHA=1 FAKEPRANA=1
+    DESK=fake TRAVEL=fake KITCHEN=1`. On it run P5 for travel, kitchen and feeds (her office premises keep them out),
+    and claudia's R1 home cases. About a minute more. The office stays the main target for everything else.
 - claudia's PASS (c7bbe47), with two notes:
   - P3 presses Test only where a card offers one. If tuya's or prana's card gains a Test, the check that no config
     gives a reason covers it with no change.

@@ -299,10 +299,13 @@ test("P5 host: how warm this machine is, asked, is read by host's tool", async (
   const read = asked.calls.filter((c) => c.name === "host_temperature");
   test.info().annotations.push({ type: "asked", description: `${asked.end}: ${read.map((c) => c.result).join(" | ").slice(0, 200)}; she said: ${String(asked.result).slice(0, 160)}` });
   expect(asked.end, "her task ended").toBe("done");
-  expect(read.length, "host_temperature called").toBeGreaterThan(0);
-  expect(read.some((c) => /-?\d+(\.\d+)? ?°C/.test(c.result || "")), "a temperature read").toBe(true);
+  // the model's miss apart from the plugin's: not chosen is the model's (a real finding at a release, one try), called
+  // and no temperature is host's
+  expect(read.length, "the model's: asked, host_temperature not chosen").toBeGreaterThan(0);
+  expect(read.some((c) => /-?\d+(\.\d+)? ?°C/.test(c.result || "")), "host's: called, no temperature read").toBe(true);
   const control = await typedTask("What is 17 plus 25?"); // CONTROL: nothing of this machine's asked
   test.info().annotations.push({ type: "CONTROL", description: `${control.end}: calls ${control.calls.map((c) => c.name).join(", ") || "none"}; she said: ${String(control.result).slice(0, 120)}` });
+  expect(control.end, "CONTROL ran: its task ended").toBe("done");
   expect(control.calls.filter((c) => c.name === "host_temperature").length, "CONTROL: host_temperature not called").toBe(0);
   await page.goto("about:blank");
 });
