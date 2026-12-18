@@ -52,6 +52,7 @@ stage "1 kiosk unit tests" npm run --silent test:unit
 if [ "$TARGET" = local ]; then
   export TASKS=local HOME_PROVIDER=fake DESK=fake TRAVEL=fake TYPED=1 STORE=1 # STORE=1: her store, for her plugins' tests
   export RELEASE_MARKETPLACE=$DIR/marketplace # nina-plugins at the release, beside her (office.sh STORE=1)
+  export RELEASE_DIR=$DIR # her pid and log, for the checks her interface cannot make (a restart, a secret in her log)
   "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1
   [ -d "$DIR" ] && mv "$DIR" "$DIR.before-$id" # a new Nina each run: nothing kept from the last
   stage "2 prepare (office.sh, TASKS=local)" "$NINA_LIVE/scripts/harness/office.sh" prepare

@@ -123,7 +123,13 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
 - **P2** (every settings card's fields, over the plugins of the marketplace that have one: feeds, home-assistant,
   kitchen, prana; 13 fields, 3 of them secret): saved with invented values and shown back, each secret only as
   "set" and its text nowhere in her state; still there after she starts again (`plugin_restart` with no name, her
-  pid changed); cleared. 14 s. Mutation (one field left out of the save): caught. My first version cleared plain
+  pid changed); cleared. 14 s. Mutation (one field left out of the save): caught. After claudia's review: her
+  restart is proven before the fields are read again (her event stream ends; on a local target her pid changes too),
+  and a restart that does nothing fails ("she did not start again"). A secret's text is looked for in her whole
+  `/api/state` and, on a local target, in her log (`RELEASE_DIR`).
+  - Not checked: a plugin's settings files after it is uninstalled. They may stay on disk with the invented secret.
+    That's harmless on a throwaway Nina. On the VM (R6) it matters only if the VM image is kept: the overlay is thrown
+    away after each run. My first version cleared plain
   fields with "-" too, which her card never does: a url refuses it, and a text keeps "-". Fixed in the test.
 - **P7** (every module plugin her premises admit, installed and running: communication, home-assistant, prana,
   search, tuya): each restarted alone from her action comes back ready at a higher generation, and every other plugin

@@ -3,7 +3,8 @@
 // Found"): the panel contract's twin one level down. Its card's own scripts, as her panel serves them, are read for
 // the routes. Only the routes that read (READS) are called; every other one may act (link, pair, unpair, save,
 // connect) and is listed, never called.
-import { test, expect, PANEL, doAction, settings } from "./release.mjs";
+import { readFileSync } from "node:fs";
+import { test, expect, PANEL, DIR, doAction, settings, state, endsSoon } from "./release.mjs";
 
 // the routes that only read: a state, a list, what is paired
 export const READS = /^\/ui\/(state|read|paired|groups|info|list|status)?$/;
@@ -135,7 +136,8 @@ test("P1, P3: every plugin of the marketplace installed, its Test answered, and 
 // (plugin_restart with no name: all of her), and cleared as her card clears them (a field emptied, a secret forgotten
 // with "-"). Every plugin of the release's marketplace with a
 // settings card is installed for it, then uninstalled; her store and her own plugins as before. Quiet hours: it restarts
-// her, so not from 03:00 to 08:00.
+// her, so not from 03:00 to 08:00. Not checked: what a plugin keeps on disk after it is uninstalled (its settings'
+// files may stay: harmless on a throwaway Nina; for the VM target, RELEASE-DESIGN.md).
 const invented = (f, tag) => f.kind === "url" ? `http://invented-${f.key.replace(/_/g, "-")}.test:8123` :
   f.kind === "secret" ? `invented-secret-${tag}` : `invented ${f.key}`;
 export function shownBack(card, typed, state) { // what her card shows of what was typed: [field, what is wrong]
@@ -164,8 +166,10 @@ test("P2: every settings card's fields saved, kept after she starts again, and c
     !(a.needs || []).some((n) => !(s.market.has || []).includes(n)) && a.kind !== "persona" && a.kind !== "knowledge");
   const fails = [], seen = [], added = [], typed = {};
   const card = (n) => (s.market.settings || []).find((c) => c.name === n);
-  const check = (when) => {
-    const all = JSON.stringify(s);
+  // a secret's text looked for in all she shows (her whole /api/state) and, on a local target, in her log
+  const shown = async () => JSON.stringify(await state()) + (DIR ? readFileSync(`${DIR}/nina.log`, "utf8") : "");
+  const check = async (when) => {
+    const all = await shown();
     for (const n of Object.keys(typed)) for (const [k, w] of shownBack(card(n), typed[n], all)) fails.push(`${n}.${k} ${when}: ${w}`);
   };
   try {
@@ -182,11 +186,16 @@ test("P2: every settings card's fields saved, kept after she starts again, and c
     }
     expect(Object.keys(typed).length, "settings cards with fields").toBeGreaterThan(0);
     s = await back();
-    check("as saved");
+    await check("as saved");
+    // she starts again, proven: her event stream ends (she went down), and on a local target her pid changes
+    const pid = () => (DIR ? readFileSync(`${DIR}/nina.pid`, "utf8").trim() : "");
+    const pid0 = pid(), down = endsSoon();
+    await new Promise((r) => setTimeout(r, 500)); // the stream open before she is asked
     await doAction("plugin_restart", ""); // all of her: her service (office.sh's loop) starts her again
-    await new Promise((r) => setTimeout(r, 8000));
+    expect(await down, "she did not start again: her event stream never ended").toBe(true);
     s = await back();
-    check("after she started again");
+    if (DIR) expect(pid(), "she did not start again: her pid is the same").not.toBe(pid0);
+    await check("after she started again");
     for (const n of Object.keys(typed)) {
       // as her card clears them: a field emptied, a secret forgotten ("-", its Forget button)
       const cleared = Object.fromEntries((card(n)?.fields || []).map((f) => [f.key, f.kind === "secret" ? "-" : ""]));
@@ -265,7 +274,7 @@ test("P7: a plugin restarted alone comes back, and the others go on", async ({ p
     const after = await ready();
     if (!/no plugin of that name running/.test(c.error || "")) fails.push(`CONTROL: ${refused}, not running, restarted: ${c.error || "no refusal"}`);
     for (const o of running) if (after[o] !== g[o]) fails.push(`CONTROL: ${o} changed by ${refused}'s refused restart`);
-    seen.push(`CONTROL ${refused}: ${c.error}`);
+    seen.push(`CONTROL ${refused === "no-such-plugin" ? "(no plugin of that name)" : "(kept from starting by her premises)"} ${refused}: ${c.error}`);
   } finally {
     for (const n of added) await doAction("plugin_uninstall", n);
     if (!addedAlready && name) await doAction("plugin_market_remove", name);

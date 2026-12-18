@@ -15,6 +15,21 @@ export const state = async () => (await fetch(PANEL + "/api/state")).json();
 export const doAction = async (action, arg = "") =>
   (await fetch(PANEL + "/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, arg }) })).json();
 export const settings = async () => (await state()).facts?.settings || {};
+// RELEASE_DIR: the harness's folder of a local target (office.sh's DIR), for what her interface does not show: her
+// pid (nina.pid) and her log (nina.log). "" on a VM: the checks that need it use her interface alone.
+export const DIR = process.env.RELEASE_DIR || "";
+// endsSoon: her event stream (/api/events) opened now; resolves true when it ends (she went down), false after ms
+export function endsSoon(ms = 60_000) {
+  const ac = new AbortController();
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { ac.abort(); resolve(false); }, ms);
+    fetch(PANEL + "/api/events", { signal: ac.signal }).then(async (r) => {
+      const rd = r.body.getReader();
+      while (!(await rd.read()).done);
+      clearTimeout(timer); resolve(true);
+    }).catch(() => { if (!ac.signal.aborted) { clearTimeout(timer); resolve(true); } });
+  });
+}
 
 export const test = base.extend({
   page: async ({ page }, use) => {
