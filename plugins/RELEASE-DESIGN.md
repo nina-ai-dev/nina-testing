@@ -104,15 +104,22 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
 
 `tests/release/plugins.spec.mjs`:
 - **P4** (every read route a card calls, answered): passes on host. Mutation (a route the module lacks): caught.
-- **P1 and P3** (every plugin of the marketplace installed, its Test pressed, uninstalled; her store left empty, her
-  own plugins as before; CONTROL nina-android refused for needing an Android): runs in about a minute over the 17
-  others. Mutation (prana's uninstall skipped): caught. Four failures, all Nina's, sent to nina-controller:
-  1. **home-assistant's Test can't run.** Its card offers Test, and her answer is "home-assistant has no test in
-     this Nina". Her Test (nina-live `app/app.go` `Market.test`) asks a plugin's own process, or else a built-in
-     plugin. A WASM module in her own process is neither, though the module has `nina_plugin_test`.
-  2. **feeds, kitchen and travel are installed and never started, and her screen does not say why.** The office
-     premises do not admit them. Her log says so ("not started: the premises office (office-worker) do not admit
-     it"), but her store says only "installed", or nothing after the restart an install brings.
+- **P1 and P3** (every plugin of the marketplace installed, its Test pressed, uninstalled; her store and her own
+  plugins as before; CONTROL: at least one plugin refused for what this machine lacks, asserted to have run): about a
+  minute over the 17 others. Her Test's answer is her store's message as it changes after the press, within 30 s.
+  Mutations caught: prana's uninstall skipped; a Test that never answers. claudia's review (2026-12-18) applied. Not
+  run from 03:00 to 08:00 (installs restart her).
+- The first run was red on Nina's side, and nina-controller handed the fixes to revisor:
+  1. **home-assistant's Test could not run** ("has no test in this Nina"): an installed home module waits for her
+     next start, and her Test knew only running processes and built-in plugins. Fixed in nina-live 7ea1d45 (its
+     module loaded for the check alone, its `nina_plugin_test` called). It now answers "Home Assistant's address and
+     token are not set".
+  2. **feeds, kitchen and travel installed and never started on office premises, and her screen said nothing.**
+     Fixed in nina-live 7ea1d45 and nina-kiosk 7968a39: the installed entry carries `started: false` and the
+     premises' words, and her card shows "not started" with them.
+  Green since (2026-12-18 15:50).
+- Of the plugins installed here, only home-assistant's card offers Test. prana's card has none (`test: false`), and
+  tuya has no settings card. So "tuya's and prana's Tests pass with no config" (claudia) has nothing to press yet.
 
 ## Open questions
 

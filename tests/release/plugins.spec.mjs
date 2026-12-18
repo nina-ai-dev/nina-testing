@@ -13,11 +13,13 @@ export const routesOf = (src) => [...new Set([...src.matchAll(/"(\/ui\/[a-z0-9_/
 test("P4: every route her plugins' cards call is one their modules answer", async ({ page }) => {
   const plugins = ((await settings()).plugins || []).filter((p) => p.web && p.cards?.modules?.length);
   test.skip(!plugins.length, "no plugin with a card module here");
-  const missing = [], asked = [], listed = [];
+  const missing = [], asked = [], listed = [], unchecked = [];
   for (const p of plugins) {
     for (const mod of p.cards.modules) {
       const src = await (await fetch(PANEL + p.web + mod)).text();
       expect(src.length, `${p.name}'s ${mod} served`).toBeGreaterThan(100);
+      const quoted = (src.match(/"\/ui\/[a-z0-9_/-]*"/g) || []).length, all = (src.match(/\/ui\//g) || []).length;
+      if (all > quoted) unchecked.push(`${p.name} ${mod}: ${all - quoted} more /ui/ written otherwise (a template, single quotes, a comment)`);
       for (const route of routesOf(src)) {
         if (!READS.test(route)) { listed.push(`${p.name} ${route}`); continue; }
         const r = await doAction("plugin_call", JSON.stringify({ plugin: p.name, path: route, body: {} }));
@@ -27,77 +29,102 @@ test("P4: every route her plugins' cards call is one their modules answer", asyn
     }
   }
   test.info().annotations.push({ type: "asked", description: asked.join(", ") }, { type: "not called (they may act)", description: listed.join(", ") || "none" });
+  test.info().annotations.push({ type: "routes not checked (not a double-quoted literal)", description: unchecked.join(", ") || "none" });
   expect(asked.length, "routes asked").toBeGreaterThan(0);
   expect(missing, "routes her plugins' cards call that their modules do not answer").toEqual([]);
   await page.goto("about:blank"); // the fixture's page: unused here, its checks kept
 });
 
 // P1 and P3: every plugin of the release's marketplace installed through her store, then uninstalled. The marketplace
-// is the one office.sh STORE=1 exported beside her (RELEASE_MARKETPLACE), added through her own action and removed
-// at the end. Installed: her store lists it, and a plugin with a module is in her plugins tree; a plugin whose
-// settings card offers Test (her Settings shows Test only then) answers it within 30 s in words: green, or a reason,
-// never a timeout or a missing tool. Uninstalled: gone from her store, her tree and her settings cards. CONTROL: a
-// plugin that needs what this machine lacks (nina-android: an Android) is refused, and nothing of it stays.
+// is the one office.sh STORE=1 exported beside her (RELEASE_MARKETPLACE), added through her own action (or found added
+// already, and then left). Installed: her store lists it; a plugin with a module is in her plugins tree, or her store
+// says why not (her premises: started false and why, nina-live 7ea1d45). Its Test, where its settings card offers one
+// (her Settings shows Test only then): her store's message changes within 30 s, and the new one is a reason in words or
+// green, never a missing tool, "no test" or a call's error. Uninstalled: gone from her store, her tree and her cards.
+// CONTROL: at least one plugin refused for what this machine lacks (nina-android: an Android), nothing of it kept. Her
+// store and her own plugins after: as before. Quiet hours (RELEASE-TEST-PLAN.md): installs restart her, so not from
+// 03:00 to 08:00. A plugin her config already lists (home-assistant with FAKEHA=1) is hers: not installed here.
 const MARKET = process.env.RELEASE_MARKETPLACE || "";
-const market = async () => (await settings()).market || {};
 // she may end herself after an install (her service, office.sh's loop, starts her again): her panel waited for
 export async function back(ms = 120_000) {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 2000)))
     try { const s = await settings(); if (s.market) return s; } catch {}
   throw new Error(`her panel did not come back within ${ms / 1000} s`);
 }
-// a Test that cannot have run: a timeout, a missing tool, her own "no test" for a card that offers one
-const BROKEN = /deadline|timeout|no tool|no test|-32\d{3}|panic|EOF/i;
+// a Test that cannot have run: a missing tool, her own "no test" for a card that offers one, a call's error (-32xxx),
+// a panic, her own 30 s deadline. A plugin's reason may say "timeout" or "EOF" in its own words: that is an answer
+export const BROKEN = /no tool|no test|-32\d{3}|panic|context deadline exceeded/i;
+// her Test's answer: her store's message as it changes after the press (the install's line before it is not one)
+export async function testAnswer(name, ms = 30_000) {
+  const was = (await settings()).market?.last || "";
+  const r = await doAction("plugin_test", name);
+  if (r.error) return { said: r.error, in: true };
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 500))) {
+    const now = (await settings()).market?.last || "";
+    if (now !== was) return { said: now, in: true };
+  }
+  return { said: "", in: false };
+}
+const quiet = (h = new Date().getHours()) => h >= 3 && h < 8;
 
 test("P1, P3: every plugin of the marketplace installed, its Test answered, and uninstalled", async ({ page }) => {
   test.skip(!MARKET, "no RELEASE_MARKETPLACE: office.sh STORE=1's DIR/marketplace");
+  test.skip(quiet(), "quiet hours: no restart of any Nina from 03:00 to 08:00, and installs restart her");
   test.setTimeout(30 * 60_000);
-  const before = (await settings()).plugins.map((p) => p.name); // hers by her config: left alone
-  expect((await doAction("plugin_market_add", MARKET)).error, "marketplace added").toBeUndefined();
+  const first = await back();
+  const before = first.plugins.map((p) => p.name); // hers by her config: left alone
+  const had = (first.market.installed || []).map((i) => i.name).sort(); // her store as it was: left as it was
+  const addedAlready = (first.market.marketplaces || []).find((k) => k.from === MARKET);
+  if (!addedAlready) expect((await doAction("plugin_market_add", MARKET)).error, "marketplace added").toBeUndefined();
   const m = await back();
-  const name = (m.market.marketplaces || [])[0]?.name;
-  const offered = (m.market.available || []).filter((a) => !before.includes(a.name));
+  const name = (m.market.marketplaces || []).find((k) => k.from === MARKET)?.name;
+  expect(name, "the release's marketplace, as her store names it").toBeTruthy();
+  const offered = (m.market.available || []).filter((a) => a.marketplace === name && !before.includes(a.name) && !had.includes(a.name));
   expect(offered.length, "plugins offered").toBeGreaterThan(5);
-  const fails = [], seen = [];
+  const fails = [], seen = [], added = [];
   try {
     for (const a of offered) {
       const r = await doAction("plugin_install", `${a.name}@${name}`);
       let s = await back();
+      const entry = () => (s.market.installed || []).find((i) => i.name === a.name);
+      if (entry()) added.push(a.name);
       const lacks = (a.needs || []).filter((n) => !(s.market.has || []).includes(n));
-      const inStore = () => (s.market.installed || []).some((i) => i.name === a.name);
       if (lacks.length) { // the CONTROL: refused, nothing kept
-        if (!r.error || inStore()) fails.push(`${a.name}: needs ${lacks} but was installed`);
+        if (!r.error || entry()) fails.push(`${a.name}: needs ${lacks} but was installed`);
         seen.push(`${a.name} refused (needs ${lacks})`);
         continue;
       }
-      if (r.error || !inStore()) { fails.push(`${a.name}: not installed: ${r.error || s.market.last}`); continue; }
+      if (r.error || !entry()) { fails.push(`${a.name}: not installed: ${r.error || s.market.last}`); continue; }
+      let note = "";
       const mod = a.kind === "endpoints" || a.kind === "full";
       if (mod && !s.plugins.some((p) => p.name === a.name)) {
         await new Promise((r) => setTimeout(r, 15_000)); s = await back(); // loaded behind her start
-        // never started (her premises' gate, a module that failed): her store must say so, not only "installed"
-        if (!s.plugins.some((p) => p.name === a.name) && !/not started|not admit|premises|failed/i.test(s.market.last || ""))
-          fails.push(`${a.name}: installed, never started, and her store says only "${s.market.last}"`);
+        const e = entry();
+        if (e?.started === false && e.why) note = `, ${e.why}`; // her premises' gate, said on her screen
+        else if (!s.plugins.some((p) => p.name === a.name)) fails.push(`${a.name}: installed, never started, and her store does not say why`);
       }
       let said = "";
       const card = (s.market.settings || []).find((c) => c.name === a.name);
       if (card?.test) {
-        const t0 = Date.now(), t = await doAction("plugin_test", a.name);
-        said = t.error || (await settings()).market?.last || "";
-        if (Date.now() - t0 > 31_000 || !said.trim() || BROKEN.test(said)) fails.push(`${a.name}: its Test: ${said || "nothing"}`);
+        const t = await testAnswer(a.name);
+        said = t.said;
+        if (!t.in || !said.trim() || BROKEN.test(said)) fails.push(`${a.name}: its Test: ${t.in ? said || "nothing" : "no answer within 30 s"}`);
       }
-      seen.push(`${a.name} ${a.version}${card ? ", settings card" : ""}${card?.test ? `, Test: ${said.slice(0, 80)}` : ""}`);
+      seen.push(`${a.name} ${a.version}${note}${card ? ", settings card" : ""}${card?.test ? `, Test: ${said.slice(0, 80)}` : ""}`);
       const u = await doAction("plugin_uninstall", a.name);
       s = await back();
-      if (u.error || inStore() || s.plugins.some((p) => p.name === a.name) || (s.market.settings || []).some((c) => c.name === a.name))
+      if (u.error || entry() || s.plugins.some((p) => p.name === a.name) || (s.market.settings || []).some((c) => c.name === a.name))
         fails.push(`${a.name}: not gone after uninstall: ${u.error || s.market.last}`);
     }
-  } finally { // what this test made, taken away
-    for (const i of (await back()).market.installed || []) await doAction("plugin_uninstall", i.name);
-    if (name) await doAction("plugin_market_remove", name);
+  } finally { // what this test added, taken away; nothing else
+    const now = (await back()).market.installed || [];
+    for (const n of added) if (now.some((i) => i.name === n)) await doAction("plugin_uninstall", n);
+    if (!addedAlready && name) await doAction("plugin_market_remove", name);
   }
   test.info().annotations.push({ type: "plugins", description: seen.join("; ") });
+  expect(seen.some((x) => / refused \(needs /.test(x)), "CONTROL ran: a plugin refused for what this machine lacks").toBe(true);
   const end = await back();
-  expect((end.market.installed || []).length, "her store left empty").toBe(0);
+  expect((end.market.installed || []).map((i) => i.name).sort(), "her store as before").toEqual(had);
   expect(end.plugins.map((p) => p.name), "her own plugins as before").toEqual(before);
   expect(fails, "plugins that failed at install, Test or uninstall").toEqual([]);
   await page.goto("about:blank");
