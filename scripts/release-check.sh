@@ -52,6 +52,27 @@ vm)
 *) echo "TARGET local or vm" >&2; exit 2 ;;
 esac
 
+# the repos nina-live's catalog links as working trees (the house's composition: nina-narratives/devices and the
+# plugins' domains it links): a release is tested at their mains, so each must be at its origin/main (nina-controller,
+# 2026-12-18; a checkout left at an old commit by a certification night broke the house image). The modules are
+# exported at their refs by office.sh and named in sources.txt; these are not.
+catalog_at_main() {
+  local f top seen="" bad=0
+  while IFS= read -r f; do
+    top=$(git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null) || continue
+    case " $seen " in *" $top "*) continue ;; esac
+    seen="$seen $top"
+    git -C "$top" fetch -q origin 2>/dev/null
+    if [ "$(git -C "$top" rev-parse HEAD)" = "$(git -C "$top" rev-parse origin/main 2>/dev/null)" ]; then
+      echo "$(basename "$top") $(git -C "$top" rev-parse --short HEAD) (its main, linked by the catalog)"
+    else
+      echo "$(basename "$top") $(git -C "$top" rev-parse --short HEAD) NOT its main $(git -C "$top" rev-parse --short origin/main) (linked by the catalog)"; bad=1
+    fi
+  done < <(find -L "$NINA_LIVE/catalog/domains" -maxdepth 2 -print0 2>/dev/null | xargs -0 -r readlink -f | sort -u)
+  return $bad
+}
+[ "$TARGET" = local ] && stage "0 the catalog's linked checkouts at their mains" bash -c "$(declare -f catalog_at_main); NINA_LIVE='$NINA_LIVE' catalog_at_main | tee '$out/$id.catalog'"
+
 stage "1 screens (fake panel, phone, voice)" npx playwright test --project=fake --project=phone --project=voice --reporter=line
 stage "1 kiosk unit tests" npm run --silent test:unit
 
@@ -95,6 +116,7 @@ fi
   echo "Her panel: $([ "$TARGET" = local ] && echo "a throwaway Nina from office.sh, tasks on $(grep -o 'ollama/[^"]*' "$DIR/nina.log" 2>/dev/null | head -1 || echo 'a local model')" || echo "$PANEL")."
   echo
   [ -f "$DIR/sources.txt" ] && { echo "Versions:"; echo; sed 's/^/- /' "$DIR/sources.txt"; echo; }
+  [ -f "$out/$id.catalog" ] && { echo "The catalog's linked checkouts (the house's composition):"; echo; sed 's/^/- /' "$out/$id.catalog"; echo; rm -f "$out/$id.catalog"; }
   echo "| stage | result | time |"; echo "|---|---|---|"
   printf '%s\n' "${rows[@]}"
   echo
