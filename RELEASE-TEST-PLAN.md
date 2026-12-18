@@ -130,6 +130,18 @@ fail, before it counts.
 - Each is changed by the card's own control. Her state shows the change, a reload keeps it, and the test changes it
   back.
 - backup_now, then backup_restore: a setting changed between the two comes back after the restore.
+- **Built** (`tests/release/settings.spec.mjs`, claudia, 2026-12-18; office.sh with no model, nina-live e1484bf): 5
+  passed, 1 skipped, twice, in 24 s. Covered: do-not-disturb's switch and a time of day; her look and her
+  temperament (Save; Defaults keeps her look, its CONTROL); the bubble's + and − (louder/quieter); her voice on "Who is
+  here today", and her mood held where her persona has moods; her memory (Back up now, do-not-disturb on, Restore,
+  Restart her: off again as at the copy; CONTROL: before her start the change stands). Each control is the card's
+  own, her state shows the change, the page opened again draws it, and the card's control puts it back.
+  - Skipped where this Nina has nothing to change: the answering switch (no plugin provides messaging, so there is
+    no Communication page), a switch to another persona (she alone is listed; a persona plugin installed is R5's),
+    and her mood held (Nina has no moods). The skips and the reasons are in each run's annotations.
+  - Finding, fixed (nina-live e1484bf): with `plugin_store: none`, "Restart her" sent plugin_restart, which only the
+    plugin market knew. The card swallowed the error, so a restore never came back. office.sh ran her service loop
+    only with STORE=1.
 
 **R3. Each card's main control** (the cards only drawn today)
 - surprises, weather (its series), music/agenda (play, next), radio/media, photos (the picker answers "not set" without
