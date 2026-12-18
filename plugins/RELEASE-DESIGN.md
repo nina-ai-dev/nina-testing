@@ -1,0 +1,109 @@
+# The plugins at a release: test design (R5)
+
+Status: **draft for claudia's review** (revisor, 2026-12-18). This is the design of R5 in `RELEASE-TEST-PLAN.md`; its
+tests are `tests/release/plugins.spec.mjs` and `tests/release/personas.spec.mjs` (to write).
+
+## What this adds to what exists
+
+The plugins are tested today without a running Nina:
+- `test:plugin` and `test:group` (this folder's README): each plugin's manifest, its ties to her ontology, its own
+  tests and her rules' answers;
+- each plugin's own repository: its module tests, and communication's card test.
+
+What no test does yet is use a plugin **the way the person does, in a running Nina of the release, through her
+screens**: install it from her store, open its card, save its settings, press its Test, have her use its tools,
+restart it, remove it. This design covers that, for every plugin in the marketplace.
+
+## Rules for every test here
+
+- **A throwaway Nina only** (`tests/release/release.mjs`: `RELEASE_PANEL`, `RELEASE_THROWAWAY=1`, never port 8770).
+- **Her interface only.** Every step is a click on her screens or an action her screens send. The one exception is
+  the stand-ins' own trace, which a test reads to judge.
+- **Judged by the world, never by her words** (claudia, 2026-12-18). Her reply is recorded, not matched. What counts
+  is her state (her settings event, her plugins tree), a stand-in's trace, and the plugin's own `/ui/state`.
+- **No account, no real device, no house data.**
+  - A plugin that needs an account runs without one, and its Test must say so in words.
+  - Where a stand-in exists, the plugin's work runs on the stand-in (below).
+  - Nothing reaches a real service except the marketplace's own downloads.
+- **Quiet hours.** Nothing that sounds runs from 22:00 to 08:00, and no restart runs from 03:00 to 08:00. A test
+  skipped for this is reported as skipped, with the reason.
+- **Clean up.** A test removes what it installed and restores the settings it changed, and checks both.
+- **Each test is shown able to fail** before it counts: a CONTROL, or a mutation that makes it fail.
+
+## The levels (P1–P7)
+
+| | what is checked | through |
+|---|---|---|
+| **P1 store** | The marketplace lists the plugin at its version. Install: it is in her plugins tree, its settings card is drawn from its own module, and its tools are offered to her tasks. Uninstall: the card and the tools are gone. Install again: it is back as it was. | the plugins card (`plugin_install`, `plugin_uninstall`); her settings event |
+| **P2 settings** | Each field of its settings card is saved, kept after a reload, and cleared with "-". A secret field is never shown back. | the card's fields (`plugin_config`) |
+| **P3 its Test** | The Test answers within 30 s: green on a stand-in, or a reason that names what is missing ("no account", "not linked", "not set"). Never a timeout, a crash or an empty answer. CONTROL: a wrong setting gives a reason, never green. | the Test button (`plugin_test`) |
+| **P4 its card's routes** | Every `/ui/` route its card module calls is one its module answers: a result or a refusal, never "no such route". This is the panel contract's twin, one level down. | its module, from its card (`plugin_call`) |
+| **P5 its tools, used** | One request a person would make, typed to her and run by her tasks on the local model, and judged by the stand-in's trace. Example: "how warm is this machine?" for host, judged by host's tool call and its answer in her trace. CONTROL: a request her rules refuse leaves the trace unchanged. | a typed task; the stand-in's trace |
+| **P6 its rules** | For a plugin that brings rules (knowledge, or full): its image is certified at her start (her log), its domains are in her state, and after a deed on a stand-in her narration card shows that domain's note. | her log; her state; the narration card |
+| **P7 a failure** | Its module stopped (restart from its card while it works): her Settings shows it down and then back; the other plugins' cards and tools are unaffected. | `plugin_restart`; her settings events |
+
+## Each plugin
+
+These are the marketplace's 18 plugins, with the stand-in each runs on and the levels that apply. A dash means the
+level does not apply to that plugin.
+
+| plugin | kind | stand-in at a release | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
+|---|---|---|---|---|---|---|---|---|---|
+| home-assistant | full: module, rules (air, comfort, scenes, glow) | claudia's invented Home Assistant (`office.sh FAKEHA=1`; its `/fake/log` the trace) | ✓ | url, token (secret) | green on fakeha; CONTROL wrong token | ✓ | a light on, judged by `/fake/log` | ✓ | ✓ |
+| tuya | endpoints: module | none: no account, and none is ever given here | ✓ | — | "no account" | ✓ | — (her home's contract is tested with fakehome) | — | ✓ |
+| prana | endpoints: module | `FAKEPRANA=1` (an invented unit on 127.0.0.1) | ✓ | units | green on fakeprana | ✓ | the unit's speed set, judged by fakeprana | — | ✓ |
+| host | endpoints: module | this machine itself (it only reads) | ✓ | — | green | ✓ | "how warm is this machine", judged by her trace | — | ✓ |
+| google-services | full: module, rules (agenda) | not signed in; its tools by name on `DESK=fake` | ✓ | youtube_key (secret), playlists, calendar, list | "not signed in" | ✓ (its setup card) | — (the desk's tools are fakedesk's, tested with the desk) | agenda's image | ✓ |
+| communication | endpoints: module | not linked (no WhatsApp reached) | ✓ | its own number (`/ui/owner`) | "not linked" | ✓ (`/ui/state`, `/ui/groups`, `/ui/owner`; never `/ui/link-*`, which would reach WhatsApp) | — (`lab/whatsapp`, by hand) | — | ✓ |
+| kitchen | full: module, rules from 0.3.0 | no Mealie or Grocy (`KITCHEN=1`): its tools answer "not set" | ✓ | mealie_url, mealie_token (secret), grocy_url, grocy_key (secret) | "not set" | — (no card) | a pantry question gets "not set", never a made-up answer | its image | ✓ |
+| feeds | endpoints: module | **open**: an invented feed served by the test on 127.0.0.1, if her module may read a local address | ✓ | feeds | green on the invented feed | — | "what's new in the feed", judged by the feed's access log | — | ✓ |
+| search | endpoints: module | **open**: the web itself, or no stand-in | ✓ | — | green, or "no network" | — | — | — | ✓ |
+| travel | endpoints: module | `TRAVEL=fake` (faketravel: two stops, one train) | ✓ | — | green on faketravel | — | "when is the next train", judged by faketravel's calls | — | ✓ |
+| household | knowledge: rules | fakehome (her home's map) | ✓ | — | — | — | — | its interface in the image | — |
+| office-worker | knowledge: rules, premises | the office harness itself | ✓ | — | — | — | — | the office image certified (the harness checks it at prepare) | — |
+| persona-elio, -juliette, -silas, -solenne, -teodor | persona: data | — | ✓ | — | — | — | — | — | — |
+| nina-android | built into Nina Pocket | — | — | — | — | — | — | — | — |
+
+**Personas** (`tests/release/personas.spec.mjs`, R5's persona part, for each of the five):
+- **Install and switch.** Install it from her store, and switch to it on her persona card. Her card shows its name
+  and its face (its frames load), and her voice is the persona's.
+- **Signing.** Her answers on a channel are signed with the account's name, never the persona's (s-d94b4fc0,
+  nina-live 3762075). This is checked on her chat card's kept message after a typed turn.
+- **Waking.** She wakes on the persona's name, said by a test voice that pronounces it. The voice is chosen per name
+  and recorded with the result ("Solenne": af_heart; am_puck says "So, Lynn"). This is outside quiet hours only.
+  CONTROL: "Nina" does not wake a persona that has a name of its own.
+- **Removal.** Switch back to Nina, uninstall the persona: her card is Nina's again.
+
+**nina-android** is the Pocket app's own plugin: it is tested by the `android` and `device` projects, not here.
+
+## What it needs that does not exist yet
+
+1. **A harness with her store on.** `office.sh` runs with `plugin_store: none`.
+   - Add `STORE=1`: `plugin_store` under `DIR`, and the marketplace at the release's commit of nina-plugins (exported
+     like the other repos).
+   - P1 then installs from it. The plugins' release files come from GitHub, as on a house's Nina.
+   - The VM (R6) has the store on by default.
+2. **The stand-ins started together** when a plugin is installed: `FAKEHA=1` (claudia's branch, to merge),
+   `FAKEPRANA=1`, `DESK=fake`, `TRAVEL=fake`, `KITCHEN=1`.
+3. **Each stand-in's trace readable by a test:** fakeha's `/fake/log`, fakeprana's and faketravel's calls (to check),
+   and fakedesk's `office.sh desk trace`.
+4. **Her tools as offered to her tasks, visible in her state**, so that P1 can see them come and go. To check whether
+   her settings event already lists them. If not, nina-controller decides how.
+
+## Order of writing
+
+1. **P4 and P3 for the plugins already in the harness** (host, and the office's rules). These need nothing new.
+2. **`STORE=1` in office.sh**, then **P1 and P7** for every plugin. The install/uninstall round trip is the core.
+3. **P2** (each card's fields).
+4. **P5 and P6** with the stand-ins (fakeha after claudia's branch is merged).
+5. **The personas.**
+6. **feeds and search**, once the open questions are answered.
+
+## Open questions
+
+- **feeds:** may her module read an address on 127.0.0.1, so the test can serve an invented feed? If not, what stands
+  in for a feed?
+- **search:** is the web itself acceptable at a release check, or does search have no P5 at all?
+- **communication:** should P3 say "not linked" and stop there, with the two-device lab as the rest? (Proposed: yes.)
+- **tuya:** with no account ever given here, is "no account" in its Test enough at a release? (Proposed: yes. Its
+  contract with her home is tested on fakehome, and its own repository tests its module against recorded answers.)
