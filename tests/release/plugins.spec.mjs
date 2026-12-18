@@ -129,3 +129,81 @@ test("P1, P3: every plugin of the marketplace installed, its Test answered, and 
   expect(fails, "plugins that failed at install, Test or uninstall").toEqual([]);
   await page.goto("about:blank");
 });
+
+// P2: each plugin's settings card, as her card saves it (plugin_config {plugin, values}): every field saved with an
+// invented value is shown back (a secret only as "set", its text nowhere in her state), kept after she starts again
+// (plugin_restart with no name: all of her), and cleared as her card clears them (a field emptied, a secret forgotten
+// with "-"). Every plugin of the release's marketplace with a
+// settings card is installed for it, then uninstalled; her store and her own plugins as before. Quiet hours: it restarts
+// her, so not from 03:00 to 08:00.
+const invented = (f, tag) => f.kind === "url" ? `http://invented-${f.key.replace(/_/g, "-")}.test:8123` :
+  f.kind === "secret" ? `invented-secret-${tag}` : `invented ${f.key}`;
+export function shownBack(card, typed, state) { // what her card shows of what was typed: [field, what is wrong]
+  const wrong = [];
+  for (const f of card?.fields || []) {
+    const v = typed[f.key];
+    if (f.kind === "secret") {
+      if (!f.set) wrong.push([f.key, "not set"]);
+      if (state.includes(v)) wrong.push([f.key, "its text shown back"]);
+    } else if (f.value !== v) wrong.push([f.key, `shown as ${JSON.stringify(f.value)}`]);
+  }
+  return wrong;
+}
+
+test("P2: every settings card's fields saved, kept after she starts again, and cleared", async ({ page }) => {
+  test.skip(!MARKET, "no RELEASE_MARKETPLACE: office.sh STORE=1's DIR/marketplace");
+  test.skip(quiet(), "quiet hours: no restart of any Nina from 03:00 to 08:00, and this restarts her");
+  test.setTimeout(20 * 60_000);
+  const first = await back();
+  const before = first.plugins.map((p) => p.name), had = (first.market.installed || []).map((i) => i.name).sort();
+  const addedAlready = (first.market.marketplaces || []).find((k) => k.from === MARKET);
+  if (!addedAlready) expect((await doAction("plugin_market_add", MARKET)).error, "marketplace added").toBeUndefined();
+  let s = await back();
+  const name = (s.market.marketplaces || []).find((k) => k.from === MARKET)?.name;
+  const offered = (s.market.available || []).filter((a) => a.marketplace === name && !before.includes(a.name) && !had.includes(a.name) &&
+    !(a.needs || []).some((n) => !(s.market.has || []).includes(n)) && a.kind !== "persona" && a.kind !== "knowledge");
+  const fails = [], seen = [], added = [], typed = {};
+  const card = (n) => (s.market.settings || []).find((c) => c.name === n);
+  const check = (when) => {
+    const all = JSON.stringify(s);
+    for (const n of Object.keys(typed)) for (const [k, w] of shownBack(card(n), typed[n], all)) fails.push(`${n}.${k} ${when}: ${w}`);
+  };
+  try {
+    for (const a of offered) {
+      await doAction("plugin_install", `${a.name}@${name}`);
+      s = await back();
+      if ((s.market.installed || []).some((i) => i.name === a.name)) added.push(a.name);
+      const c = card(a.name);
+      if (!c?.fields?.length) continue;
+      typed[a.name] = Object.fromEntries(c.fields.map((f) => [f.key, invented(f, `${a.name}-${Date.now()}`)]));
+      const r = await doAction("plugin_config", JSON.stringify({ plugin: a.name, values: typed[a.name] }));
+      if (r.error) { fails.push(`${a.name}: not saved: ${r.error}`); delete typed[a.name]; continue; }
+      seen.push(`${a.name}: ${c.fields.map((f) => `${f.key} (${f.kind})`).join(", ")}`);
+    }
+    expect(Object.keys(typed).length, "settings cards with fields").toBeGreaterThan(0);
+    s = await back();
+    check("as saved");
+    await doAction("plugin_restart", ""); // all of her: her service (office.sh's loop) starts her again
+    await new Promise((r) => setTimeout(r, 8000));
+    s = await back();
+    check("after she started again");
+    for (const n of Object.keys(typed)) {
+      // as her card clears them: a field emptied, a secret forgotten ("-", its Forget button)
+      const cleared = Object.fromEntries((card(n)?.fields || []).map((f) => [f.key, f.kind === "secret" ? "-" : ""]));
+      const r = await doAction("plugin_config", JSON.stringify({ plugin: n, values: cleared }));
+      if (r.error) { fails.push(`${n}: not cleared: ${r.error}`); continue; }
+    }
+    s = await back();
+    for (const n of Object.keys(typed)) for (const f of card(n)?.fields || [])
+      if (f.kind === "secret" ? f.set : f.value) fails.push(`${n}.${f.key}: not cleared: ${f.kind === "secret" ? "still set" : JSON.stringify(f.value)}`);
+  } finally {
+    for (const n of added) await doAction("plugin_uninstall", n);
+    if (!addedAlready && name) await doAction("plugin_market_remove", name);
+  }
+  test.info().annotations.push({ type: "settings cards", description: seen.join("; ") });
+  const end = await back();
+  expect((end.market.installed || []).map((i) => i.name).sort(), "her store as before").toEqual(had);
+  expect(end.plugins.map((p) => p.name), "her own plugins as before").toEqual(before);
+  expect(fails, "fields not saved, not shown back, not kept or not cleared").toEqual([]);
+  await page.goto("about:blank");
+});

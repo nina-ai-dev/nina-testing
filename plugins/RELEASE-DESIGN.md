@@ -35,7 +35,7 @@ restart it, remove it. This design covers that, for every plugin in the marketpl
 | | what is checked | through |
 |---|---|---|
 | **P1 store** | The marketplace lists the plugin at its version. Install: it is in her plugins tree, its settings card is drawn from its own module, and its tools are offered to her tasks. Uninstall: the card and the tools are gone. Install again: it is back as it was. | the plugins card (`plugin_install`, `plugin_uninstall`); her settings event |
-| **P2 settings** | Each field of its settings card is saved, kept after a reload, and cleared with "-". A secret field is never shown back. | the card's fields (`plugin_config`) |
+| **P2 settings** | Each field of its settings card is saved, kept after she starts again, and cleared as her card clears it (a field emptied; a secret forgotten with "-"). A secret field is never shown back. | the card's fields (`plugin_config`) |
 | **P3 its Test** | The Test answers within 30 s: green on a stand-in, or a reason that names what is missing ("no account", "not linked", "not set"). Never a timeout, a crash or an empty answer. CONTROL: a wrong setting gives a reason, never green. | the Test button (`plugin_test`) |
 | **P4 its card's routes** | Every `/ui/` route its card module calls is one its module answers: a result or a refusal, never "no such route". This is the panel contract's twin, one level down. | its module, from its card (`plugin_call`) |
 | **P5 its tools, used** | One request a person would make, typed to her and run by her tasks on the local model, and judged by the stand-in's trace. Example: "how warm is this machine?" for host, judged by host's tool call and its answer in her trace. CONTROL: a request her rules refuse leaves the trace unchanged. | a typed task; the stand-in's trace |
@@ -120,6 +120,16 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
   Green since (2026-12-18 15:50).
 - Of the plugins installed here, only home-assistant's card offers Test. prana's card has none (`test: false`), and
   tuya has no settings card. So "tuya's and prana's Tests pass with no config" (claudia) has nothing to press yet.
+- **P2** (every settings card's fields, over the plugins of the marketplace that have one: feeds, home-assistant,
+  kitchen, prana; 13 fields, 3 of them secret): saved with invented values and shown back, each secret only as
+  "set" and its text nowhere in her state; still there after she starts again (`plugin_restart` with no name, her
+  pid changed); cleared. 14 s. Mutation (one field left out of the save): caught. My first version cleared plain
+  fields with "-" too, which her card never does: a url refuses it, and a text keeps "-". Fixed in the test.
+- claudia's PASS (c7bbe47), with two notes:
+  - P3 presses Test only where a card offers one. If tuya's or prana's card gains a Test, the check that no config
+    gives a reason covers it with no change.
+  - A Test whose answer is exactly her previous message reads as "no answer within 30 s". That fails, so it errs on
+    the safe side; revisit it if it ever bites.
 
 ## Open questions
 
