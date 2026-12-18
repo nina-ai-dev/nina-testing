@@ -15,7 +15,8 @@
     "inventory": "node scripts/inventory.mjs",
     "report": "playwright show-report",
     "test:plugin": "node scripts/plugins.mjs plugin",
-    "test:group": "node scripts/plugins.mjs group"
+    "test:group": "node scripts/plugins.mjs group",
+    "release-check": "bash scripts/release-check.sh"
   },
   "repository": {
     "type": "git",

@@ -24,7 +24,7 @@ export default defineConfig({
     timezoneId: "Europe/Berlin",
   },
   projects: [
-    { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /device\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /device\//, /release\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "voice", testMatch: /^(?!.*live\/).*voice\.spec\.mjs$/, dependencies: ["fake"], fullyParallel: false, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     // her screen in Nina Pocket: the Pixel 7's size and touch, the app's bridge faked (tests/nina.mjs phone), its plugins
     { name: "phone", testMatch: /phone\/.*\.spec\.mjs/, use: { ...devices["Pixel 7"], phone: true } },
@@ -33,5 +33,9 @@ export default defineConfig({
     // the app as installed, a release build too: her panel and her process (tests/device/device.mjs)
     { name: "device", testMatch: /device\/.*\.spec\.mjs/, fullyParallel: false, timeout: 60_000 },
     { name: "live", testMatch: /live\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    // the release check (scripts/release-check.sh): a throwaway Nina of the release, changed through her own interface
+    // (RELEASE_PANEL, RELEASE_THROWAWAY=1); the contract last, alone: it sends every action her screens send
+    { name: "release", testMatch: /release\/.*\.spec\.mjs/, testIgnore: /contract\.spec/, fullyParallel: false, timeout: 120_000, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: "release-contract", testMatch: /release\/contract\.spec\.mjs/, dependencies: ["release"], timeout: 240_000, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
   ],
 });

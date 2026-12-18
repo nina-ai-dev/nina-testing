@@ -16,6 +16,8 @@ npm run test:live         # a running Nina's screen, read only (NINA_PANEL, defa
 NINA_VOICE=1 npm run test:live -- voice   # her ears, live, on the isolated voice harness (see below)
 npm run fake              # a fake panel to look at in a browser: http://127.0.0.1:8790/nina/shell.html
 npm run inventory         # what her screens show (top bar, tabs, each page's cards); add a panel's URL for a real one
+npm run release-check     # by hand on Pascal, never CI: the above, then a throwaway Nina of the release (office.sh,
+                          # tasks on a local model) driven through her interface (scripts/release-check.sh)
 ```
 
 ## What is tested where
@@ -26,6 +28,7 @@ npm run inventory         # what her screens show (top bar, tabs, each page's ca
 | `voice` | the fake panel, a recording as the microphone | a remote screen's microphone: 20 ms frames of 16 kHz s16le over `/api/audio`, the recording's sound (compared with a control), silence as silence, mic off; her voice played and cut, waiting its turn (`hold`, `floor`). Runs after `fake`, alone: a busy machine drops the fake microphone's sound |
 | `android` | the real Nina Pocket on an Android emulator | her screen in the app itself, through its WebView: the phone project's checks against the app's own bridge and panel. By hand (`npm run test:android`), not in `npm test` |
 | `device` | Nina Pocket as installed (a release build too) on the emulator, or on a tablet named by `NINA_TABLET` | the full set of plugins the device may have, installed, current and running; one it cannot run refused; at rest her processor and her memory within bounds (`tests/device/`). By hand (`npm run test:device`), not in `npm test` |
+| `release`, `release-contract` | a throwaway Nina of the release (`RELEASE_PANEL`, `RELEASE_THROWAWAY=1`; never port 8770): `npm run release-check` starts one from nina-live's office harness with her tasks on Ollama | her tabs and every card on them drawn on her real panel, her plugins' settings cards; then (last, it changes her) every action her screens send is one her panel knows |
 | `live` | a running Nina | `smoke`: her screen whole against her real panel and plugins, read only. `settings`: her plugins' Tests and her models (nothing she keeps changed). `voice` (only with `NINA_VOICE=1`): the recordings said to her through a remote screen, her wake word and her ears judged from her own events |
 
 **The fake panel** (`fake/panel.mjs`) serves her real files (`/nina/` from nina-kiosk, `/plugins/<name>/` from each

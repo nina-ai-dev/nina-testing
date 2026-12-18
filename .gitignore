@@ -7,3 +7,5 @@ blob-report/
 
 # the WhatsApp lab's raw events (numbers, ids): local only
 lab/whatsapp/runs/
+# the release check's stage output (local)
+reports/release/*.log
