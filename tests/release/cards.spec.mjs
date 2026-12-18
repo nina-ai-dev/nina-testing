@@ -6,7 +6,8 @@
 // (nina-live 9c9f622) and FAKEWEB=1 (Met.no and a Radio Browser on 127.0.0.1, with one silent station, Invented FM,
 // played into her own mpd, whose output is null). Stage, video and media are not in R3: no release page shows them
 // (Home Assistant dashboards only; claudia, 2026-12-18).
-import { test, expect, open, PANEL, doAction } from "./release.mjs";
+import fs from "node:fs";
+import { test, expect, open, PANEL, DIR, doAction } from "./release.mjs";
 
 const MODEL = new Set(["type", "task"]); // actions a model would answer: answered in the page
 const FAKEWEB = `http://127.0.0.1:${process.env.FAKEWEB_PORT || 18895}`;
@@ -41,34 +42,43 @@ const sentOf = (sent, action) => sent.filter((s) => s.action === action);
 
 test.describe("R3 cards: each card's main control", () => {
   test("surprises: her panel serves her surprises folder", async () => {
-    // the card reads /metis/surprises/ (her Metis workspace); a release install that does not serve it shows
-    // "nothing surprised her" for ever (the house serves it from its own panel config only)
+    // the card reads /metis/surprises/ (her Metis workspace); every install's panel serves it (nina-live: before, only
+    // the house's own panel config did, and a shipped Nina's card said nothing surprised her for ever)
     const r = await fetch(PANEL + "/metis/surprises/");
     expect(r.status, "her panel's /metis/surprises/").toBe(200);
   });
 
-  test("surprises: the list drawn, and Tell me about them asks her", async ({ page }) => {
-    const rec = { ts: new Date().toISOString(), member: "invented_member", words: "the invented lamp stayed off" };
-    let listed = true;
-    await page.route(`${PANEL}/metis/surprises/`, (r) => r.fulfill({ contentType: "text/html",
-      body: listed ? `<pre><a href="2026-12-18-invented.json">2026-12-18-invented.json</a></pre>` : "<pre></pre>" }));
-    await page.route(`${PANEL}/metis/surprises/2026-12-18-invented.json`, (r) => r.fulfill({ json: rec }));
-    await page.route(`${PANEL}/metis/rulings/`, (r) => r.fulfill({ contentType: "text/html", body: "<pre></pre>" }));
-    const sent = await recordActions(page);
-    await open(page);
-    const card = (await tab(page, "surprises")).locator("nina-surprises-card");
-    await expect(card.locator(".item"), "the invented surprise listed").toHaveCount(1);
-    await expect(card.locator(".item b")).toHaveText("invented_member");
-    await expect(card.locator(".item .pill")).toHaveText("open");
-    await card.locator("button.ask").click();
-    await expect.poll(() => sentOf(sent, "type"), { message: "Tell me about them" })
-      .toEqual([{ action: "type", arg: "What surprised you?", inPage: true, answer: {} }]);
-    // CONTROL: no record, the card says nothing surprised her (the list above was the record's)
-    listed = false;
-    await page.reload();
-    await open(page);
-    const again = (await tab(page, "surprises")).locator("nina-surprises-card");
-    await expect(again.locator(".empty")).toHaveText(/Nothing has surprised her/);
+  test("surprises: a record in her workspace listed, and Tell me about them asks her", async ({ page }) => {
+    test.skip(!DIR, "no RELEASE_DIR: her workspace, a local target's");
+    // her workspace: metis beside her log (DIR/.local/share/nina); an invented record, as her runtime drops one
+    const id = "20261218T100000-invented";
+    const file = `${DIR}/.local/share/nina/metis/surprises/${id}.json`;
+    const listed = async () => (await fetch(PANEL + "/metis/surprises/").then((r) => r.text())).includes(`${id}.json`);
+    expect(await listed(), "no invented record left from before").toBe(false);
+    // CONTROL first: her workspace with no record, the card says nothing surprised her
+    const none = (await fetch(PANEL + "/metis/surprises/").then((r) => r.text())).match(/\.json"/g);
+    if (!none) {
+      await open(page);
+      const empty = (await tab(page, "surprises")).locator("nina-surprises-card");
+      await expect(empty.locator(".empty")).toHaveText(/Nothing has surprised her/);
+    }
+    fs.writeFileSync(file, JSON.stringify({ id, ts: new Date().toISOString(), who: "nina", member: "invented_member",
+      reading: { kind: "invented" }, words: "the invented lamp stayed off", status: "open" }));
+    try {
+      expect(await listed(), "her panel lists the record").toBe(true);
+      const sent = await recordActions(page);
+      await open(page);
+      const card = (await tab(page, "surprises")).locator("nina-surprises-card");
+      const row = card.locator(".item").filter({ hasText: "invented_member" });
+      await expect(row, "the invented surprise listed").toHaveCount(1);
+      await expect(row.locator(".pill")).toHaveText("open");
+      await expect(row).toContainText("the invented lamp stayed off");
+      await card.locator("button.ask").click();
+      await expect.poll(() => sentOf(sent, "type"), { message: "Tell me about them" })
+        .toEqual([{ action: "type", arg: "What surprised you?", inPage: true, answer: {} }]);
+    } finally {
+      fs.rmSync(file, { force: true });
+    }
   });
 
   test("activity: her recent deeds drawn, newest first", async ({ page }) => {
@@ -121,28 +131,28 @@ test.describe("R3 cards: each card's main control", () => {
     await expect(btn("Mute"), "sound on").toBeVisible({ timeout: 10_000 });
     await btn("Quieter").click();
     await btn("Louder").click();
-    // ⏸ then ▶: her music rules' stop and again (soft: the rest is judged whatever they answer)
+    // ⏸ then ▶: her music rules' stop and again (Find played it through her rules: her world knows it plays)
     await btn("Pause").click();
-    await expect.soft(btn("Play"), "⏸ stops the station Find played").toBeVisible({ timeout: 20_000 });
-    if (await btn("Play").isVisible()) {
-      await btn("Play").click();
-      await expect.soft(btn("Pause"), "▶ plays it again").toBeVisible({ timeout: 20_000 });
-    }
+    await expect(btn("Play"), "⏸ stops the station Find played").toBeVisible({ timeout: 20_000 });
+    await btn("Play").click();
+    await expect(btn("Pause"), "▶ plays it again").toBeVisible({ timeout: 20_000 });
     // ⏭: another station (Invented FM is the only one: her answer is recorded, an error shown by the button)
     await btn("Another station").click();
     await expect.poll(() => sentOf(sent, "music").map((s) => s.arg).includes("next")).toBe(true);
     const music = sentOf(sent, "music").map((s) => s.arg);
     expect(music.slice(0, 4), "the verbs sent").toEqual(["mute", "unmute", "quieter", "louder"]);
-    expect(music.slice(4, 5), "⏸ sent").toEqual(["stop"]);
+    expect(music.slice(4, 6), "⏸ ▶ sent").toEqual(["stop", "again"]);
     expect(music.at(-1), "⏭ sent").toBe("next");
     expect(sentOf(sent, "music_fav").map((s) => s.arg), "⭐ the station playing").toEqual(["on "]);
     const said = sent.map((s) => `${s.action} ${s.arg}: ${s.answer?.error || "ok"}`).join("; ");
     test.info().annotations.push({ type: "radio", description: said });
     const errors = sent.filter((s) => s.answer?.error && !(s.action === "music" && s.arg === "next"));
-    expect.soft(errors, "her answers (an error shown on the button's title)").toEqual([]);
+    expect(errors, "her answers (an error shown on the button's title)").toEqual([]);
     // cleanup: the favourite taken out, her player stopped (its output is null either way)
     if (await btn("A favourite: take it out").isVisible()) await btn("A favourite: take it out").click();
     await doAction("music", "stop");
+    // CONTROL: ⏸ with nothing playing is refused, and her panel gives the card its words
+    expect(await doAction("music", "stop"), "⏸ with nothing on").toEqual({ error: "Nothing is on." });
   });
 
   test("photos: Add photos asks for the picker, her refusal shown", async ({ page }) => {

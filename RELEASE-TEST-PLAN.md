@@ -170,13 +170,13 @@ fail, before it counts.
   - **Built** (`tests/release/cards.spec.mjs`, run on nina-live 8e94066 with no model): surprises' list drawn and
     "Tell me about them" (the list answered in the page), activity, weather's series, and the radio's Find, ⭐, mute,
     quieter, louder, ⏸ ▶ and ⏭. The agenda case comes next: her agenda view against the fake desk's own clock.
-  - **Findings (2026-12-18, nina-controller's):**
-    1. Her panel does not serve `/metis/surprises/` on a release install (404): only the house's own panel config
-       mounts `/metis/` on her workspace, so on any shipped Nina the surprises card always says nothing surprised
-       her. Red until her install serves it.
-    2. ⏸ on a station Find played is refused by her music rules ("Nothing is on.", status refused, not an error),
-       so the card's ⏸ does nothing and shows nothing; the station plays on. ⭐, mute, quieter, louder and ⏭ work
-       (her panel's music actions straight to the radio). Red until ⏸ stops what plays.
+  - **Findings (2026-12-18), fixed in nina-live 5eb0550 (nina-controller's call, revisor's fix):**
+    1. Her panel did not serve `/metis/surprises/` on a release install (only the house's own panel config mounted
+       it). Now every install's panel serves her workspace (config `workspace`, default metis beside her log). The
+       case plants an invented record there and reads it on the card; CONTROL: with none, "Nothing has surprised her".
+    2. ⏸ on a station Find played was refused by her rules ("Nothing is on.") and the card showed nothing: Find and
+       a tile by id played straight to the radio. Now they go through her rules; ⏸ stops and ▶ plays again, and a
+       refusal comes back as its text. CONTROL: ⏸ with nothing on answers "Nothing is on.".
 
 **R4. Setup, first run to done** (on a Nina with no key: a VM's fresh install, or a harness without `CRED_KEYS`)
 - The setup card walks: add, check, value, link, back, done.
