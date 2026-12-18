@@ -1,19 +1,12 @@
 # R7 (contract.spec.mjs): what her screens send or draw that no test names yet, each with its reason. Entries only
 # come off: a test that names one fails the ratchet until it is taken off here and UNNAMED lowered.
-action setup_add: her first-run setup, R4's (on a Nina with no key)
-action setup_back: her first-run setup, R4's
-action setup_check: her first-run setup, R4's
-action setup_close: her first-run setup, R4's
-action setup_done: her first-run setup, R4's
-action setup_forget: her first-run setup, R4's
-action setup_link: her first-run setup, R4's
-action setup_narrate: her first-run setup, R4's
-action setup_say: her first-run setup, R4's
-action setup_services: her first-run setup, R4's
+action setup_back: Back is a multi-step integration's (Google's): needs a real account; R4 checks the first step has none
+action setup_done: a manual step's Done and the step's shortcut: Google's and WhatsApp's steps, real accounts
+action setup_link: WhatsApp's code to link a device: a real account's
+action setup_say: Say it again: the browser speaks the step aloud; the release check makes no sound
+action setup_services: the Google services ticked: needs Google's sign-in, a real account
 action setup_signin: her setup's Google sign-in: a person signs in, never a test
 action setup_signout: her setup's Google sign-out: needs a signed-in account
-action setup_status: her first-run setup, R4's
-action setup_value: her first-run setup, R4's
 action whatsapp_link: a WhatsApp linked device is a real account's: never on a throwaway Nina
 action whatsapp_refresh: needs a linked WhatsApp device
 action whatsapp_show: needs a linked WhatsApp device and its groups

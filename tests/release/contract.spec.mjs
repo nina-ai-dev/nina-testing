@@ -65,7 +65,7 @@ test("every action her screens send is one her panel knows", async ({ page }) =>
 // this repository (tests/**/*.mjs, this file aside: it sends every action without naming one). The list only
 // shrinks: an entry a test now names, or one her screens no longer have, fails until it is taken off, and the list's
 // length is UNNAMED exactly (lowered with each entry taken off; raised only by a change a reviewer sees).
-const UNNAMED = 29;
+const UNNAMED = 22;
 const TESTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const LIST = path.join(TESTS, "release", "unnamed.txt");
 

@@ -194,6 +194,14 @@ fail, before it counts.
 - The setup card walks: add, check, value, link, back, done.
 - Each step is shown, and after done her screen is her home.
 - CONTROL: forget brings the step back.
+- **Built** (`tests/release/setup.spec.mjs`; claudia, 2026-12-18). It runs on `office.sh NOKEY=1 FAKEWEB=1` (nina-live
+  d1bc828), where the key check asks fakeweb's invented Gemini, so nothing reaches Google. 1 passed, twice, in 23 s.
+  - Her screen sends her to setup.html. On the key step, Open the page is offered and recorded, never opened. A
+    wrong key is refused in Google's words and not kept. Close, then Add, opens the step again. The invented key is
+    kept (0600). Check works; Next, then she starts again with her key and her screen is her home. Check all again.
+  - Remove, asked twice: she starts again in her setup, the key step back. The run leaves a first run for the next.
+  - Back is not on a first step: Gemini's step is its only one, and Back belongs to Google's multi-step setup (a real
+    account), as do signin, signout, services and done. `link` is WhatsApp's. These stay on R7's list.
 
 **R5. Plugins through her store** (VM, or a harness with `plugin_store` on)
 - The marketplace is listed.
