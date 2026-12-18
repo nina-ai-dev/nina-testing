@@ -214,6 +214,17 @@ fail, before it counts.
 - An action her screens send, or a card she draws, that no test names fails the release check, unless it is listed
   with a reason.
 - The two lists above shrink and never grow.
+- **Built** (`tests/release/contract.spec.mjs`, its second test; claudia, 2026-12-18). The actions and card elements
+  are read from the scripts her pages load. Each must be quoted by name in a test under `tests/`, or listed in
+  `tests/release/unnamed.txt` with its reason. Three things fail it: an entry a test now names, an entry her screens
+  no longer have, and a list whose length is not `UNNAMED`, which is lowered as entries come off. A CONTROL, `dnd`
+  listed though R2 names it, fails it.
+  - The first run listed 29 (25 actions, 4 cards). The `setup_*` actions are R4's. WhatsApp's and Google's need real
+    accounts. `sample` and `narration` speak aloud. Two market actions need a second marketplace. `gesture` was
+    counted as named above, but the people and sensors specs check the page's `nina-gesture` event, not the action.
+    R2 took `bubble_here` and `bubble_reset` off before the first run.
+  - The contract's store-only list lacked `plugin_switch` (new today), `upgrade`, `rollback`, `disable` and `enable`.
+    On a Nina with no store it failed on `plugin_switch`; now the list holds every one in app/market.go.
 
 **R8. The stale tests**
 - People's three tests and the phone's two follow nina-kiosk 3f49a20 (its author says the new way).

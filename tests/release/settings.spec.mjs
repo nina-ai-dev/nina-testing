@@ -26,6 +26,12 @@ const minutes = (d) => {
   const m = String(d || "").match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/);
   return m ? (+m[1] || 0) * 60 + (+m[2] || 0) + (+m[3] || 0) / 60 : NaN;
 };
+// sent: the actions her pages post to her panel while a case runs (each still goes to her panel)
+async function record(page) {
+  const sent = [];
+  await page.route(`${PANEL}/api/do`, (route) => { sent.push(JSON.parse(route.request().postData() || "{}").action); return route.continue(); });
+  return sent;
+}
 const personas = async () => (await state()).facts?.personas || {};
 const nina = async () => { const p = await personas(); return (p.list || []).find((x) => x.name === (p.active || "nina")) || {}; };
 
@@ -33,6 +39,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
   test("do not disturb: the switch, and a time of day it turns on by itself", async ({ page }) => {
     const s0 = (await settings()).dnd;
     expect(s0?.on, "CONTROL: do-not-disturb off before").toBe(false);
+    const sent = await record(page);
     try {
       let card = (await settingsPage(page)).locator("nina-settings-card");
       await expect(card.locator(".dndw")).not.toBeChecked();
@@ -52,6 +59,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
       await expect.poll(async () => (await settings()).dnd?.spans || [], "her state: the time taken out").toEqual([]);
       await card.locator(".dndw").click();
       await expect.poll(async () => (await settings()).dnd?.on, "her state: off again").toBe(false);
+      expect(sent, "the card's actions").toEqual(expect.arrayContaining(["dnd", "dnd_spans"]));
     } finally {
       await doAction("dnd_spans", "[]");
       await doAction("dnd", "off");
@@ -63,6 +71,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
     const look = (s0.personas || [])[0]?.split(":")[0];
     test.skip(!look, "no artworks for her look on this Nina");
     const w0 = s0.weights[0] === 0.6 ? 0.7 : 0.6;
+    const sent = await record(page);
     try {
       let card = (await settingsPage(page)).locator("nina-settings-card");
       await expect(card.locator(".persona"), "her look as loaded").toHaveValue(s0.persona || "auto");
@@ -94,6 +103,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
       const s2 = await settings();
       expect(s2.weights, "her weights as before").toEqual(s0.weights);
       expect(minutes(s2.min_stay), "a mood holds as before").toBe(minutes(s0.min_stay));
+      expect(sent, "the card's actions").toEqual(expect.arrayContaining(["look", "temperament"]));
     } finally {
       await doAction("temperament", "{}");
       await doAction("look", s0.persona || "");
@@ -103,6 +113,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
   test("the sound bubble: + carries her further, − brings it back", async ({ page }) => {
     const b0 = (await state()).prefs?.bubble;
     expect(typeof b0, "her prefs give the bubble").toBe("number");
+    const sent = await record(page);
     try {
       let card = (await settingsPage(page)).locator("nina-bubble-card");
       await expect(card.locator(".r"), "drawn: its size").toContainText(`${b0.toFixed(1)} m`);
@@ -113,8 +124,30 @@ test.describe("R2 settings: changed and restored through her cards", () => {
       await expect(card.locator(".r"), "drawn again: the new size").toContainText(`${b1.toFixed(1)} m`);
       await card.locator(".minus").click();
       await expect.poll(async () => Math.abs((await state()).prefs?.bubble - b0), "her prefs: as before").toBeLessThan(0.01);
+      expect(sent, "the card's actions").toEqual(expect.arrayContaining(["louder", "quieter"]));
     } finally {
       for (let i = 0; i < 3 && (await state()).prefs?.bubble > b0 + 0.01; i++) await doAction("quieter");
+    }
+  });
+
+  test("the sound bubble's distance: Save keeps a point, Reset forgets the points", async ({ page }) => {
+    const p0 = (await state()).prefs || {};
+    test.skip((p0.bubble_points || []).length > 0, "her bubble is calibrated already: Reset would forget a person's points");
+    const sent = await record(page);
+    try {
+      const card = (await settingsPage(page)).locator("nina-bubble-card");
+      await card.locator(".d").fill("2.5");
+      await card.locator(".here").click();
+      await expect(card.locator(".msg")).toHaveText("saved");
+      await expect.poll(async () => (await state()).prefs?.bubble_points, "her prefs: the point kept").toEqual([[2.5, expect.any(Number)]]);
+      expect((await state()).prefs.bubble, "the bubble at the point").toBe(2.5);
+      await card.locator(".reset").click();
+      await expect.poll(async () => (await state()).prefs?.bubble_points || [], "her prefs: no points").toEqual([]);
+      expect((await state()).prefs.bubble_slope, "the slope as uncalibrated").toBe(p0.bubble_slope);
+      expect(sent, "the card's actions").toEqual(expect.arrayContaining(["bubble_here", "bubble_reset"]));
+    } finally {
+      if ((await state()).prefs?.bubble_points?.length) await doAction("bubble_reset");
+      await fetch(PANEL + "/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bubble: p0.bubble }) });
     }
   });
 
@@ -126,6 +159,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
     const named = (ps.list || []).filter((p) => p.name !== p0.name).map((p) => p.name);
     test.info().annotations.push({ type: "who is here", description: named.length ? `others listed: ${named.join(", ")}` :
       "she alone is listed: switching to another persona is not tried here (a persona plugin installed: R5's)" });
+    const sent = await record(page);
     try {
       let card = (await settingsPage(page)).locator("nina-persona-card");
       await expect(card.locator(".who"), "who is here, as loaded").toHaveValue(p0.name);
@@ -148,6 +182,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
         await card.locator(".hold").selectOption("");
         await expect.poll(async () => (await nina()).hold || "", "she follows her days again").toBe(p0.hold || "");
       }
+      expect(sent, "the card's actions").toEqual(expect.arrayContaining(mood ? ["persona_voice", "persona_hold"] : ["persona_voice"]));
     } finally {
       await doAction("persona_voice", `${p0.name} ${p0.chosen_voice || ""}`);
       await doAction("persona_hold", `${p0.name} ${p0.hold || ""}`);
@@ -155,6 +190,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
   });
 
   test("her answering switch on her chat card", async ({ page }) => {
+    const sent = await record(page);
     await open(page);
     const tab = page.frameLocator("#ha").locator('nav button[data-path="communication"]');
     test.skip(!(await tab.count()), "no Communication page: no plugin on this Nina provides messaging (its switch is on that card)");
@@ -171,6 +207,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
       await expect(sw, "drawn again").toBeChecked({ checked: !was });
       await sw.click();
       await expect(sw, "back").toBeChecked({ checked: was });
+      expect(sent, "the card's action").toEqual(expect.arrayContaining(["chat_set"]));
     } finally {
       if ((await sw.isChecked().catch(() => was)) !== was) await sw.click().catch(() => {});
     }
@@ -184,6 +221,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
     const newest = (bs) => [...(bs || [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     const was = newest(s0.backups);
     const pid = () => (DIR ? fs.readFileSync(`${DIR}/nina.pid`, "utf8").trim() : "");
+    const sent = await record(page);
     try {
       const card = (await settingsPage(page)).locator("nina-backups-card");
       await card.locator(".now").click();
@@ -214,6 +252,7 @@ test.describe("R2 settings: changed and restored through her cards", () => {
         { message: "her panel back", timeout: 120_000, intervals: [2000] }).toBe(true);
       if (DIR) expect(pid(), "she did not start again: her pid is the same").not.toBe(pid0);
       expect((await settings()).dnd?.on, "her memory as at the copy: do-not-disturb off").toBe(false);
+      expect(sent, "the cards' actions").toEqual(expect.arrayContaining(["backup_now", "dnd", "backup_restore", "plugin_restart"]));
     } finally {
       await doAction("dnd", "off").catch(() => {});
     }
