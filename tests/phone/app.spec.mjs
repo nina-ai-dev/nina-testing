@@ -17,11 +17,13 @@ const guest = (page) => page.evaluate(() => {
   return { open: g.hidden ? null : g.querySelector(".gtitle")?.textContent, tabs: [...r.querySelectorAll(".dock .tab")].map((t) => t.dataset.k) };
 });
 
-test("her screen opens as in the app: her screen alone, no QR code to the app, the gear is her settings, the turn before it", async ({ page, nina }) => {
+// a phone turns by itself: no portrait/landscape switch on its top bar; a tablet in the app keeps it, before the gear
+// (nina-kiosk 3f49a20, the user 2026-12-17; a tablet that would not turn, 2026-12-03)
+test("her screen opens as in the app: her screen alone, no QR code to the app, the gear is her settings, no turn on a phone", async ({ page, nina }) => {
   await nina.open();
   await nina.connected();
   await expect.poll(() => top(page).then((t) => t.gear)).toBe("Her settings");
-  expect(await top(page)).toMatchObject({ remote: true, getapp: false, gear: "Her settings", turn: true, turnBeforeGear: true });
+  expect(await top(page)).toMatchObject({ remote: true, getapp: false, gear: "Her settings", turn: false });
   expect(await wide(page), "nothing wider than the phone").toBeLessThanOrEqual(0);
 });
 
@@ -40,13 +42,16 @@ test("her mic and voice are the app's: shown as it holds them, switched through 
   expect(prefs, "her panel's prefs untouched (the room's mic and voice)").toEqual([]);
 });
 
-test("the turn asks the app to turn the screen; no layout kept in the page", async ({ page, nina }) => {
-  await nina.open();
-  await nina.connected();
-  await expect.poll(() => top(page).then((t) => t.turn)).toBe(true);
-  await page.evaluate(() => document.querySelector("nina-card").shadowRoot.querySelector("button.turn").click());
-  await expect.poll(() => nina.app.calls("rotate")).toEqual([["rotate", "landscape"]]);
-  expect(await page.evaluate(() => localStorage.getItem("nina.layout"))).toBe(null);
+test.describe("a tablet in the app (its short side 800 px)", () => {
+  test.use({ screen: { width: 800, height: 1280 }, viewport: { width: 800, height: 1280 } });
+  test("the turn, before the gear, asks the app to turn the screen; no layout kept in the page", async ({ page, nina }) => {
+    await nina.open();
+    await nina.connected();
+    await expect.poll(() => top(page).then((t) => [t.turn, t.turnBeforeGear])).toEqual([true, true]);
+    await page.evaluate(() => document.querySelector("nina-card").shadowRoot.querySelector("button.turn").click());
+    await expect.poll(() => nina.app.calls("rotate")).toEqual([["rotate", "landscape"]]);
+    expect(await page.evaluate(() => localStorage.getItem("nina.layout"))).toBe(null);
+  });
 });
 
 test("the gear opens her settings page (no Home Assistant in the app)", async ({ page, nina }) => {

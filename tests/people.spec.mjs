@@ -1,5 +1,5 @@
-// Her People card (nina-live docs/design/card-gestures.md, step 2): her top bar's People button while some plugin
-// provides contacts; the card asks her host (contacts_find, contacts_read) and draws what it answers: two entries of
+// Her People card (nina-live docs/design/card-gestures.md, step 2): the People button on her Communication card's head
+// while some plugin provides contacts (her top bar has none since nina-kiosk 3f49a20, the user 2026-12-17); the card asks her host (contacts_find, contacts_read) and draws what it answers: two entries of
 // one name under that name, never merged; a touch on an address is a "nina-gesture" naming the entry by its id.
 // Invented people only.
 import { test, expect } from "./nina.mjs";
@@ -15,17 +15,31 @@ const providing = (panel) => {
   for (const p of panel.state.facts.settings.plugins) if (p.name === "google-services" || p.name === "communication") p.provides = { ...p.provides, contacts: ["find", "read"] };
 };
 
-test("no plugin provides contacts: no People button", async ({ nina }) => {
+// where she opens People: her Communication page; CONTROL: no plugin provides contacts, no button
+const people = async (page, nina) => {
+  await nina.side("communication");
+  await nina.connected();
+  return page.locator("nina-chat-card button.people").first();
+};
+
+test("no People button on her top bar, even while a plugin provides contacts", async ({ nina, panel }) => {
+  providing(panel);
   await nina.open();
   await nina.connected();
-  await expect(nina.card.locator("button.people")).toBeHidden();
+  await expect(nina.card.locator(".top")).toBeVisible();
+  await expect(nina.card.locator("button.people")).toHaveCount(0);
+});
+
+test("no plugin provides contacts: no People button", async ({ page, nina }) => {
+  await nina.side("communication");
+  await nina.connected();
+  await expect(page.locator("nina-chat-card")).toBeVisible();
+  await expect(page.locator("button.people")).toHaveCount(0);
 });
 
 test("her People card: every book's entries, a name's two kept two, a touch names the entry by its id", async ({ page, nina, panel }) => {
   providing(panel);
-  await nina.open();
-  await nina.connected();
-  const btn = nina.card.locator("button.people");
+  const btn = await people(page, nina);
   await expect(btn).toBeVisible();
   await page.evaluate(() => { window.__gestures = []; document.addEventListener("nina-gesture", (e) => window.__gestures.push(e.detail)); });
   await btn.click();
@@ -72,9 +86,7 @@ test("her People card: every book's entries, a name's two kept two, a touch name
 
 test("her People card with no book answering", async ({ page, nina, panel }) => {
   providing(panel);
-  await nina.open();
-  await nina.connected();
-  await nina.card.locator("button.people").click();
+  await (await people(page, nina)).click();
   const card = page.locator("#nina-expand nina-people-card");
   await expect.poll(() => panel.did("contacts_find").length).toBeGreaterThan(0);
   panel.emit({ ev: "contacts", words: "", entries: [], unread: [], providers: [] });
@@ -88,9 +100,7 @@ test("her People card with no book answering", async ({ page, nina, panel }) => 
 // with no name named by that. CONTROL: a search's entry that is no favourite is not marked.
 test("her People card: the person's favourites, marked, each mail shown only to its @ and a nameless entry named by it", async ({ page, nina, panel }) => {
   providing(panel);
-  await nina.open();
-  await nina.connected();
-  await nina.card.locator("button.people").click();
+  await (await people(page, nina)).click();
   const card = page.locator("#nina-expand nina-people-card");
   await expect.poll(() => panel.did("contacts_find").map((c) => c.arg)).toContainEqual(JSON.stringify({ words: "" }));
   panel.emit({ ev: "contacts", words: "", unread: [], providers: ["google-services"], entries: [
