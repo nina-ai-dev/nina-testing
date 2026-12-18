@@ -107,7 +107,7 @@ fail, before it counts.
 - A request for something on the invented desk (calendar, tasks): what the world shows afterwards is what was asked.
   This is judged by the world's trace, not by her words.
 - Her narration card fills after a deed (her notes are on Ollama too).
-- A home deed on an invented Home Assistant (nina-live branch `claudia/live-suite-fakeha`: `office.sh FAKEHA=1`, its
+- A home deed on an invented Home Assistant (nina-live `office.sh FAKEHA=1`, on main since f84ab38: its
   `/fake/log` is the world's trace): a light, a siren, the alarm, a fan's mode, a room's everything off (the alarm
   stays armed). Its cases are that branch's `scripts/harness/fakeha/suite/cases.json` (the live suite of 2026-12-16),
   typed here instead of spoken.
@@ -116,6 +116,13 @@ fail, before it counts.
 - CONTROL: a request her rules refuse leaves the world unchanged: night mode on a stopped recuperator ("start it
   first"), or a device the home does not have. Not a guest's deed: no premises today makes a speaker a guest (the house
   gives everybody owner standing, the office's unidentified are members), so that case is not testable on a harness.
+- Written (2026-12-18), 8/8 on a house harness at nina-live 814b663: a light on, a room's everything off (the alarm
+  untouched), the siren sounded and silenced, a to-do and an appointment on the desk, a timer rung (cancelled when
+  asked in quiet hours); CONTROLs: a device the home lacks, a question. The home cases are `@house` (stage 7), the
+  rest run in stage 4. Not yet: her narration card, a fan's mode, the recuperator's night-mode CONTROL, the rest of
+  cases.json. Its runs found two bugs, both fixed: a timer never rang under DESK=fake (her world settled on the
+  machine's clock: nina-live 7be415a, metis-runtime aca4532), and OFF of a siren was refused with no way on (the
+  refusal now names a kind's own verbs: metis-runtime 0822b19, 15ee2b8).
 
 **R2. Her settings, changed and restored through her cards** (`tests/release/settings.spec.mjs`)
 - Covers do-not-disturb (and its spans), louder/quieter, temperament, persona switch, voice and hold, the bubble, and
