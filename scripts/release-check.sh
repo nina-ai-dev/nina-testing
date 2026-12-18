@@ -21,8 +21,8 @@
 #               (what office premises keep from her tasks: travel, kitchen, feeds; R1's home cases); then stopped
 #
 # Env: NINA_LIVE (default ../nina-live), DIR (default ~/nina-harness/release), PANEL_PORT (18873), MPD_PORT (6613),
-#      METIS_LANG_DIR (default ../metis-lang: at nina-live's pin), TASK_MODEL (office.sh's default), KEEP=1 (she is
-#      left running). The report: reports/release/<time>.md, with the versions tested.
+#      METIS_LANG_DIR (default ../metis-lang: at nina-live's pin), TASK_MODEL (office.sh's default), KEEP=1 (the last Nina is
+#      left running: the house one when stage 7 runs, as the office one is always stopped before it). The report: reports/release/<time>.md, with the versions tested.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE"

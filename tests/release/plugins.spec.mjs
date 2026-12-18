@@ -314,10 +314,20 @@ test("P5 host: how warm this machine is, asked, is read by host's tool", async (
 // each, run by her tasks on the local model, judged by what was done: the plugin's tool called and what it answered
 // (and, for feeds, its stand-in's own access log), never her words. CONTROL each time: a request needing none of it
 // ends done with none of its tools called. A miss is named the model's (not chosen) or the plugin's (wrong answer).
+// ready: her log says the plugin is ready since it last loaded (asked before, a task is offered none of its tools:
+// the first P5 travel after her start, 2026-12-18, ran 10 s before travel was ready and was told of no travel tool).
+async function ready(name, wait = 120_000) {
+  for (const end = Date.now() + wait; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
+    const log = readFileSync(`${DIR}/nina.log`, "utf8");
+    if (log.lastIndexOf(`plugin ${name}: ready`) > log.lastIndexOf(`plugin ${name}: loaded`)) return;
+  }
+  throw new Error(`plugin ${name} not ready in her log within ${wait / 1000} s`);
+}
+
 async function p5(asking, tools, answered, what) {
   const asked = await typedTask(asking);
   const used = asked.calls.filter((c) => tools.test(c.name || ""));
-  test.info().annotations.push({ type: "asked", description: `${asked.end}: ${used.map((c) => `${c.name} → ${(c.result || "").slice(0, 120)}`).join(" | ") || "none of its tools"}; she said: ${String(asked.result).slice(0, 140)}` });
+  test.info().annotations.push({ type: "asked", description: `${asked.end}: ${used.map((c) => `${c.name}${c.args ? JSON.stringify(c.args) : ""} → ${(c.result || "").slice(0, 120)}`).join(" | ") || "none of its tools"}; she said: ${String(asked.result).slice(0, 140)}` });
   expect(asked.end, "her task ended").toBe("done");
   expect(used.length, `the model's: asked, none of ${tools} chosen`).toBeGreaterThan(0);
   expect(used.some((c) => answered.test(c.result || "")), `the plugin's: called, not ${what}`).toBe(true);
@@ -326,18 +336,11 @@ async function p5(asking, tools, answered, what) {
   expect(control.end, "CONTROL ran: its task ended").toBe("done");
   expect(control.calls.filter((c) => tools.test(c.name || "")).length, "CONTROL: none of its tools called").toBe(0);
 }
-const offered = async (prefix) => {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
-  try {
-    const row = db.prepare("select data from events where stream = 'task' and kind = 'tools' order by seq desc limit 1").get();
-    return Object.keys(JSON.parse(row?.data || "{}").chars || {}).some((n) => n.startsWith(prefix));
-  } finally { db.close(); }
-};
 
 test("P5 travel @house: the next train, asked, is found by travel's tools on its stand-in", async ({ page }) => {
   test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
   test.setTimeout(12 * 60_000);
+  await ready("travel");
   await p5("When is the next train from here to the city?", /^travel_/, /"(departs|planned)"\s*:\s*"\d/, "a journey or departure with its time (faketravel's)");
   await page.goto("about:blank");
 });
@@ -345,7 +348,8 @@ test("P5 travel @house: the next train, asked, is found by travel's tools on its
 test("P5 kitchen @house: the pantry, asked with nothing set up, says so and makes nothing up", async ({ page }) => {
   test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
   test.setTimeout(12 * 60_000);
-  await p5("What do we have in the pantry?", /^kitchen_/, /not set up|not set/i, "its own \"not set up\"");
+  await ready("kitchen");
+  await p5("What do we have in the pantry?", /^kitchen_/, /^error:.*\bset up\b/is, "its own refusal: not set up (an error naming its setup)");
   await page.goto("about:blank");
 });
 
@@ -367,17 +371,19 @@ test("P5 feeds @house: a followed feed, asked about, is read from it", async ({ 
   const had = (first.market.installed || []).map((i) => i.name);
   const addedAlready = (first.market.marketplaces || []).find((k) => k.from === MARKET);
   let name = addedAlready?.name, installed = false;
+  // its own value put back after (claudia, 86df43d: "" would lose a value it had, and unset it follows BBC News)
+  const before = (first.market.settings || []).find((c) => c.name === "feeds")?.fields?.find((f) => f.key === "feeds")?.value ?? "";
   try {
     if (!addedAlready) { expect((await doAction("plugin_market_add", MARKET)).error, "marketplace added").toBeUndefined(); name = (await back()).market.marketplaces.find((k) => k.from === MARKET).name; }
     if (!had.includes("feeds")) { expect((await doAction("plugin_install", `feeds@${name}`)).error, "feeds installed").toBeUndefined(); installed = true; }
     expect((await doAction("plugin_config", JSON.stringify({ plugin: "feeds", values: { feeds: url } }))).error, "its feed saved").toBeUndefined();
-    for (let i = 0; i < 30 && !(await offered("feeds_")); i++) { await back(); await new Promise((r) => setTimeout(r, 2000)); }
+    await ready("feeds");
     // asked by its address: with none set at its first start the plugin follows BBC News by itself (its plugin.yaml),
     // and "my feeds" would read that from the web; the release check reads only its own feed, on 127.0.0.1
     await p5(`What's new in the feed at ${url}?`, /^feeds_|^nina_news_headlines$/, new RegExp(headline.slice(0, 30)), "the feed's own headline");
     expect(hits.length, "the feed itself was read (its access log)").toBeGreaterThan(0);
   } finally {
-    await doAction("plugin_config", JSON.stringify({ plugin: "feeds", values: { feeds: "" } }));
+    await doAction("plugin_config", JSON.stringify({ plugin: "feeds", values: { feeds: before } }));
     if (installed) await doAction("plugin_uninstall", "feeds");
     if (!addedAlready && name) await doAction("plugin_market_remove", name);
     srv.close();
