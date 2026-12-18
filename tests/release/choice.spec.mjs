@@ -95,7 +95,11 @@ test.describe("R9 choice cards: which one, on an invented desk", () => {
     await open(page);
     await tap(page, c, "none");
     await expect.poll(async () => (await closed(c, since))?.state, { timeout: 20_000 }).toBe("answered");
-    expect(await drafts()).toEqual([]);
+    const end = await closed(c, since);
+    expect([end.chosen, end.by]).toEqual(["none", "tapped"]);
+    // nothing drafted, and still nothing a few seconds on (a draft right after the answer would slip by one look)
+    for (const t0 = Date.now(); Date.now() - t0 < 5_000; await new Promise((r) => setTimeout(r, 1000)))
+      expect(await drafts(), "nothing drafted after None of these").toEqual([]);
   });
 
   test("a newer card replaces the open one, and a late tap on the old one is refused", async ({ page }) => {
@@ -112,9 +116,16 @@ test.describe("R9 choice cards: which one, on an invented desk", () => {
     const late = await doAction("choice_answer", JSON.stringify({ card: first.card, generation: first.generation, option: first.options[0].id }));
     expect(late.error, "the late tap refused").toBeTruthy();
     expect(await drafts(), "nothing drafted by the late tap").toEqual([]);
+    // the second card answered, so the cases after this one start with none open and no task waiting
+    const clean = await doAction("choice_answer", JSON.stringify({ card: second.card, generation: second.generation, option: "none" }));
+    expect(clean.error, "the second card closed").toBeFalsy();
+    await expect.poll(async () => (await closed(second, mid))?.state, { timeout: 20_000 }).toBe("answered");
     void t1;
   });
 
+  // her rule: the Google plugin's contact book refuses an address it does not know, close to none ("one the book does
+  // not know is refused, and no yes lets it go": nina-google-plugin gmod/book.go verdict); the invented desk checks a
+  // draft as it does
   test("CONTROL: an address close to no contact opens no card and is not drafted", async ({ page }) => {
     const said = "Draft a mail to zed@nowhere.example saying hello.";
     const since = await lastSeq();
@@ -140,8 +151,9 @@ test.describe("R9 choice cards: a held removal waits for the person's yes", () =
     const since = await lastSeq();
     const t = await typedTask(said);
     const c = await opened("confirm", since);
-    record(said, t, c ? `asked: ${c.question}` : "no card (her rules let it go, or her task did not ask)", !!c);
-    test.skip(!c, "her rules did not hold it here (premises): nothing to answer");
+    record(said, t, c ? `asked: ${c.question}` : "no card: her rules let it go, or her task did not ask", !!c);
+    // her office premises hold a removal of an event she set for the person's yes: no card is a regression, not a skip
+    expect(c, "her rules held the removal for a yes (a confirm card)").toBeTruthy();
     expect(c.question).not.toMatch(/REMOVE|force|quote|agenda/);
     expect(await calendar(), "CONTROL: nothing removed while it waits").toContain("Water the plants");
     await open(page);

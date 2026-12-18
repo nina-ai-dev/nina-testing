@@ -248,6 +248,11 @@ fail, before it counts.
   rules hold waits for a yes, asked in words, and No leaves the event. CONTROL: an address close to no one opens no card.
 - **Built** and run on nina-live 17010fe (harness, gpt-oss:20b): 5 pass in 35 s. Mutation (the other option tapped)
   fails the first.
+- claudia's review (2026-12-18), taken: None of these checks chosen none and by tapped and watches the drafts 5 s; the
+  held removal fails when no card opens (was a skip); the no-contact CONTROL cites its rule (nina-google-plugin
+  gmod/book.go verdict); the replace case answers its second card. **Known failure** (nina-live 88edff8): when her task
+  removes through the plugin's own tool (google_calendar_remove) instead of home_agenda, her rules hold it (B01-C06)
+  but no confirm card opens: the yes is asked in her answer only. Nothing is removed. Filed with nina-controller.
 - Not here: answers in words (the voice's choose, its quote and the gate; "delivered" by her voice or a screen) need her
   voice's model, which the release check does not reach. Those are lab cases, run by hand (the step 3 explore reports).
 
