@@ -4,3 +4,6 @@ playwright-report/
 blob-report/
 .cache/
 .plugins/
+
+# the WhatsApp lab's raw events (numbers, ids): local only
+lab/whatsapp/runs/
