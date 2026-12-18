@@ -1,0 +1,11 @@
+{"now": "2026-12-18 19:30", "zone": "Europe/Bucharest", "speed": 1,
+ "calendar": [
+  {"id": "e1", "summary": "Gripper arm review with Tomas", "start": "2026-12-18 10:00", "end": "2026-12-18 11:00", "note": "the second prototype's wrist", "location": "the lab", "guests": []},
+  {"id": "e2", "summary": "Dentist", "start": "2026-12-19 09:30", "end": "2026-12-19 10:15", "note": "", "location": "Strada Invented 4", "guests": []},
+  {"id": "e3", "summary": "Call the landlord about the heating", "start": "2026-12-19 17:00", "end": "2026-12-19 17:30", "note": "", "location": "", "guests": []}],
+ "lists": [{"title": "My tasks", "items": [
+  {"title": "Order two servo motors", "due": "2026-12-20", "note": ""},
+  {"title": "Pay the electricity bill", "due": "2026-12-21", "note": ""}]}],
+ "mail": [{"thread": "T1", "id": "m1", "from": "Tomas Reuter <tomas@studio.example>", "to": "host@studio.example",
+           "subject": "Wrist joint, second try", "date": "2026-12-17 16:10", "body": "The new wrist holds 2 kg. Bring the camera tomorrow.", "unread": true}],
+ "files": []}
