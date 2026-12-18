@@ -1,6 +1,6 @@
 # Her screen tools, her agenda, timers and notes, and every plugin: test design (R10, R11)
 
-Status: **design** (revisor, 2026-12-18). **Implementation: claudia.** The user decided the split: "you make design
+Status: **design, reviewed: PASS** (revisor, 2026-12-18; claudia's review 2026-12-19). **Implementation: claudia.** The user decided the split: "you make design
 because I give you all the inputs needed and give to Claude the implementation part" (Claude: claudia, the testing
 agent). This document is the whole handoff: nothing here needs a second message to be understood.
 
@@ -153,6 +153,9 @@ did in S2/S3, and sends nothing to her voice. + Add photos sends `pick_photos` a
 
 CONTROLs: the read of "tomorrow" lists nothing from three days ahead; S5d's No leaves the desk unchanged for 5 s.
 
+S5d's yes is two cases (claudia's review): **by the card's tap**, and **in words** ("Yes, take it off."). In words may
+fail on F6 (below) until it is fixed; the tap must pass on its own.
+
 Finding to carry (F4, below): after the hold she said a second, contradicting reply.
 
 ### S6 her agenda: tasks
@@ -220,8 +223,9 @@ it on Pascal's screen too (by hand, Chrome, the house's Nina: read only).
   reply}`. Its own turn only (the rows after its `typed` event, until the first `reply_done` after it).
 - `stageOf(page)`: the stage as the layout draws it: `{visible, title, sub, full, kind: img|iframe|weather, src}`,
   from her card (phone, upright) or the side page's `#nina-stage` (landscape).
-- `memoryFacts()`: her memory facts from `/api/state` (to find where her state lists them; if it does not, ask
-  nina-controller for a read-only route, do not read her files).
+- `memoryFacts()`: her saved notes through her Keep panel's own read action, `notes_read {words}` (nina-live
+  app/panels.go notesAction; `note_add`, `note_remove` are its writes, not used by the check). Read-only. (claudia's
+  review: no new route needed.)
 - The desk helpers of R1/R9 (`desk`, `drafts`, `calendar`).
 
 ## Findings from the exploration (revisor, 2026-12-18; harness nina-live da99e2e, kiosk 13d76cd)
@@ -240,6 +244,15 @@ Each is a bug to fix (revisor, or the owner nina-controller names), and a case a
   reply said "I can't currently remove that from your calendar. Would you like me to make a draft…". And no confirm
   card was seen on the chat: item B.
 - **F5 recall returns raw log lines**, the question itself among them ("(dialog.turn): Where is the spare key?").
+- **F6 a yes in words to her hold gets nothing** (claudia, the harness, 2026-12-18): after her "do you want it for a
+  while?" hold, "Yes, set it and leave it." got no reply and no call. S5d's yes in words may meet the same.
+- **Fixed already, for the record:** every timer was refused on main (her voice put `for_minutes` on "a 20 minute
+  timer", and her rules held it as a deed for a while). nina-live 9c8092d (claudia). S7 would have failed on it.
+
+Notes from claudia's review, taken: S8's "new conversation" starts the way her attention ends (her sleep), or the case
+says there is no clean action for it rather than waiting out her timeout. Quiet hours: her own are 03:00–08:00 since
+2026-12-12 and the harness plays to a null output; the rule here stays 22:00–08:00 for a test timer's ring (cancelled,
+not rung), at the cost of one case at night.
 
 ## R11: every plugin (finish P1–P7)
 
