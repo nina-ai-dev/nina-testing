@@ -53,6 +53,26 @@ export function check(suite, ops, plugins) {
   return bad;
 }
 
+// a plugin's adapter, tool by tool: its ontology.yaml's tools, or, where its adapter is its port (nina-live
+// skills/nina/plugin-writing 4d: port.llp and its port.rows in place of ontology.yaml; nina-google-plugin d38e397,
+// 2026-12-15), the port's does rows (tool deed class) as {deed, class} and its own tools its host does not call
+// (hosted) as read, as scripts/plugins.mjs reads them
+export function adapterOf(dir) {
+  const f = path.join(dir, "ontology.yaml");
+  if (fs.existsSync(f)) return read(f);
+  const tools = {}, own = [], hosted = new Set();
+  let part = "";
+  for (const line of fs.readFileSync(path.join(dir, "port.rows"), "utf8").split("\n")) {
+    const w = line.trim().split(/\s+/);
+    if (w[0] === "T" && w[2] === "own") own.push(...w.slice(4));
+    else if (w[0] === "H") part = w[1];
+    else if (w[0] === "h" && part === "does" && w.length === 4) tools[w[1]] = { deed: w[2], class: w[3] };
+    else if (w[0] === "h" && part === "hosted" && w.length === 2) hosted.add(w[1]);
+  }
+  for (const t of own) if (!hosted.has(t) && !(t in tools)) tools[t] = "read";
+  return { tools };
+}
+
 function load() {
   const suite = read(path.join(here, "desk", "suite.yaml"));
   const nn = beside("nina-narratives", "NINA_NARRATIVES");
@@ -60,7 +80,7 @@ function load() {
   const plugins = {};
   for (const [name, s] of Object.entries(suite.plugins)) {
     const dir = beside(s.repo, envOf[s.repo] || "");
-    const man = read(path.join(dir, "plugin.yaml")), ad = read(path.join(dir, "ontology.yaml"));
+    const man = read(path.join(dir, "plugin.yaml")), ad = adapterOf(dir);
     const tests = new Set();
     for (const g of s.go) {
       const pkg = path.join(dir, g.dir, g.pkg);

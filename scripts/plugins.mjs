@@ -64,8 +64,11 @@ function market() {
 // a plugin whose adapter is its port (nina-live skills/nina/plugin-writing 4d: port.llp and its generated port.rows in
 // place of ontology.yaml; kitchen 0.3.4 the first released so): its deeds are the port's does rows (tool deed class),
 // its reads its own tools but those its host calls (hosted), as ontology.yaml's read and host were
+// A deed on a class of the port's own (*tuya_light: nina-tuya-plugin 0.6.0) is asked of her rules on the class her
+// ontology knows it as, its is_a row (*tuya_light is_a lighting): her rules know no class of a port's own, and asked
+// on one they answered nothing for every role (the nightly, 2026-12-18).
 function portTies(f) {
-  const deeds = [], own = [], hosted = new Set();
+  const deeds = [], own = [], hosted = new Set(), isa = {};
   let part = "";
   for (const line of fs.readFileSync(f, "utf8").split("\n")) {
     const w = line.trim().split(/\s+/);
@@ -73,8 +76,10 @@ function portTies(f) {
     else if (w[0] === "H") part = w[1];
     else if (w[0] === "h" && part === "does" && w.length === 4) deeds.push([w[2], w[3], w[1]]);
     else if (w[0] === "h" && part === "hosted" && w.length === 2) hosted.add(w[1]);
+    else if (w[0] === "h" && part === "is_a" && w.length === 3 && w[1].startsWith("*")) isa[w[1]] = w[2];
   }
-  return { deeds, reads: own.filter((t) => !hosted.has(t)) };
+  const hers = (k) => (k.startsWith("*") ? isa[k] || k : k); // a port's own class with no is_a stays itself: unknown to her, and seen so
+  return { deeds: deeds.map(([d, k, t]) => [d, hers(k), t]), reads: own.filter((t) => !hosted.has(t)) };
 }
 
 function ties(dir) {

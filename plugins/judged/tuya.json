@@ -7,6 +7,14 @@
   "service": "turned_away",
   "standing": "go"
  },
+ "begin(lighting)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
  "end(function)": {
   "guest": "go",
   "member": "go",
@@ -15,7 +23,15 @@
   "service": "turned_away",
   "standing": "go"
  },
- "set(function)": {
+ "end(lighting)": {
+  "guest": "go",
+  "member": "go",
+  "nina": "go",
+  "owner": "go",
+  "service": "turned_away",
+  "standing": "go"
+ },
+ "set(lighting)": {
   "guest": "turned_away",
   "member": "go",
   "nina": "go",
