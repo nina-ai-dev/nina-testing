@@ -207,3 +207,73 @@ test("P2: every settings card's fields saved, kept after she starts again, and c
   expect(fails, "fields not saved, not shown back, not kept or not cleared").toEqual([]);
   await page.goto("about:blank");
 });
+
+// P7: one plugin restarted alone (plugin_restart NAME, as her card's Restart): it comes back ready at a new generation,
+// and every other plugin goes on (the same generation, still ready), her own plugins' tools as before. Every module
+// plugin of the release's marketplace her premises admit is installed for it and waited for, then uninstalled.
+// CONTROL: a plugin that is not running (one her premises keep from starting, or none of that name) is refused in words,
+// and nothing restarts. Quiet hours: restarts, so not from 03:00 to 08:00.
+const gens = (s) => Object.fromEntries((s.market.installed || []).map((i) => [i.name, `${i.state}#${i.generation}`]));
+const toolsOf = (s) => Object.fromEntries(s.plugins.map((p) => [p.name, Object.keys(p.cards?.tools || {}).sort().join(",")]));
+
+test("P7: a plugin restarted alone comes back, and the others go on", async ({ page }) => {
+  test.skip(!MARKET, "no RELEASE_MARKETPLACE: office.sh STORE=1's DIR/marketplace");
+  test.skip(quiet(), "quiet hours: no restart from 03:00 to 08:00");
+  test.setTimeout(20 * 60_000);
+  const first = await back();
+  const before = first.plugins.map((p) => p.name), had = (first.market.installed || []).map((i) => i.name).sort();
+  const addedAlready = (first.market.marketplaces || []).find((k) => k.from === MARKET);
+  if (!addedAlready) expect((await doAction("plugin_market_add", MARKET)).error, "marketplace added").toBeUndefined();
+  let s = await back();
+  const name = (s.market.marketplaces || []).find((k) => k.from === MARKET)?.name;
+  const offered = (s.market.available || []).filter((a) => a.marketplace === name && !before.includes(a.name) && !had.includes(a.name) &&
+    !(a.needs || []).some((n) => !(s.market.has || []).includes(n)) && (a.kind === "endpoints" || a.kind === "full"));
+  const fails = [], seen = [], added = [];
+  try {
+    for (const a of offered) {
+      await doAction("plugin_install", `${a.name}@${name}`);
+      s = await back();
+      if ((s.market.installed || []).some((i) => i.name === a.name)) added.push(a.name);
+    }
+    const ready = async () => { // the running ones ready, at most a minute
+      for (let i = 0; i < 30; i++) {
+        s = await back();
+        const g = gens(s);
+        if (Object.values(g).every((v) => !v.startsWith("starting") && !v.startsWith("restarting"))) return g;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      return gens(s);
+    };
+    let g = await ready();
+    const running = Object.keys(g).filter((n) => g[n].startsWith("ready#"));
+    const refused = (s.market.installed || []).find((i) => i.started === false)?.name || "no-such-plugin";
+    expect(running.length, "module plugins running to restart").toBeGreaterThan(1);
+    const own = toolsOf(s);
+    for (const n of running) {
+      const r = await doAction("plugin_restart", n);
+      const said = (await settings()).market?.last || "";
+      if (r.error || !/restarted \(generation \d+\)/.test(said)) { fails.push(`${n}: restart: ${r.error || said}`); continue; }
+      const after = await ready();
+      const [st, gen] = after[n].split("#"), was = Number(g[n].split("#")[1]);
+      if (st !== "ready" || !(Number(gen) > was)) fails.push(`${n}: after its restart ${after[n]}, was ${g[n]}`);
+      for (const o of running) if (o !== n && after[o] !== g[o]) fails.push(`${o}: changed by ${n}'s restart: ${g[o]} -> ${after[o]}`);
+      for (const [p, t] of Object.entries(toolsOf(s))) if (before.includes(p) && own[p] !== t) fails.push(`her own ${p}'s tools changed by ${n}'s restart: ${own[p]} -> ${t}`);
+      seen.push(`${n} ${g[n]} -> ${after[n]}`);
+      g = after;
+    }
+    const c = await doAction("plugin_restart", refused); // CONTROL
+    const after = await ready();
+    if (!/no plugin of that name running/.test(c.error || "")) fails.push(`CONTROL: ${refused}, not running, restarted: ${c.error || "no refusal"}`);
+    for (const o of running) if (after[o] !== g[o]) fails.push(`CONTROL: ${o} changed by ${refused}'s refused restart`);
+    seen.push(`CONTROL ${refused}: ${c.error}`);
+  } finally {
+    for (const n of added) await doAction("plugin_uninstall", n);
+    if (!addedAlready && name) await doAction("plugin_market_remove", name);
+  }
+  test.info().annotations.push({ type: "restarted", description: seen.join("; ") });
+  const end = await back();
+  expect((end.market.installed || []).map((i) => i.name).sort(), "her store as before").toEqual(had);
+  expect(end.plugins.map((p) => p.name), "her own plugins as before").toEqual(before);
+  expect(fails, "restarts that did not come back, or touched another").toEqual([]);
+  await page.goto("about:blank");
+});

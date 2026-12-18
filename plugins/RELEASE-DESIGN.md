@@ -125,6 +125,12 @@ silas and juliette at 0.95, nina-plugins eec0c49, claudia 2026-12-18):
   "set" and its text nowhere in her state; still there after she starts again (`plugin_restart` with no name, her
   pid changed); cleared. 14 s. Mutation (one field left out of the save): caught. My first version cleared plain
   fields with "-" too, which her card never does: a url refuses it, and a text keeps "-". Fixed in the test.
+- **P7** (every module plugin her premises admit, installed and running: communication, home-assistant, prana,
+  search, tuya): each restarted alone from her action comes back ready at a higher generation, and every other plugin
+  keeps its generation and state, her own plugins' tools unchanged. CONTROL: feeds, kept from starting by her
+  premises, is refused in words ("no plugin of that name running"), and nothing restarts. 6 s. Mutation (a second
+  plugin restarted with the first): caught. Her action is checked, not her card's button: R3 (card controls)
+  covers the buttons.
 - claudia's PASS (c7bbe47), with two notes:
   - P3 presses Test only where a card offers one. If tuya's or prana's card gains a Test, the check that no config
     gives a reason covers it with no change.
