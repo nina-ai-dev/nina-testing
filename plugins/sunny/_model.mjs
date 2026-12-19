@@ -3,8 +3,10 @@
 // What the panel shows of a typed turn (/api/events carries her dialog only, never her task's own events):
 // - her dialog calls the plugin's tool itself: {ev:"tool", name, result}, the result a string ("done: …") or an
 //   object ({status, text}); or
-// - she hands the ask to her task (home_escalate, done); the task's tools are not on the panel, its answer comes back
-//   as a note ("Your task's answer: …"): that answer is all a person (and this test) sees of it.
+// - she hands the ask to her task (home_escalate, done); her task's calls are on the panel as
+//   {ev:"task_tool", task, name, args, error, result} (nina-live 68af945 on), judged as her voice's are; on a target
+//   built before it (Nina Pocket 173 and older) only the task's answer note ("Your task's answer: …") is seen, and
+//   that answer is judged instead.
 // A typed turn needs her task model (a person's keys): a target that says it has none, or where her turn never
 // runs, says "blocked" in its cell rather than failing on a tool never called.
 
@@ -32,7 +34,8 @@ export async function asked({ act, state, seen }, words, tool, ms = 120_000) {
   let handed = false;
   for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {
     const since = seen.slice(k0);
-    const t = since.find((e) => e.ev === "tool" && tool.test(e.name || ""));
+    // her voice's call, or her task's (task_tool: nina-live 68af945 on; before it, only the answer note below)
+    const t = since.find((e) => (e.ev === "tool" || e.ev === "task_tool") && tool.test(e.name || ""));
     if (t) return { t };
     handed ||= since.some((e) => e.ev === "tool" && e.name === "home_escalate" && outcome(e).status === "done");
     const note = handed && since.find((e) => /^note/.test(e.ev || "") && /task/i.test(e.text || ""));
@@ -40,7 +43,7 @@ export async function asked({ act, state, seen }, words, tool, ms = 120_000) {
   }
   const since = seen.slice(k0);
   if (!since.some((e) => TURN.test(e.ev || ""))) return { why: "blocked: her turn never ran in 120 s (no task model on this target?)" };
-  const calls = since.filter((e) => e.ev === "tool").map(line);
+  const calls = since.filter((e) => e.ev === "tool" || e.ev === "task_tool").map(line);
   return { trail: calls.length ? `her calls: ${calls.join("; ")}` : "she called no tool" };
 }
 
