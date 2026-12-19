@@ -48,7 +48,7 @@ Nothing of revisor's is moving (last: household 83d7458, narratives 5a43591, per
 | G3 | computer baseline: row 1 rerun on that marketplace, with K1-K8 where implemented (K3 and K4 prove the design) | claudia | open |
 | G4 | Pocket emulator APKs shipping personality (shipped: true), office-worker uninstalled on them | metis-releaser | open |
 | G5 | the phone half of the baseline on that build | claudia | open |
-| G6 | her screens and plugins baseline on Pascal | claudia | open |
+| G6 | her screens and plugins baseline on Pascal | claudia | **done** 2026-12-19 21:50, reports/G6-PASCAL-2026-12-19.md: nina-live main (484b77f), household's image, every fitting plugin. Plugins: 11 of 11 Tests working, all 16 at the newest, one restarted alone. Screens: settings, cards, S4, S9, T2, P4 pass; S3 blocked by YouTube's refused key (the person's); S8c known (household cognition, waits for the user); voice routing on main (Close it / Next one to devices or kitchen, S7 cancel by subject, S8a/S8d memory) with revisor. Fixed: nina-live 2295df6 (chat switch); nina-testing d0d768e, e076565, b0884fd (DESK, real-nina-dir.sh, five suite bugs, two of which had changed Pascal: restored) |
 
 After the gate, each its own ledger step with before/after rows (each moves goldens): phase 5 (office_consent, whose
 yes, place_mode, workspaces office/home removed, multi-member packages); a core recertification (b25ce040072a unmoved on
