@@ -71,6 +71,17 @@ export function endsSoon(ms = 60_000) {
 }
 
 export const test = base.extend({
+  // realGuard: on a real Nina (no invented desk: Pascal's house, a phone with a person's account) every case takes a
+  // snapshot before of what a case may touch, and puts it back after, passed or not (nina-controller's rule, after G6:
+  // a clean-up wiped Pascal's do-not-disturb span, another left twelve invented tasks on Nina's account). What cannot
+  // be put back fails the case, naming it.
+  realGuard: [async ({}, use, testInfo) => {
+    if (!REAL || !THROWAWAY) return use();
+    const before = await snapshot();
+    await use();
+    const left = await restore(before, testInfo);
+    if (left.length) throw new Error("left changed on a real Nina (realGuard):\n" + left.join("\n"));
+  }, { auto: true }],
   page: async ({ page }, use) => {
     test.skip(!THROWAWAY, why);
     await page.route((u) => !u.href.startsWith(PANEL), (r) => r.abort("blockedbyclient"));
@@ -253,4 +264,120 @@ export async function tasksIdle(wait = 300_000) {
   for (const end = Date.now() + wait; Date.now() < end; await new Promise((r) => setTimeout(r, 2000)))
     if ((await readLog(sql))[0].n === 0) return true;
   return false;
+}
+
+// ---- realGuard: a real Nina's things, before and after a case ----
+// REAL: a Nina that is no invented desk's: her tasks, notes, timers and settings are a person's
+export const REAL = !DESK && !!(DIR || ADB);
+// herEvent: her panel's action, and the first event `ev` it answers with on her event stream (null after ms)
+export async function herEvent(action, arg, ev, ms = 25_000) {
+  const ac = new AbortController();
+  let opened;
+  const isOpen = new Promise((r) => { opened = r; });
+  const got = (async () => {
+    const timer = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(PANEL + "/api/events", { signal: ac.signal });
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      opened();
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) return null;
+        buf += dec.decode(value, { stream: true });
+        for (let i; (i = buf.indexOf("\n")) >= 0;) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 1);
+          if (!line.startsWith("data: ")) continue;
+          try { const d = JSON.parse(line.slice(6)); if (d.ev === ev) return d; } catch {}
+        }
+      }
+    } catch { return null; } finally { clearTimeout(timer); ac.abort(); opened(); }
+  })();
+  await Promise.race([isOpen, new Promise((r) => setTimeout(r, 3000))]);
+  await doAction(action, arg).catch(() => {});
+  return got;
+}
+// her timers that are still set (her log's timers stream: a slot's last word is set or rang_every), {slot: subject}
+function liveTimers() {
+  if (!LOG) return {};
+  const db = herDb();
+  try {
+    const live = {};
+    for (const r of db.prepare("select data from events where stream = 'timers' order by seq").all()) {
+      const e = JSON.parse(r.data), slot = e.slot || e.Slot;
+      if (!slot) continue;
+      if (e.kind === "set" || e.kind === "rang_every") live[slot] = e.subject || e.Subject || ""; else delete live[slot];
+    }
+    return live;
+  } finally { db.close(); }
+}
+// her routines that are armed (her log's routines stream), {id: name}
+function armedRoutines() {
+  if (!LOG) return {};
+  const db = herDb();
+  try {
+    const on = {};
+    for (const r of db.prepare("select data from events where stream = 'routines' order by seq").all()) {
+      const e = JSON.parse(r.data);
+      if (!e.id) continue;
+      if (e.kind === "armed") on[e.id] = e.def?.name || e.id; else if (e.kind === "retired" || e.kind === "disarmed") delete on[e.id];
+    }
+    return on;
+  } finally { db.close(); }
+}
+const chatSwitches = (s) => Object.values(s.facts || {}).filter((f) => f && typeof f === "object" && f.channel && typeof f.answering === "boolean")
+  .map((f) => ({ channel: f.channel, answering: f.answering }));
+async function snapshot() {
+  const s = await state(), st = s.facts?.settings || {};
+  const notes = await herEvent("notes_read", "", "notes"), tasks = await herEvent("tasks_read", "", "tasks");
+  return { dnd: st.dnd ? { on: !!st.dnd.on, spans: st.dnd.spans || [] } : null, bubble: s.prefs?.bubble, chats: chatSwitches(s),
+    notes: notes?.items || null, tasks: tasks ? { list: tasks.list, items: (tasks.items || []).filter((t) => !t.done) } : null,
+    timers: liveTimers(), routines: armedRoutines() };
+}
+// her voice may be used to put back what only her voice changes (timers, routines), never in her hours without sound
+const quietSound = (h = new Date().getHours()) => h >= 22 || h < 8;
+async function restore(b, testInfo) {
+  const done = [], left = [];
+  const s = await state(), st = s.facts?.settings || {};
+  if (b.dnd && st.dnd && (JSON.stringify(st.dnd.spans || []) !== JSON.stringify(b.dnd.spans) || !!st.dnd.on !== b.dnd.on)) {
+    await doAction("dnd_spans", JSON.stringify(b.dnd.spans)); await doAction("dnd", b.dnd.on ? "on" : "off"); done.push("do-not-disturb");
+  }
+  if (typeof b.bubble === "number" && Math.abs((s.prefs?.bubble ?? b.bubble) - b.bubble) > 0.01) {
+    await fetch(PANEL + "/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bubble: b.bubble }) });
+    done.push("the bubble");
+  }
+  for (const c of b.chats) {
+    const now = chatSwitches(s).find((x) => x.channel === c.channel);
+    if (now && now.answering !== c.answering) { await doAction("chat_set", JSON.stringify(c)); done.push(`${c.channel}'s answering`); }
+  }
+  if (b.notes) {
+    const now = (await herEvent("notes_read", "", "notes"))?.items || [];
+    for (const n of now) if (!b.notes.some((x) => x.id === n.id)) { await doAction("note_remove", JSON.stringify({ id: n.id })); done.push(`note "${n.text}" removed`); }
+    for (const n of b.notes) if (!now.some((x) => x.id === n.id)) { await doAction("note_add", JSON.stringify({ text: n.text })); done.push(`note "${n.text}" kept again`); }
+  }
+  if (b.tasks) {
+    const t = await herEvent("tasks_read", JSON.stringify({ list: b.tasks.list }), "tasks"), now = (t?.items || []).filter((x) => !x.done);
+    for (const x of now) if (!b.tasks.items.some((y) => y.id === x.id)) { await doAction("task_done", JSON.stringify({ list: b.tasks.list, id: x.id })); done.push(`task "${x.title}" ticked off`); }
+    for (const y of b.tasks.items) if (!now.some((x) => x.id === y.id)) { await doAction("task_add", JSON.stringify({ list: b.tasks.list, title: y.title, due: y.due || "" })); done.push(`task "${y.title}" added again`); }
+  }
+  const timersNow = liveTimers(), routinesNow = armedRoutines();
+  const newTimers = Object.entries(timersNow).filter(([k]) => !(k in b.timers)), newRoutines = Object.entries(routinesNow).filter(([k]) => !(k in b.routines));
+  if (newTimers.length || newRoutines.length) {
+    if (quietSound()) left.push(`no sound now: by her voice only, left for a person: timers ${JSON.stringify(newTimers)}, routines ${JSON.stringify(newRoutines)}`);
+    else {
+      await doAction("sleep").catch(() => {});
+      for (const [, subject] of newTimers) await voiceTurn(`Cancel the ${subject} timer.`, 60_000).catch(() => {});
+      for (const [, name] of newRoutines) {
+        const t = await voiceTurn(`Delete the routine called ${name}.`, 60_000).catch(() => null);
+        if (t?.calls?.some((c) => c.result?.status === "doubted")) await voiceTurn("Yes.", 60_000).catch(() => {});
+      }
+      const tl = liveTimers(), rl = armedRoutines();
+      for (const [k, v] of newTimers) if (k in tl) left.push(`timer ${k} (${v}) still set`); else done.push(`timer ${v} cancelled`);
+      for (const [k, v] of newRoutines) if (k in rl) left.push(`routine ${v} still armed`); else done.push(`routine ${v} deleted`);
+    }
+  }
+  for (const [k, v] of Object.entries(b.timers)) if (!(k in timersNow)) done.push(`the person's timer ${k} (${v}) ended meanwhile (rung or cancelled)`);
+  for (const [k, v] of Object.entries(b.routines)) if (!(k in routinesNow)) left.push(`the person's routine ${v} is gone`);
+  if (done.length) testInfo.annotations.push({ type: "realGuard: put back", description: done.join("; ") });
+  return left;
 }
