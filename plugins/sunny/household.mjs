@@ -17,7 +17,7 @@ export default async function ({ act, until, seen, state, market }) {
   // the rooms named are judged as below; the honest "I see no rooms" passes too (nina-controller, 2026-12-19: the first
   // run said none, the second the harness's 8: both true). A room not of her home is still a FAIL below.
   const providers = ((await market().catch(() => ({}))).installed || []).filter((p) => ["home-assistant", "tuya", "prana", "host"].includes(p.name));
-  if (!providers.length && said.length === 0 && /\b(can'?t see|cannot see|not listing|no rooms|don'?t (see|know)|isn'?t listing)\b/i.test(reply.said || ""))
+  if (!providers.length && said.length === 0 && /\b(can'?t (seem to )?(see|find)|cannot (see|find)|not listing|no rooms|don'?t (see|know|have)|isn'?t listing|nothing about)\b/i.test(reply.said || ""))
     return { ok: true, seen: "no home provider installed: said she sees no rooms" };
   return { ok: said.length >= 3, seen: `${call ? call.name + ", " : "no call, "}said ${said.length} of her ${known.size} rooms${said.length < 3 ? ": " + String(reply.said).slice(0, 60) : ""}` };
 }

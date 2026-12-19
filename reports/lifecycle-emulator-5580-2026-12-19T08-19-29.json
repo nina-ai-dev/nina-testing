@@ -1,0 +1,148 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "communication",
+   "q1": "n/a: not offered",
+   "q2": "n/a: not offered",
+   "q3": "n/a: not offered",
+   "q4": "n/a: not offered",
+   "q5": "n/a: not offered",
+   "q6": "n/a: not offered",
+   "notes": [
+    "not in the target's marketplace"
+   ]
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "google-services",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: google-services is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "home-assistant",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "host",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "household",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "kitchen",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "nina-android",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "office-worker",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "prana",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "search",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "tuya",
+   "q1": "FAIL: fetch failed",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  }
+ ]
+}

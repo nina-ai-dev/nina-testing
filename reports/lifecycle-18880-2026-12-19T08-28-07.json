@@ -1,0 +1,36 @@
+{
+ "target": "18880",
+ "url": "http://127.0.0.1:18880",
+ "rows": [
+  {
+   "plugin": "home-assistant",
+   "q1": "pass",
+   "q2": "pass: 7 fields",
+   "q3": "waiting: Home Assistant's address and token are not set (her Settings: Home Assistant)",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "tuya",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: tuya is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "prana",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: prana is working: its one tool is hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "communication",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: communication is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins#test/communication-l6a (uninstalled first)"
+   ]
+  }
+ ]
+}

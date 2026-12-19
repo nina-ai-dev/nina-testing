@@ -1,0 +1,78 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "nina-android",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: nina-android is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "FAIL: android: [object Object]; in front: com.google.android.permissioncontroller",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins (uninstalled first)"
+   ]
+  },
+  {
+   "plugin": "google-services",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: google-services is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: calendar: [object Object]",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "communication",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: communication is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: no contacts or WhatsApp tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: web_search: [object Object]",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: travel is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: no travel tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: no feeds tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: persona-elio is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "pass: elio is here (her personas' active one)",
+   "q6": "pass",
+   "notes": []
+  }
+ ]
+}

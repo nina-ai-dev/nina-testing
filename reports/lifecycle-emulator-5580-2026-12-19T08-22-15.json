@@ -1,0 +1,150 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "communication",
+   "q1": "n/a: not offered",
+   "q2": "n/a: not offered",
+   "q3": "n/a: not offered",
+   "q4": "n/a: not offered",
+   "q5": "n/a: not offered",
+   "q6": "n/a: not offered",
+   "notes": [
+    "not in the target's marketplace"
+   ]
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "google-services",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: google-services is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "home-assistant",
+   "q1": "pass",
+   "q2": "pass: 7 fields",
+   "q3": "FAIL: Home Assistant's address and token are not set (her Settings: Home Assistant)",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins (uninstalled first)"
+   ]
+  },
+  {
+   "plugin": "host",
+   "q1": "refused: host needs machine, which this Nina has not (android, android-actions/1)",
+   "q2": "n/a: refused here",
+   "q3": "n/a: refused here",
+   "q4": "n/a: refused here",
+   "q5": "n/a: refused here",
+   "q6": "n/a: refused here",
+   "notes": []
+  },
+  {
+   "plugin": "household",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: household is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "kitchen",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: kitchen is working: its 10 tools are hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "nina-android",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: nina-android is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "office-worker",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: office-worker is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: persona-elio is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "prana",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: prana is working: its one tool is hers.",
+   "q4": "FAIL: generation 1 -> 1, state ready",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: travel is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "tuya",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: tuya is working: its 3 tools are hers.",
+   "q4": "FAIL: generation 1 -> 1, state ready",
+   "q5": "pending: no sunny-day test",
+   "q6": "pass",
+   "notes": []
+  }
+ ]
+}

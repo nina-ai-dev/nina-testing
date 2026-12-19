@@ -1,0 +1,76 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "nina-android",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "google-services",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "communication",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "search",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "feeds",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "FAIL: her panel did not answer for two minutes (fetch failed)",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  }
+ ]
+}

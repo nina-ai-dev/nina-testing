@@ -1,0 +1,99 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "nina-android",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: nina-android is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "pass: off and on, no restart asked (nina-android off / nina-android on)",
+   "q5": "pass: android: done, opened on the device: the map at ; the person finishes it there; in front: com.google.android.apps.maps",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "google-services",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: google-services is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pass: calendar: done, Pero Nina: nothing",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "communication",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: communication is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pass: contacts: done, No contact named \"whatsapp\".",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins (uninstalled first)",
+    "installed again (from nina-plugins)"
+   ]
+  },
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search 0.2.0 installed from search@nina-plugins (main, 9572da7)",
+   "q4": "pass",
+   "q5": "pass: web_search: done, Web results for \"what is a heat pump\" (answer from them, say the sourc",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: travel is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: no travel tool called in 120 s; her calls: home_escalate: refused, refused: Not done: nobody asked for it. The person asked about it. Ans; web_search: error, I couldn't complete the web search.; home_escalate: refused, refused: Not done: nobody asked for it. The person asked about it. Ans",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "pass: news: done, The headlines of the news feeds the person follows, newest first. Each",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: persona-elio is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "pass: off and on, no restart asked (persona-elio off / persona-elio on)",
+   "q5": "pass: elio is here (her personas' active one)",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "personality (shipped)",
+   "q1": "n/a: shipped",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "FAIL: web_search error: I couldn't complete the web search.",
+   "q6": "n/a: shipped",
+   "notes": []
+  },
+  {
+   "plugin": "K4 brings household",
+   "q1": "n/a: the marketplace lists 0 plugin(s) that bring household",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "",
+   "q6": "",
+   "notes": []
+  }
+ ]
+}

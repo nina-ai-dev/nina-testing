@@ -1,0 +1,46 @@
+{
+ "target": "18880",
+ "url": "http://127.0.0.1:18880",
+ "rows": [
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: no web search tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: travel is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: no travel tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: no feeds tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "communication",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: communication is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: no contacts or WhatsApp tool called in 90 s",
+   "q6": "pass",
+   "notes": []
+  }
+ ]
+}

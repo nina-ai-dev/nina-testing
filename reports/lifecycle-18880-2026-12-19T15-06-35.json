@@ -1,0 +1,66 @@
+{
+ "target": "18880",
+ "url": "http://127.0.0.1:18880",
+ "rows": [
+  {
+   "plugin": "household",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: household is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "n/a: no process (data, rules or a persona)",
+   "q5": "FAIL: home_read, said 0 of her 8 rooms: This home's model is not listing any rooms right now. I can ",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "home-assistant",
+   "q1": "pass",
+   "q2": "pass: 6 fields",
+   "q3": "pass: \"connected to Home Assistant 2026.12.1: an 8-room home, 13 lights, 2 ventilation units, 2 TVs; 6 more devices seen that ",
+   "q4": "pass",
+   "q5": "pass: home_devices done: I do it.; light.hallway on",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "host",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: host is working: its one tool is hers.",
+   "q4": "pass",
+   "q5": "pass: host_temperature done, answered: The machine is at 83 degrees Celsius right now. That's the warmest sensor, avera",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "tuya",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: tuya is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: tuya_devices error: tuya tuya_devices: not signed in to Smart Life in her settings yet",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "prana",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: prana is working: its one tool is hers.",
+   "q4": "pass",
+   "q5": "FAIL: home_air refused: I can't boost: the fake kitchen unit ventilation is stopped. Start it ",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "kitchen",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: kitchen is working: its 10 tools are hers.",
+   "q4": "pass",
+   "q5": "FAIL: home_escalate refused: Not done: nobody asked for it. The person asked about it. Answer them ",
+   "q6": "pass",
+   "notes": []
+  }
+ ]
+}
