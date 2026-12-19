@@ -141,7 +141,8 @@ export async function voiceTurn(text, wait = 30_000) {
 }
 
 // stageOf: her stage as the layout draws it. Upright (a phone, a tablet ?portrait: her card's own stage, faceStage):
-// nina-card's .stage; landscape: the side page's #nina-stage (.pip). {visible, title, sub, full, playing, kind
+// nina-card's .stage; landscape: the side page's #nina-stage (.pip), and the side page open (page: its Weather page shows
+// the forecast there). {visible, title, sub, full, playing, kind
 // (img | iframe | weather | ""), src (the picture shown or the video's address)}.
 export async function stageOf(page) {
   return page.evaluate(() => {
@@ -157,6 +158,17 @@ export async function stageOf(page) {
     }
     const side = document.querySelector("#ha")?.contentDocument, host = side?.querySelector("#nina-stage"), pip = host?.shadowRoot?.querySelector(".pip"), body = pip?.querySelector(".body");
     const visible = !!pip && getComputedStyle(pip).display !== "none" && pip.getBoundingClientRect().width > 0;
-    return { layout: "side", visible, title: "", sub: "", full: !!pip?.classList.contains("full"), playing: null, kind: visible ? kindOf(body) : "", src: visible ? srcOf(body) : "" };
+    const page = side?.querySelector("section.page.on")?.dataset.path || "";
+    return { layout: "side", page, visible, title: "", sub: "", full: !!pip?.classList.contains("full"), playing: null, kind: visible ? kindOf(body) : "", src: visible ? srcOf(body) : "" };
   });
 }
+
+// logSeq: her event log's last row now; turnsSince: her voice's turns (typed or heard) after it. A touch on her screen
+// that is no word to her makes none (R10 S4).
+async function readLog(sql, ...args) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  try { return db.prepare(sql).all(...args); } finally { db.close(); }
+}
+export const logSeq = async () => (await readLog("select coalesce(max(seq), 0) m from events"))[0].m;
+export const turnsSince = async (seq) => (await readLog("select data from events where seq > ? and stream = 'dialog' and kind in ('typed', 'turn') order by seq", seq)).map((r) => JSON.parse(r.data).text);

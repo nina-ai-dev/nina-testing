@@ -8,7 +8,7 @@
 // release check's own Nina (RELEASE_PANEL, RELEASE_THROWAWAY=1, RELEASE_DIR for her event log).
 //
 // Mutations run by hand once: see the report line in RELEASE-TEST-PLAN.md (R10).
-import { test, expect, voiceTurn, stageOf, PANEL } from "./release.mjs";
+import { test, expect, voiceTurn, stageOf, logSeq, turnsSince, PANEL } from "./release.mjs";
 
 const VOICE = process.env.VOICE_TURNS === "1";
 
@@ -16,6 +16,7 @@ const VOICE = process.env.VOICE_TURNS === "1";
 const LAYOUTS = [
   { name: "phone", viewport: { width: 412, height: 915 }, query: "" },
   { name: "tablet upright", viewport: { width: 800, height: 1280 }, query: "&portrait" },
+  { name: "landscape", viewport: { width: 1280, height: 800 }, query: "" },
 ];
 
 // say: one sentence, its turn's record kept for the report; the turn must have ended with a reply
@@ -52,6 +53,10 @@ for (const layout of LAYOUTS) {
   test.describe(`R10 ${layout.name}`, () => {
     test.skip(!VOICE, "her voice's turns (a cloud model): VOICE_TURNS=1");
     test.describe.configure({ timeout: 240_000 });
+    // F1 (revisor's exploration, 2026-12-18; seen again 2026-12-19 on kiosk 7493319): in landscape her call for photos
+    // or videos is done and nothing is drawn (no #nina-stage on the side page). Her Weather page does open (S1 passes).
+    // Known failures until it is fixed; a pass is flagged, and then this goes.
+    const F1 = () => test.fail(layout.name === "landscape", "F1: landscape draws no stage for photos or videos");
 
     test("S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing", async ({ page }) => {
       await shell(page, layout);
@@ -63,6 +68,13 @@ for (const layout of LAYOUTS) {
       expect((await stageOf(page)).visible, "next with nothing shown opened the stage").toBe(false);
 
       screenCall(await say("Show me the weather forecast."), "weather");
+      if ((await stageOf(page)).layout === "side") { // landscape: her Weather page, beside her (a page, not the stage)
+        await expect.poll(async () => (await stageOf(page)).page, { message: "her Weather page", timeout: 8000 }).toBe("weather");
+        screenCall(await say("Close it."), "close");
+        await page.waitForTimeout(1500);
+        test.info().annotations.push({ type: "closed, landscape", description: `the side page shows ${(await stageOf(page)).page}` });
+        return;
+      }
       await visible(page).toBe(true);
       expect(await stageOf(page)).toMatchObject({ title: "Weather", kind: "weather" });
 
@@ -71,6 +83,7 @@ for (const layout of LAYOUTS) {
     });
 
     test("S2 photos: shown, next, previous, full, window, closed", async ({ page }) => {
+      F1();
       await shell(page, layout);
       screenCall(await say("Show me my photos."), "photos");
       await visible(page).toBe(true);
@@ -104,6 +117,7 @@ for (const layout of LAYOUTS) {
     });
 
     test("S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown", async ({ page }) => {
+      F1();
       await shell(page, layout);
       const p = await say("Pause it.");
       await page.waitForTimeout(1500);
@@ -133,6 +147,52 @@ for (const layout of LAYOUTS) {
 
       screenCall(await say("Close the videos."), "close");
       await visible(page).toBe(false);
+    });
+
+    test("S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice", async ({ page }) => {
+      F1();
+      await shell(page, layout);
+      screenCall(await say("Show me my photos."), "photos");
+      await visible(page).toBe(true);
+      const sent = [];
+      await page.route(`${PANEL}/api/do`, async (route) => {
+        const body = JSON.parse(route.request().postData() || "{}");
+        const r = await route.fetch();
+        const answer = await r.json().catch(() => ({}));
+        sent.push({ action: body.action, arg: body.arg ?? "", answer });
+        return route.fulfill({ response: r, json: answer });
+      });
+      const seq = await logSeq();
+      const st = page.locator("nina-card .stage");
+      const first = await stageOf(page);
+
+      await st.locator('.sctl [data-f="next"]').click();
+      await expect.poll(async () => (await stageOf(page)).src, { message: "⏭ a picture after it", timeout: 8000 }).not.toBe(first.src);
+      await st.locator('.sctl [data-f="prev"]').click();
+      await expect.poll(async () => (await stageOf(page)).src, { message: "⏮ back to the first", timeout: 8000 }).toBe(first.src);
+
+      await st.locator(".sfull").click();
+      await expect.poll(async () => (await stageOf(page)).full, { message: "⤢ full", timeout: 8000 }).toBe(true);
+      await st.locator(".sfull").click();
+      await expect.poll(async () => (await stageOf(page)).full, { message: "⤢ back in its window", timeout: 8000 }).toBe(false);
+
+      const before = (await stageOf(page)).playing;
+      await st.locator('.sctl [data-f="play"]').click();
+      await expect.poll(async () => (await stageOf(page)).playing, { message: "⏸/▶ the slideshow toggled", timeout: 8000 }).toBe(!before);
+
+      // + Add photos: the album asked, Pick sends pick_photos; with no Google signed in, her refusal is shown
+      await st.locator(".sctl .sadd").click();
+      await st.locator(".sctl .sform .sgo").click();
+      await expect.poll(() => sent.filter((x) => x.action === "pick_photos").length, { message: "pick_photos sent" }).toBe(1);
+      const pick = sent.find((x) => x.action === "pick_photos");
+      test.info().annotations.push({ type: "pick_photos", description: JSON.stringify(pick) });
+      await expect(page.locator("nina-card .top .state")).toHaveText(pick.answer?.error ? `no picker: ${pick.answer.error}` : /opening the photo picker/);
+
+      await st.locator(".sclose").click();
+      await visible(page).toBe(false);
+      // CONTROL: no touch was a word to her
+      expect(await turnsSince(seq), "a button made a turn of her voice").toEqual([]);
+      expect(sent.map((x) => x.action).filter((a) => a === "type" || a === "task"), "a button sent words").toEqual([]);
     });
   });
 }

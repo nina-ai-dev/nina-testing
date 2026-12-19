@@ -268,7 +268,12 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   only: the playing state is YouTube's player's, blocked here.
 - Found while building: a turn typed while her own follow-up turn runs (after a silent reply to a tool) is lost: its
   call is "cancelled: This turn has ended" and no reply comes. `voiceTurn` waits that follow-up out; the bug is filed.
-- Next: S1–S4 in landscape (F1), S4, S5–S8, then R11.
+- **Step 2 built** (2026-12-19, nina-live 3c47b36+, kiosk 7493319): landscape (1280×800) and S4, the stage's own
+  buttons (⏭ ⏮ ⤢ and back, ⏸/▶ the slideshow, + Add photos sending pick_photos and showing her refusal, ✕), with the
+  CONTROL that no touch makes a turn of her voice (a mutation saying "Next one." instead of ⏭ fails it). Whole spec:
+  9 pass; in landscape S1 passes (her Weather page opens), S2, S3 and S4 are **known failures, F1** (her call done,
+  no #nina-stage drawn on the side page), marked test.fail so a fix is flagged.
+- Next: S5–S8, then R11.
 
 **Every stage** keeps quiet hours: no sound after 22:00 and none before 08:00, and no restart of any Nina between 03:00
 and 08:00. A stage that would play sound or restart her is skipped then, and the report says so. It cleans up what it
