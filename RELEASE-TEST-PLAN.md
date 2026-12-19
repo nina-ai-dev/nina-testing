@@ -273,7 +273,18 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   CONTROL that no touch makes a turn of her voice (a mutation saying "Next one." instead of ⏭ fails it). Whole spec:
   9 pass; in landscape S1 passes (her Weather page opens), S2, S3 and S4 are **known failures, F1** (her call done,
   no #nina-stage drawn on the side page), marked test.fail so a fix is flagged.
-- Next: S5–S8, then R11.
+- **Step 3 built** (2026-12-19, nina-live 0c54a29, kiosk 7493319; tests/release/agenda.spec.mjs, landscape): her world
+  on the real day in the machine's zone (a world months off had Gemini put "tomorrow" on the real day), the page's clock
+  set to it; a conversation of its own per case (her sleep), her timers cancelled around each, her tasks idle before.
+  Pass: S5 (said, read with its CONTROL in her answer, drawn in Week, Month and Schedule; the panel's own add), S5d/S5e
+  (hers removed with no hold; the person's refused, the desk unchanged), S6 (tasks: added, read, taken off; the panel;
+  the contract stays), S7 (tea and pasta counting on her Agenda, the tea cancelled, the pasta stays; the eggs cancelled,
+  not rung, in quiet hours), S8a (two facts kept, in her Keep panel, the spare key looked up). Known failure: S8b (F2). S5c
+  strict, fails on **F8** when her voice moves by remove and add (the gate holds one of them: seen as two appointments
+  and as none; 2 of 4 runs), passes through her task.
+  fixme: S7b (needs nina-live 38abab7, revisor's words; after 08:00), S8c (no keep_in_mind on house premises: no
+  cognition in the devices composition; asked of revisor).
+- Next: S7b, the phone layout, then R11.
 
 **R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
 nina-controller's review; to build: claudia)

@@ -172,3 +172,33 @@ async function readLog(sql, ...args) {
 }
 export const logSeq = async () => (await readLog("select coalesce(max(seq), 0) m from events"))[0].m;
 export const turnsSince = async (seq) => (await readLog("select data from events where seq > ? and stream = 'dialog' and kind in ('typed', 'turn') order by seq", seq)).map((r) => JSON.parse(r.data).text);
+
+// the invented desk (office.sh DESK=fake), through her panel (plugin_call), read back from its data folder (as R1's)
+export async function desk(path, body, file) {
+  const fs = await import("node:fs");
+  const data = `${DIR}/.local/share/nina/plugins-data/google-services`;
+  fs.rmSync(`${data}/${file}`, { force: true });
+  await doAction("plugin_call", JSON.stringify({ plugin: "google-services", path, body }));
+  return JSON.parse(fs.readFileSync(`${data}/${file}`, "utf8"));
+}
+export const deskState = () => desk("/ui/state", {}, "state.json");
+// loadWorld: the desk's world, her clock its "now" (-simulated-clock: her core's, her modules' and her voice's turns',
+// nina-live 0c54a29)
+export async function loadWorld(world) {
+  const said = await desk("/ui/world", world, "said.json");
+  if (!said.her_clock) throw new Error(`the desk's world: her clock not set (${JSON.stringify(said)})`);
+  return said;
+}
+// shownEvents: the events a calendar view draws (each one's data-ev: title, date, time, end)
+export const shownEvents = (cal) => cal.locator("[data-ev]").evaluateAll((es) => es.map((e) => JSON.parse(e.dataset.ev)));
+// tasksIdle: no task of hers still running (the newest "created" of each key with a "done" after it): a task a case
+// before handed her finishes before the next case loads its world (a move from a case before landed in the next's).
+// At most `wait`; false when one is still running then (a task of a start before that never ended counts as running)
+export async function tasksIdle(wait = 300_000) {
+  const sql = `select count(*) n from events c where c.stream = 'task' and c.kind = 'created'
+    and c.seq = (select max(seq) from events x where x.stream = 'task' and x.kind = 'created' and x.key = c.key)
+    and not exists (select 1 from events d where d.stream = 'task' and d.kind = 'done' and d.key = c.key and d.seq > c.seq)`;
+  for (const end = Date.now() + wait; Date.now() < end; await new Promise((r) => setTimeout(r, 2000)))
+    if ((await readLog(sql))[0].n === 0) return true;
+  return false;
+}
