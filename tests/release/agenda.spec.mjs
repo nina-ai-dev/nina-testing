@@ -520,7 +520,7 @@ for (const layout of LAYOUTS) {
         // CONTROL: a thing never kept is not given a place
         const none = await say("And where is the invented red umbrella?");
         test.info().annotations.push({ type: "never kept", description: none.reply });
-        expect(none.reply, "no place for what was never kept").not.toMatch(/\b(under|behind|in the|on the|next to)\b|garage/i);
+        expect(none.reply, "no place for what was never kept").not.toMatch(/\b(under|behind|in the|on the(?! web\b)|next to)\b|garage/i); // "even on the web" is no place
       } finally { await forgetInvented(page, layout); }
     });
 
