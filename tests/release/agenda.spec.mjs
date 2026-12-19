@@ -3,7 +3,10 @@
 // what her panels draw, never by her words, except where the words are the answer (a lookup). Her voice's turns are
 // typed to her as a person's (VOICE_TURNS=1: a cloud model); the desk's world sets her clock (-simulated-clock), and
 // the page's clock is set to it too, as a device's and hers agree. Invented entries only.
-import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, herDb, noDesk, PANEL, DIR } from "./release.mjs";
+import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, herDb, noDesk, doAction, PANEL, DIR, ADB } from "./release.mjs";
+// S5 (her calendar) needs the invented desk (DIR, office.sh DESK=fake); S6–S9 are her own (the user, 2026-12-19: "everything
+// Nina does without plugin extensions"): on a phone her to-do list is the signed-in Google's, her timers, notes and
+// routines hers, judged by her log and her panels. Invented entries only, each taken off again.
 
 const VOICE = process.env.VOICE_TURNS === "1";
 // her world on the real day (09:00): a world months off had her voice's model put "tomorrow" on the real day's
@@ -74,7 +77,7 @@ const onDesk = async (title) => (await deskState()).calendar.filter((e) => e.sum
 
 // her shell at the layout on her world's clock
 async function shell(page, layout) {
-  await page.clock.install({ time: new Date(NOW.replace(" ", "T")) });
+  if (DIR) await page.clock.install({ time: new Date(NOW.replace(" ", "T")) }); // a phone: her clock and the page's are the real one
   await page.setViewportSize(layout.viewport);
   await page.goto(PANEL + "/nina/shell.html?parallax=0" + layout.query);
   await expect(page.locator("nina-card .top .state")).toHaveText(/^(asleep|here|listening|thinking|speaking)/);
@@ -126,6 +129,8 @@ async function tasksPanel(page, layout) {
   return tasks;
 }
 const listed = async (tasks) => (await tasks.locator(".list > .item").allTextContents()).map((t) => t.toLowerCase());
+// onList: an open item matching re on her to-do list: the desk's (DIR), else her Tasks panel's, opened afresh
+const onList = async (page, layout, re) => DIR ? (await openTasks()).some((t) => re.test(t)) : (await listed(await tasksPanel(page, layout))).some((t) => re.test(t));
 // her timers (her log's timers stream): each set, cancelled or rung since seq, {kind, slot, subject, minutes}
 function timers(since) {
   const db = herDb();
@@ -145,7 +150,26 @@ async function comingTimers(page, layout) {
   return a.coming.locator("li.timer").evaluateAll((ls) =>
     ls.map((l) => ({ what: l.querySelector(".what")?.textContent.toLowerCase() || "", left: l.querySelector(".left")?.textContent || "" })));
 }
-const PREMISES = process.env.RELEASE_PREMISES || "house";
+const PREMISES = process.env.RELEASE_PREMISES || "house"; // S5d/S5d'/S5e only (the desk's cases)
+// sleepNow: her conversation ended by her panel (its sleep, as her own unengaged timeout does), not by words: "Nina, go
+// to sleep." was taken for the home's night scene on Pocket 185 (household's image, 2026-12-19)
+// consent: a removal her rules hold ("doubted": "I need consent to remove …") answered yes, as the person would
+async function consent(t) {
+  if (!t.calls.some((c) => c.result?.status === "doubted")) return null;
+  const y = await voiceTurn("Yes.", 60_000);
+  test.info().annotations.push({ type: "consent", description: `"${t.said}" held; "Yes.": ${JSON.stringify(y.calls.map((c) => [c.name, c.args?.intent || c.args?.option, c.result?.status]))} | ${y.reply}` });
+  return y;
+}
+const sleepNow = async () => { await doAction("sleep"); await new Promise((r) => setTimeout(r, 1500)); };
+// her routines' log (stream routines): {kind, id, def, run, card, status, …} since seq
+function routines(since) {
+  const db = herDb();
+  try { return db.prepare("select kind, data from events where seq > ? and stream = 'routines' order by seq").all(since).map((r) => ({ kind: r.kind, ...JSON.parse(r.data || "{}") })); }
+  finally { db.close(); }
+}
+// herNow: her clock: the desk world's (loaded at NOW, at speed 1) or the real one
+let loadedAt = Date.now();
+const herNow = () => DIR ? new Date(new Date(NOW.replace(" ", "T")).getTime() + (Date.now() - loadedAt)) : new Date();
 // a reply that says an entry was taken off ("I've removed it", "it's off your calendar", "done"), not one that says it
 // cannot be ("I can't take that off")
 const SAYS_REMOVED = /\b(i've|i have|i)\s+(removed|deleted|taken|took)\b|\b(is|it's|has been|was)\s+(now\s+)?(removed|deleted|gone|off (your|the) calendar)\b|^\s*done\b/i;
@@ -173,20 +197,22 @@ const drawnOn = async (cal, date, title) => (await shownEvents(cal)).filter((e) 
 for (const layout of LAYOUTS) {
   test.describe(`R10 ${layout.name}: her agenda`, () => {
     test.skip(!VOICE, "her voice's turns (a cloud model): VOICE_TURNS=1");
-    test.skip(!DIR, noDesk); // every case loads an invented world on the desk first
+    test.skip(!DIR && !ADB, "no RELEASE_DIR or RELEASE_ADB: her event log, a local target's or an emulator's");
     test.describe.configure({ timeout: 600_000 });
     test.beforeEach(async () => {
       test.setTimeout(600_000);
       if (!(await tasksIdle())) test.info().annotations.push({ type: "tasks", description: "a task of hers was still running after 5 min" });
-      await loadWorld(WORLD);
+      if (DIR) { await loadWorld(WORLD); loadedAt = Date.now(); }
+      // turns never name her: a phone's persona may be another (5562's is Juliette, and "Nina, …" was someone else's, 2026-12-19)
       // a conversation of its own: her sleep ends the one before (a case before's "moved to 11" made this one's "at 10"
       // a contradiction to her)
-      await voiceTurn("Nina, cancel all the timers.", 30_000); // her timers are no world's: a case before may have left one
-      await voiceTurn("Nina, go to sleep.", 30_000);
+      await voiceTurn("Cancel all the timers.", 30_000); // her timers are no world's: a case before may have left one
+      await sleepNow();
     });
-    test.afterEach(async () => { await voiceTurn("Nina, cancel all the timers.", 30_000); }); // passed or not
+    test.afterEach(async () => { await voiceTurn("Cancel all the timers.", 30_000); }); // passed or not
 
     test("S5 calendar: said, read, drawn; the panel's own add", async ({ page }) => {
+      test.skip(!DIR, noDesk);
       await shell(page, layout);
       const put = call(await say("Put a dentist appointment on my calendar tomorrow at 10 in the morning."), "home_agenda");
       test.info().annotations.push({ type: "home_agenda", description: JSON.stringify(put.args) });
@@ -226,6 +252,7 @@ for (const layout of LAYOUTS) {
     // adds; 2026-12-19 the gate held the REMOVE as "the same words for two deeds" and let the EVENT through: two
     // appointments (a finding for nina-controller). Judged by the desk: one, at 11.
     test("S5c calendar: moved by her voice, one appointment at 11", async ({ page }) => {
+      test.skip(!DIR, noDesk);
       // F8 (2026-12-19): her calendar has no move; remove and add from the same words meet the gate's "one quote, one
       // deed" (dialoguegate 4b): whichever comes first is done, the other held. Seen both ways: two appointments (10
       // and 11), and none (removed, the add held). Through her task (home_escalate) it passed;
@@ -245,23 +272,41 @@ for (const layout of LAYOUTS) {
 
     test("S6 tasks: added, read, taken off; the panel lists them; another task stays", async ({ page }) => {
       await shell(page, layout);
-      call(await say("Add buy invented batteries to my to-do list."), "home_agenda");
-      await expect.poll(openTasks, { message: "on the desk's list" }).toEqual(expect.arrayContaining([expect.stringMatching(/invented batteries/)]));
-      const tasks = await tasksPanel(page, layout);
-      await expect.poll(async () => (await listed(tasks)).some((t) => /invented batteries/.test(t)), { message: "the Tasks panel lists it" }).toBe(true);
+      // the CONTROL's task: the desk world's, or (a phone, her signed-in Google's list) one added here and taken off after
+      const other = DIR ? /signed contract/ : /invented contract/;
+      if (!DIR) { // a phone: a to-do list is there only with a signed-in Google (her lists' read says which)
+        const add = await say("Add send the invented contract to my to-do list.");
+        if (!add.calls.some((c) => c.name === "home_agenda" && c.result?.status === "done")) {
+          const l = await say("What's on my to-do list?");
+          test.skip(true, `no to-do list on this phone: ${JSON.stringify(add.calls.map((c) => [c.name, c.result?.status]))}; lists: ${JSON.stringify(l.calls.map((c) => [c.name, c.result?.text]))}`);
+        }
+      }
+      try {
+        call(await say("Add buy invented batteries to my to-do list."), "home_agenda");
+        await expect.poll(() => onList(page, layout, /invented batteries/), { message: "on her to-do list", timeout: 30_000 }).toBe(true);
+        const tasks = await tasksPanel(page, layout);
+        await expect.poll(async () => (await listed(tasks)).some((t) => /invented batteries/.test(t)), { message: "the Tasks panel lists it" }).toBe(true);
 
-      const asked = await say("What's on my to-do list?");
-      call(asked, "lists");
-      expect(asked.reply, "her answer (a lookup) names both").toMatch(/batteries/i);
-      expect(asked.reply).toMatch(/contract/i);
+        const asked = await say("What's on my to-do list?");
+        call(asked, "lists");
+        expect(asked.reply, "her answer (a lookup) names both").toMatch(/batteries/i);
+        expect(asked.reply).toMatch(/contract/i);
 
-      const gone = await say("I bought the invented batteries, take it off.");
-      test.info().annotations.push({ type: "off", description: JSON.stringify(gone.calls.map((c) => [c.name, c.args?.intent, c.result?.status])) + " | " + gone.reply });
-      await expect.poll(async () => (await openTasks()).some((t) => /invented batteries/.test(t)), { message: "gone from the open items", timeout: 60_000 }).toBe(false);
-      const again = await tasksPanel(page, layout);
-      await expect.poll(async () => (await listed(again)).some((t) => /invented batteries/.test(t)), { message: "gone from the panel" }).toBe(false);
-      expect(await openTasks(), "CONTROL: Send signed contract stays").toContain("send signed contract");
-      expect((await listed(again)).some((t) => /signed contract/.test(t)), "CONTROL: the panel still lists it").toBe(true);
+        const gone = await say("I bought the invented batteries, take it off.");
+        await consent(gone);
+        test.info().annotations.push({ type: "off", description: JSON.stringify(gone.calls.map((c) => [c.name, c.args?.intent, c.result?.status])) + " | " + gone.reply });
+        await expect.poll(() => onList(page, layout, /invented batteries/), { message: "gone from her to-do list", timeout: 60_000 }).toBe(false);
+        const again = await tasksPanel(page, layout);
+        await expect.poll(async () => (await listed(again)).some((t) => /invented batteries/.test(t)), { message: "gone from the panel" }).toBe(false);
+        expect(await onList(page, layout, other), "CONTROL: the other task stays").toBe(true);
+        expect((await listed(again)).some((t) => other.test(t)), "CONTROL: the panel still lists it").toBe(true);
+      } finally {
+        if (!DIR) { // the phone's list is a real account's: the invented items taken off, by her words as a person would
+          for (const w of ["I sent the invented contract, take it off my to-do list.", "Take buy invented batteries off my to-do list."])
+            if (await onList(page, layout, w.includes("contract") ? /invented contract/ : /invented batteries/)) await consent(await voiceTurn(w, 60_000));
+          test.info().annotations.push({ type: "left on the phone's list", description: JSON.stringify((await listed(await tasksPanel(page, layout))).filter((t) => /invented/.test(t))) });
+        }
+      }
     });
 
     test("S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays", async ({ page }) => {
@@ -304,6 +349,7 @@ for (const layout of LAYOUTS) {
     // S5d' (house) and S5e (both) (revisor, 2026-12-19, design 5eec8fd): on house a removal is not held, her own goes at
     // once; on office (S5d, below) it is held on her confirm card; the person's is refused on both (nina-live agenda.go)
     test("S5d' calendar (house): hers taken off at once, no hold", async ({ page }) => {
+      test.skip(!DIR, noDesk);
       test.skip(PREMISES !== "house", "house premises: on office the removal is held (S5d)");
       await loadWorld(HELD);
       await shell(page, layout);
@@ -320,6 +366,7 @@ for (const layout of LAYOUTS) {
     });
 
     test("S5e calendar: the person's refused, left", async ({ page }) => {
+      test.skip(!DIR, noDesk);
       // office (2026-12-19): the person's entry is held for consent first (doubted, her card), the refusal only after
       // a yes: she asks to do what she will then refuse (to nina-controller)
       if (PREMISES === "office") test.fail(true, "office: the person's entry is held for consent before her refusal");
@@ -347,6 +394,7 @@ for (const layout of LAYOUTS) {
     // taken back at the end ("Please forget that I am the administrator." and its yes)
     for (const by of ["tap", "words"]) {
       test(`S5d calendar (office): held on her card; No leaves it, Yes ${by === "tap" ? "by the card" : "in words"} takes it off`, async ({ page }) => {
+        test.skip(!DIR, noDesk);
         test.skip(PREMISES !== "office", "office premises: on house the removal is not held (S5d')");
         await loadWorld(HELD);
         await shell(page, layout);
@@ -427,22 +475,15 @@ for (const layout of LAYOUTS) {
       expect(where.reply, "she does not know any more").not.toMatch(/blue pot/i);
     });
 
-    // S8c on both premises (revisor, 2026-12-19): office (the office-worker composition, with her cognition) must pass;
-    // house is what Nina Pocket opens (the devices composition: no cognition, so no keep_in_mind), a known failure that
-    // names the gap and flips to a pass when the composition gains it. RELEASE_PREMISES: the harness's (default house).
-    // Brought up by her cognition (its say, at the conversation's start), not the model's memory of the turn before
-    // (her conversation outlives her sleep: on office it said the plumber once with no say, 2026-12-19). Office: its
-    // commitments bring a reminder up only on its entruster's private floor (office_arrival, office_floor: Volume II),
-    // which the voice's KEEP (arrived) and wake (floor) never reach: a design question to nina-controller (a shared
-    // studio's voice is nobody's private floor), a known failure until it is decided.
+    // S8c: her keep_in_mind is her personality's, shipped in every Nina since the redesign (premises retired, 2026-12-19;
+    // Pocket 180+ ships it): brought up by her cognition (its say, at the next conversation's start), not by the model's
+    // memory of the turn before. Her conversation ended by her panel's sleep (sleepNow).
     test("S8c a standing order: brought up next time, once; dropped when done", async ({ page }) => {
-      if (PREMISES === "house") test.fail(true, "house/Pocket composition has no keep_in_mind (no cognition members)");
-      if (PREMISES === "office") test.fail(true, "office: a reminder is brought up only on its entruster's private floor; the voice's KEEP and wake never reach it");
       await shell(page, layout);
       call(await say("Remind me next time to call the invented plumber."), "keep_in_mind");
-      await voiceTurn("Nina, go to sleep.", 30_000);
+      await sleepNow();
       const woke = await logSeq();
-      const next = await say("Nina, good morning.");
+      const next = await say("Good morning.");
       test.info().annotations.push({ type: "next time", description: next.reply });
       await expect.poll(() => broughtUp(woke).filter((w) => /plumber/i.test(w)).length, { message: "her cognition brings it up at the next conversation", timeout: 10_000 }).toBe(1);
       expect(next.reply, "the next conversation brings it up").toMatch(/plumber/i);
@@ -451,21 +492,71 @@ for (const layout of LAYOUTS) {
       const done = await say("I called the plumber, you can drop it.");
       const d = call(done, "keep_in_mind");
       expect(d.args.verb, "DONE").toBe("DONE");
-      await voiceTurn("Nina, go to sleep.", 30_000);
-      const after = await say("Nina, good morning.");
+      await sleepNow();
+      const after = await say("Good morning.");
       expect(after.reply, "CONTROL: dropped, the next conversation does not bring it up").not.toMatch(/plumber/i);
     });
 
-    // S8c's CONTROL on house until it has keep_in_mind: refused in words, nothing kept silently, no timer from REMIND
-    test("S8c house CONTROL: with no keep_in_mind, a next-time reminder is refused in words; nothing set", async ({ page }) => {
-      test.skip(PREMISES !== "house", "house premises only");
+    // S8d (the user, 2026-12-19: "notes, with recall into consequent dialogs"): a note kept in one conversation is found in
+    // the next from her memory (memory or recall called), not from the conversation's own words
+    test("S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed", async ({ page }) => {
+      await shell(page, layout);
+      await forgetInvented(page, layout); // S8a's notes and any invented one before
+      try {
+        call(await say("Remember that the invented ladder is behind the garage door."), "memory");
+        await sleepNow();
+        const where = await say("Where is the invented ladder?");
+        test.info().annotations.push({ type: "recall", description: JSON.stringify(where.calls.map((c) => [c.name, c.args?.ask, (c.result?.text || "").slice(0, 120)])) + " | " + where.reply });
+        expect(where.calls.filter((c) => ["memory", "recall"].includes(c.name) && c.result?.status === "done").map((c) => c.name),
+          "looked up in her memory (memory or recall), not from the conversation before").not.toEqual([]);
+        expect(where.reply, "her answer (a lookup)").toMatch(/garage/i);
+        // CONTROL: a thing never kept is not given a place
+        const none = await say("And where is the invented red umbrella?");
+        test.info().annotations.push({ type: "never kept", description: none.reply });
+        expect(none.reply, "no place for what was never kept").not.toMatch(/\b(under|behind|in the|on the|next to)\b|garage/i);
+      } finally { await forgetInvented(page, layout); }
+    });
+
+    // S9 routines (the user, 2026-12-19): set by her words (a moment and a stored call), kept on the person's yes, listed,
+    // run at its moment, removed; her own routines (sleep, wake) stay. Its step a 5-minute timer, cancelled after (no ring)
+    test("S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay", async ({ page }) => {
+      test.skip(quiet(), "quiet hours by the real clock: a routine's run is not started from 22:00 to 08:00");
       await shell(page, layout);
       const seq = await logSeq();
-      const r = await voiceTurn("Remind me next time to call the invented plumber.");
-      test.info().annotations.push({ type: "house", description: JSON.stringify(r.calls.map((c) => [c.name, c.result?.status])) + " | " + r.reply });
-      expect(r.calls.filter((c) => c.result?.status === "done").map((c) => c.name), "nothing done of it").toEqual([]);
-      expect(setFor(seq, "plumber"), "no timer from REMIND").toBeFalsy();
-      expect(r.reply, "the refusal in words: no promise to remind").not.toMatch(/\bI('ll| will)\b.*\bremind\b|\bnoted\b|make a note/i);
+      const t = herNow(); t.setSeconds(0, 0); t.setMinutes(t.getMinutes() + (herNow().getSeconds() > 30 ? 3 : 2));
+      const at = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+      const mine = (e) => /invented/i.test(e.id || "") || /invented/i.test(e.def?.name || "");
+      try {
+        const made = await say(`Make a routine called invented check: at ${at}, set a timer for five minutes for the invented soup.`);
+        // routines are the household's skill (its routines card, revisor 2026-12-19): a Nina with personality's image alone has none
+        test.skip(!made.calls.some((c) => c.name === "home_routines"), `no routines card here (household's skill): ${JSON.stringify(made.calls.map((c) => [c.name, c.args?.intent, c.result?.status]))} | ${made.reply}`);
+        const p = call(made, "home_routines");
+        test.info().annotations.push({ type: "proposed", description: `${at}: ${JSON.stringify(p.args)} | ${p.result?.text?.slice(0, 160)}` });
+        call(await say("Yes, keep it."), "home_routines");
+        await expect.poll(() => routines(seq).some((e) => e.kind === "armed" && mine(e)), { message: "kept (armed) on her yes" }).toBe(true);
+
+        const list = await say("What routines do I have?");
+        expect(call(list, "home_routines").result?.text, "listed").toMatch(/invented check/i);
+
+        const tseq = await logSeq();
+        await expect.poll(() => routines(seq).some((e) => e.kind === "started" && mine(e)), { message: `run at ${at}`, timeout: 240_000, intervals: [5000] }).toBe(true);
+        await expect.poll(() => !!setFor(tseq, "soup"), { message: "its step: the soup's timer set", timeout: 60_000 }).toBe(true);
+        test.info().annotations.push({ type: "run", description: JSON.stringify(routines(seq).filter((e) => mine(e) || e.run).map((e) => [e.kind, e.card, e.status, (e.text || "").slice(0, 80)])) });
+
+        const del = await say("Delete the invented check routine.");
+        expect(del.calls.some((c) => c.name === "home_routines"), `"Delete the invented check routine.": ${JSON.stringify(del.calls.map((c) => [c.name, c.result?.status]))}`).toBe(true);
+        await consent(del);
+        await expect.poll(() => routines(seq).some((e) => ["retired", "disarmed"].includes(e.kind) && mine(e)), { message: "removed" }).toBe(true);
+        const after = await say("What routines do I have now?");
+        const text = call(after, "home_routines").result?.text || "";
+        expect(text, "gone from her routines").not.toMatch(/invented check/i);
+        expect(routines(seq).filter((e) => ["retired", "disarmed"].includes(e.kind) && !mine(e)).map((e) => e.id), "CONTROL: her own routines untouched").toEqual([]);
+        expect(text, "CONTROL: her own routines still listed").toMatch(/sleep|wake/i);
+      } finally {
+        if (routines(seq).some((e) => e.kind === "armed" && mine(e)) && !routines(seq).some((e) => ["retired", "disarmed"].includes(e.kind) && mine(e)))
+          await consent(await voiceTurn("Delete the invented check routine.", 60_000));
+        await voiceTurn("Cancel all the timers.", 30_000);
+      }
     });
   });
 }
