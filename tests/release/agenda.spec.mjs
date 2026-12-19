@@ -126,6 +126,9 @@ const openTasks = async () => ((await deskState()).lists.find((l) => l.title ===
 async function tasksPanel(page, layout) {
   const tasks = await openPanel(page, layout, "tasks");
   await expect(tasks.locator(".head .title")).toBeVisible();
+  // its list read once it is loaded (its "…" gone): read at once, a panel opened afresh on each poll was always read
+  // empty (G6 on Pascal, 2026-12-19: the eight items drawn, "on her to-do list" false for 30 s)
+  await expect(tasks.locator(".list > .empty", { hasText: /^…$/ }), "her Tasks panel loaded").toHaveCount(0, { timeout: 15_000 });
   return tasks;
 }
 const listed = async (tasks) => (await tasks.locator(".list > .item").allTextContents()).map((t) => t.toLowerCase());
@@ -301,10 +304,14 @@ for (const layout of LAYOUTS) {
         expect(await onList(page, layout, other), "CONTROL: the other task stays").toBe(true);
         expect((await listed(again)).some((t) => other.test(t)), "CONTROL: the panel still lists it").toBe(true);
       } finally {
-        if (!DESK) { // a real account's list: the invented items taken off, by her words as a person would
-          for (const w of ["I sent the invented contract, take it off my to-do list.", "Take buy invented batteries off my to-do list."])
-            if (await onList(page, layout, w.includes("contract") ? /invented contract/ : /invented batteries/)) await consent(await voiceTurn(w, 60_000));
-          test.info().annotations.push({ type: "left on the phone's list", description: JSON.stringify((await listed(await tasksPanel(page, layout))).filter((t) => /invented/.test(t))) });
+        if (!DESK) { // a real account's list: every invented item taken off, by her words as a person would, one a yes
+          // (her own lists read decides, not her panel: a panel misread left twelve on Pascal's account, 2026-12-19)
+          const left = async () => ((await voiceTurn("What's on my to-do list?", 60_000)).calls.find((c) => c.name === "lists")?.result?.text || "");
+          for (let i = 0, l = await left(); i < 12 && /invented (batteries|contract)/i.test(l); i++, l = await left()) {
+            const w = /invented contract/i.test(l) ? "Take send the invented contract off my to-do list." : "Take buy invented batteries off my to-do list.";
+            await consent(await voiceTurn(w, 60_000));
+          }
+          test.info().annotations.push({ type: "left on the list", description: (await left()).slice(0, 200) });
         }
       }
     });

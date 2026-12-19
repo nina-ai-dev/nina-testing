@@ -32,6 +32,13 @@ const searchOff = () => {
   const y = fs.readFileSync(`${DIR}/nina/nina.yaml`, "utf8");
   return /^search:\s*\n\s+enabled:\s*false/m.test(y) || /^search:\s*\{\s*enabled:\s*false/m.test(y);
 };
+// her searches' own backends in her config (search: searxng or models): a real Nina's (Pascal's SearXNG and grounding,
+// 2026-12-19) answers a web question with no search plugin; a harness's has none, and T2 is that case
+const ownBackend = () => {
+  if (!DIR) return false;
+  const y = fs.readFileSync(`${DIR}/nina/nina.yaml`, "utf8"), m = y.match(/^search:[^\n]*\n((?:[ \t]+.*\n|[ \t]*\n)*)/m);
+  return !!m && /^\s+(searxng|models):\s*\S/m.test(m[1]);
+};
 // her settings once her panel answers again (an install or an uninstall ends her where her service starts her again)
 async function back(ms = 120_000) {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(2000)) try { const s = await settings(); if (s.market) return s; } catch {}
@@ -105,7 +112,7 @@ test.describe("T2 her web search", () => {
 
   test("CONTROL search not installed: a web question is never a web_search that fails", async () => {
     // a desktop (no grounding models) offers web_search with nothing to ask: it fails every time (T2, 2026-12-19)
-    test.fail(!!DIR, "T2: with search on and no search plugin, web_search is offered with no backend and fails");
+    test.fail(!!DIR && !ownBackend(), "T2: with search on and no search plugin, web_search is offered with no backend and fails");
     await haveSearch(false);
     const { web, log } = await ask(ASKS.absent);
     test.skip(!web.length, "she called no web_search (answered from her own knowledge): the case did not run");

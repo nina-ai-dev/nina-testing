@@ -47,21 +47,24 @@ test.describe("R2 settings: changed and restored through her cards", () => {
       await expect.poll(async () => (await settings()).dnd?.on, "her state: on").toBe(true);
       await card.locator(".dndadd").click();
       await expect.poll(async () => (await settings()).dnd?.spans, "her state: the time added")
-        .toEqual([expect.objectContaining({ from: "22:00", to: "07:00" })]);
+        .toEqual([...(s0.spans || []), expect.objectContaining({ from: "22:00", to: "07:00" })]);
       // the page opened again draws both
       card = (await settingsPage(page)).locator("nina-settings-card");
       await expect(card.locator(".dndw"), "drawn again: on").toBeChecked();
-      await expect(card.locator(".dndspan"), "drawn again: one time").toHaveCount(1);
-      await expect(card.locator(".dndspan .from")).toHaveValue("22:00");
-      await expect(card.locator(".dndspan .to")).toHaveValue("07:00");
+      // a person's own spans stay (a real Nina's: Pascal's 12:00–07:00, switched off); the added one is the last
+      const n0 = (s0.spans || []).length, added = card.locator(".dndspan").nth(n0);
+      await expect(card.locator(".dndspan"), "drawn again: the time added").toHaveCount(n0 + 1);
+      await expect(added.locator(".from")).toHaveValue("22:00");
+      await expect(added.locator(".to")).toHaveValue("07:00");
       // back, by the same controls
-      await card.locator(".dndspan .rm").click();
-      await expect.poll(async () => (await settings()).dnd?.spans || [], "her state: the time taken out").toEqual([]);
+      await added.locator(".rm").click();
+      await expect.poll(async () => (await settings()).dnd?.spans || [], "her state: the time taken out").toEqual(s0.spans || []);
       await card.locator(".dndw").click();
       await expect.poll(async () => (await settings()).dnd?.on, "her state: off again").toBe(false);
       expect(sent, "the card's actions").toEqual(expect.arrayContaining(["dnd", "dnd_spans"]));
     } finally {
-      await doAction("dnd_spans", "[]");
+      // as before: her spans as they were (it once set "[]" and wiped Pascal's own, G6 2026-12-19), do-not-disturb off
+      await doAction("dnd_spans", JSON.stringify(s0.spans || []));
       await doAction("dnd", "off");
     }
   });
@@ -117,16 +120,23 @@ test.describe("R2 settings: changed and restored through her cards", () => {
     try {
       let card = (await settingsPage(page)).locator("nina-bubble-card");
       await expect(card.locator(".r"), "drawn: its size").toContainText(`${b0.toFixed(1)} m`);
+      // at her farthest (a calibrated bubble's limit: Pascal's 2.56 m, 2026-12-19) + has nowhere to go: − first, then +
       await card.locator(".plus").click();
-      await expect.poll(async () => (await state()).prefs?.bubble, "her prefs: further").toBeGreaterThan(b0);
+      await new Promise((r) => setTimeout(r, 1500));
+      const atMax = Math.abs((await state()).prefs?.bubble - b0) < 0.01;
+      test.info().annotations.push({ type: "bubble", description: `${b0} m${atMax ? ": her farthest, so − then +" : ""}` });
+      const [there, back] = atMax ? [".minus", ".plus"] : [".plus", ".minus"];
+      if (atMax) await card.locator(there).click();
+      await expect.poll(async () => (await state()).prefs?.bubble, `her prefs: ${atMax ? "nearer" : "further"}`)[atMax ? "toBeLessThan" : "toBeGreaterThan"](b0);
       const b1 = (await state()).prefs.bubble;
       card = (await settingsPage(page)).locator("nina-bubble-card");
       await expect(card.locator(".r"), "drawn again: the new size").toContainText(`${b1.toFixed(1)} m`);
-      await card.locator(".minus").click();
+      await card.locator(back).click();
       await expect.poll(async () => Math.abs((await state()).prefs?.bubble - b0), "her prefs: as before").toBeLessThan(0.01);
       expect(sent, "the card's actions").toEqual(expect.arrayContaining(["louder", "quieter"]));
     } finally {
       for (let i = 0; i < 3 && (await state()).prefs?.bubble > b0 + 0.01; i++) await doAction("quieter");
+      for (let i = 0; i < 3 && (await state()).prefs?.bubble < b0 - 0.01; i++) await doAction("louder");
     }
   });
 

@@ -104,6 +104,9 @@ export async function typedTask(goal, wait = 300_000) {
   try {
     const since = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
     const r = await doAction("task", goal);
+    // her panel's typed goals are a harness's (tasks.typed: office.sh); a real Nina (Pascal's house) has none: the case
+    // that needs one skips, saying so (G6, 2026-12-19: three P5 cases and R1's timer failed on it)
+    if (/no action "task"/.test(r.error || "")) test.skip(true, `no typed goals on this Nina (tasks.typed, a harness's): ${r.error}`);
     if (r.error) return { error: r.error, end: "not started: " + r.error, calls: [] };
     let id = "", seen = since;
     const calls = [];
