@@ -7,7 +7,7 @@
 // replaced, with how), never by her words. Answers in words (the voice's choose, its quote, the gate) need her voice's
 // model, which the release check does not reach (no web): they are lab cases (the explore runs' report on the subject).
 import fs from "node:fs";
-import { test, expect, open, DIR, doAction, settings, typedTask, ready, herDb, noDesk } from "./release.mjs";
+import { test, expect, open, DIR, DESK, doAction, settings, typedTask, ready, herDb, noDesk } from "./release.mjs";
 
 // the invented desk, through her panel (plugin_call), read back from its data folder (as R1's desk)
 const deskData = () => `${DIR}/.local/share/nina/plugins-data/google-services`;
@@ -58,7 +58,7 @@ async function tap(page, c, option) {
 
 test.describe("R9 choice cards: which one, on an invented desk", () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!DIR, noDesk);
+    test.skip(!DESK, noDesk);
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
     await ready("google-services");
@@ -137,7 +137,7 @@ test.describe("R9 choice cards: which one, on an invented desk", () => {
 
 test.describe("R9 choice cards: a held removal waits for the person's yes", () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!DIR, noDesk);
+    test.skip(!DESK, noDesk);
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
     await ready("google-services");

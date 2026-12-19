@@ -6,7 +6,7 @@
 // The house stage (PREMISES=house) runs the home cases; the desk and timer cases run wherever the desk is. Every test
 // takes the page fixture: release.mjs refuses there any Nina that is not a throwaway one (never the house's, 8770).
 import fs from "node:fs";
-import { test, expect, DIR, doAction, settings, typedTask, ready } from "./release.mjs";
+import { test, expect, DIR, doAction, settings, typedTask, ready, DESK, noDesk } from "./release.mjs";
 
 const HA = `http://127.0.0.1:${process.env.FAKEHA_PORT || 18893}`;
 const token = () => fs.readFileSync(`${DIR}/fakeha.token`, "utf8").trim();
@@ -104,7 +104,7 @@ const WORLD = { now: "2027-03-08 09:00", zone: "Europe/Berlin", speed: 1, calend
 
 test.describe("R1 desk: her calendar and tasks on an invented desk", () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
+    test.skip(!DESK, noDesk);
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
     await ready("google-services");

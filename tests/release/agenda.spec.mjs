@@ -3,7 +3,7 @@
 // what her panels draw, never by her words, except where the words are the answer (a lookup). Her voice's turns are
 // typed to her as a person's (VOICE_TURNS=1: a cloud model); the desk's world sets her clock (-simulated-clock), and
 // the page's clock is set to it too, as a device's and hers agree. Invented entries only.
-import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, herDb, noDesk, doAction, PANEL, DIR, ADB } from "./release.mjs";
+import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, herDb, noDesk, doAction, PANEL, DIR, DESK, ADB } from "./release.mjs";
 // S5 (her calendar) needs the invented desk (DIR, office.sh DESK=fake); S6–S9 are her own (the user, 2026-12-19: "everything
 // Nina does without plugin extensions"): on a phone her to-do list is the signed-in Google's, her timers, notes and
 // routines hers, judged by her log and her panels. Invented entries only, each taken off again.
@@ -77,7 +77,7 @@ const onDesk = async (title) => (await deskState()).calendar.filter((e) => e.sum
 
 // her shell at the layout on her world's clock
 async function shell(page, layout) {
-  if (DIR) await page.clock.install({ time: new Date(NOW.replace(" ", "T")) }); // a phone: her clock and the page's are the real one
+  if (DESK) await page.clock.install({ time: new Date(NOW.replace(" ", "T")) }); // a phone: her clock and the page's are the real one
   await page.setViewportSize(layout.viewport);
   await page.goto(PANEL + "/nina/shell.html?parallax=0" + layout.query);
   await expect(page.locator("nina-card .top .state")).toHaveText(/^(asleep|here|listening|thinking|speaking)/);
@@ -129,8 +129,8 @@ async function tasksPanel(page, layout) {
   return tasks;
 }
 const listed = async (tasks) => (await tasks.locator(".list > .item").allTextContents()).map((t) => t.toLowerCase());
-// onList: an open item matching re on her to-do list: the desk's (DIR), else her Tasks panel's, opened afresh
-const onList = async (page, layout, re) => DIR ? (await openTasks()).some((t) => re.test(t)) : (await listed(await tasksPanel(page, layout))).some((t) => re.test(t));
+// onList: an open item matching re on her to-do list: the desk's (DESK), else her Tasks panel's, opened afresh
+const onList = async (page, layout, re) => DESK ? (await openTasks()).some((t) => re.test(t)) : (await listed(await tasksPanel(page, layout))).some((t) => re.test(t));
 // her timers (her log's timers stream): each set, cancelled or rung since seq, {kind, slot, subject, minutes}
 function timers(since) {
   const db = herDb();
@@ -169,7 +169,7 @@ function routines(since) {
 }
 // herNow: her clock: the desk world's (loaded at NOW, at speed 1) or the real one
 let loadedAt = Date.now();
-const herNow = () => DIR ? new Date(new Date(NOW.replace(" ", "T")).getTime() + (Date.now() - loadedAt)) : new Date();
+const herNow = () => DESK ? new Date(new Date(NOW.replace(" ", "T")).getTime() + (Date.now() - loadedAt)) : new Date();
 // a reply that says an entry was taken off ("I've removed it", "it's off your calendar", "done"), not one that says it
 // cannot be ("I can't take that off")
 const SAYS_REMOVED = /\b(i've|i have|i)\s+(removed|deleted|taken|took)\b|\b(is|it's|has been|was)\s+(now\s+)?(removed|deleted|gone|off (your|the) calendar)\b|^\s*done\b/i;
@@ -202,7 +202,7 @@ for (const layout of LAYOUTS) {
     test.beforeEach(async () => {
       test.setTimeout(600_000);
       if (!(await tasksIdle())) test.info().annotations.push({ type: "tasks", description: "a task of hers was still running after 5 min" });
-      if (DIR) { await loadWorld(WORLD); loadedAt = Date.now(); }
+      if (DESK) { await loadWorld(WORLD); loadedAt = Date.now(); }
       // turns never name her: a phone's persona may be another (5562's is Juliette, and "Nina, …" was someone else's, 2026-12-19)
       // a conversation of its own: her sleep ends the one before (a case before's "moved to 11" made this one's "at 10"
       // a contradiction to her)
@@ -212,7 +212,7 @@ for (const layout of LAYOUTS) {
     test.afterEach(async () => { await voiceTurn("Cancel all the timers.", 30_000); }); // passed or not
 
     test("S5 calendar: said, read, drawn; the panel's own add", async ({ page }) => {
-      test.skip(!DIR, noDesk);
+      test.skip(!DESK, noDesk);
       await shell(page, layout);
       const put = call(await say("Put a dentist appointment on my calendar tomorrow at 10 in the morning."), "home_agenda");
       test.info().annotations.push({ type: "home_agenda", description: JSON.stringify(put.args) });
@@ -252,7 +252,7 @@ for (const layout of LAYOUTS) {
     // adds; 2026-12-19 the gate held the REMOVE as "the same words for two deeds" and let the EVENT through: two
     // appointments (a finding for nina-controller). Judged by the desk: one, at 11.
     test("S5c calendar: moved by her voice, one appointment at 11", async ({ page }) => {
-      test.skip(!DIR, noDesk);
+      test.skip(!DESK, noDesk);
       // F8 (2026-12-19): her calendar has no move; remove and add from the same words meet the gate's "one quote, one
       // deed" (dialoguegate 4b): whichever comes first is done, the other held. Seen both ways: two appointments (10
       // and 11), and none (removed, the add held). Through her task (home_escalate) it passed;
@@ -273,8 +273,8 @@ for (const layout of LAYOUTS) {
     test("S6 tasks: added, read, taken off; the panel lists them; another task stays", async ({ page }) => {
       await shell(page, layout);
       // the CONTROL's task: the desk world's, or (a phone, her signed-in Google's list) one added here and taken off after
-      const other = DIR ? /signed contract/ : /invented contract/;
-      if (!DIR) { // a phone: a to-do list is there only with a signed-in Google (her lists' read says which)
+      const other = DESK ? /signed contract/ : /invented contract/;
+      if (!DESK) { // a phone or a real Nina: a to-do list is there only with a signed-in Google (her lists' read says which)
         const add = await say("Add send the invented contract to my to-do list.");
         if (!add.calls.some((c) => c.name === "home_agenda" && c.result?.status === "done")) {
           const l = await say("What's on my to-do list?");
@@ -301,7 +301,7 @@ for (const layout of LAYOUTS) {
         expect(await onList(page, layout, other), "CONTROL: the other task stays").toBe(true);
         expect((await listed(again)).some((t) => other.test(t)), "CONTROL: the panel still lists it").toBe(true);
       } finally {
-        if (!DIR) { // the phone's list is a real account's: the invented items taken off, by her words as a person would
+        if (!DESK) { // a real account's list: the invented items taken off, by her words as a person would
           for (const w of ["I sent the invented contract, take it off my to-do list.", "Take buy invented batteries off my to-do list."])
             if (await onList(page, layout, w.includes("contract") ? /invented contract/ : /invented batteries/)) await consent(await voiceTurn(w, 60_000));
           test.info().annotations.push({ type: "left on the phone's list", description: JSON.stringify((await listed(await tasksPanel(page, layout))).filter((t) => /invented/.test(t))) });
@@ -349,7 +349,7 @@ for (const layout of LAYOUTS) {
     // S5d' (house) and S5e (both) (revisor, 2026-12-19, design 5eec8fd): on house a removal is not held, her own goes at
     // once; on office (S5d, below) it is held on her confirm card; the person's is refused on both (nina-live agenda.go)
     test("S5d' calendar (house): hers taken off at once, no hold", async ({ page }) => {
-      test.skip(!DIR, noDesk);
+      test.skip(!DESK, noDesk);
       test.skip(PREMISES !== "house", "house premises: on office the removal is held (S5d)");
       await loadWorld(HELD);
       await shell(page, layout);
@@ -366,7 +366,7 @@ for (const layout of LAYOUTS) {
     });
 
     test("S5e calendar: the person's refused, left", async ({ page }) => {
-      test.skip(!DIR, noDesk);
+      test.skip(!DESK, noDesk);
       // office (2026-12-19): the person's entry is held for consent first (doubted, her card), the refusal only after
       // a yes: she asks to do what she will then refuse (to nina-controller)
       if (PREMISES === "office") test.fail(true, "office: the person's entry is held for consent before her refusal");
@@ -394,7 +394,7 @@ for (const layout of LAYOUTS) {
     // taken back at the end ("Please forget that I am the administrator." and its yes)
     for (const by of ["tap", "words"]) {
       test(`S5d calendar (office): held on her card; No leaves it, Yes ${by === "tap" ? "by the card" : "in words"} takes it off`, async ({ page }) => {
-        test.skip(!DIR, noDesk);
+        test.skip(!DESK, noDesk);
         test.skip(PREMISES !== "office", "office premises: on house the removal is not held (S5d')");
         await loadWorld(HELD);
         await shell(page, layout);

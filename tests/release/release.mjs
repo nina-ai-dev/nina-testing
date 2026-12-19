@@ -216,10 +216,15 @@ export const logSeq = async () => (await readLog("select coalesce(max(seq), 0) m
 export const turnsSince = async (seq) => (await readLog("select data from events where seq > ? and stream = 'dialog' and kind in ('typed', 'turn') order by seq", seq)).map((r) => JSON.parse(r.data).text);
 
 // the invented desk (office.sh DESK=fake), through her panel (plugin_call), read back from its data folder (as R1's)
-export const noDesk = ADB ? "a phone's desk is the person's real Google account: these cases need the invented desk (office.sh DESK=fake) to load a world, change it and judge it"
+// DESK: the invented desk is here (office.sh DESK=fake: its fakedesk in the harness's sources.txt). A local target that
+// is a real Nina (Pascal's house, RELEASE_DIR for her log) has the person's Google in its place: no world is ever loaded
+// into it (2026-12-19)
+export const DESK = !!DIR && (() => { try { return fs.readFileSync(`${DIR}/sources.txt`, "utf8").includes("fakedesk"); } catch { return false; } })();
+export const noDesk = !DESK && DIR ? "no invented desk here (office.sh DESK=fake): this Nina's Google is a person's real account"
+  : ADB ? "a phone's desk is the person's real Google account: these cases need the invented desk (office.sh DESK=fake) to load a world, change it and judge it"
   : "no RELEASE_DIR: the invented desk's data folder, a local target's";
 export async function desk(path, body, file) {
-  if (!DIR) throw new Error(noDesk);
+  if (!DESK) throw new Error(noDesk);
   const data = `${DIR}/.local/share/nina/plugins-data/google-services`;
   fs.rmSync(`${data}/${file}`, { force: true });
   await doAction("plugin_call", JSON.stringify({ plugin: "google-services", path, body }));
