@@ -4,7 +4,6 @@
   "remove(record)": "kitchen,google-services",
   "add(record)": "kitchen,google-services",
   "set(supply)": "kitchen",
-  "set(plan)": "kitchen",
   "remove(entry)": "kitchen,google-services",
   "add(appointment)": "google-services",
   "invite(person)": "google-services",
@@ -12,13 +11,14 @@
   "revise(document)": "google-services",
   "publish(record)": "google-services"
  },
- "unreached": [],
+ "unreached": [
+  "plan_meal"
+ ],
  "evening": {
   "owner add(entry)": "go",
   "owner remove(record)": "held",
   "owner add(record)": "go",
   "owner set(supply)": "go",
-  "owner set(plan)": "held",
   "owner remove(entry)": "held",
   "owner add(appointment)": "go",
   "owner invite(person)": "go",
@@ -29,7 +29,6 @@
   "guest remove(record)": "turned_away",
   "guest add(record)": "turned_away",
   "guest set(supply)": "turned_away",
-  "guest set(plan)": "turned_away",
   "guest remove(entry)": "turned_away",
   "guest add(appointment)": "turned_away",
   "guest invite(person)": "turned_away",
@@ -40,7 +39,6 @@
   "nina remove(record)": "doubted",
   "nina add(record)": "go",
   "nina set(supply)": "go",
-  "nina set(plan)": "doubted",
   "nina remove(entry)": "doubted",
   "nina add(appointment)": "go",
   "nina invite(person)": "go",

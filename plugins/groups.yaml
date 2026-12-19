@@ -23,8 +23,8 @@ groups:
     title: "the kitchen and what the house is provisioned with"
     plugins: [kitchen, google-services]
     field: provisioning
-    coming:
-      note_level: "kitchen 0.5.0 (kitchen_note: set supply), not yet released (claudia, 2026-12-19, s-e9fa3bef)"
+    known:
+      plan_meal: "Mealie's meal plan, taken out of kitchen 0.6.0: the user, 2026-12-20, 'We deprecated those in design' (Mealie, Grocy) (metis-releaser, s-e9fa3bef; for nina-controller's review)"
   office:
     title: "the office and travel"
     plugins: [personality, travel]
