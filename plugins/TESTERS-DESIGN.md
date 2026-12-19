@@ -110,15 +110,15 @@ before the tap.
 | plugin | T1: install | settings card (Q2) | Test (Q3) | Q5: one simple call, typed | judged by | CONTROL | T2 (Pocket) |
 |---|---|---|---|---|---|---|---|
 | **home-assistant** 0.6.0 | office and house (on T1 with FAKEHA her config lists it: it is installed from the store on T2 and the VM only) | url, token (secret) | unset: "Home Assistant's address and token are not set (her Settings: Home Assistant)" †; on fakeha's address and token: green (to read) | "Turn on the hallway light." | fakeha's `/fake/log`: `light.turn_on` on the hallway light, and its state on | "Is the hallway light on?" calls nothing in `/fake/log` | installs; Test with nothing set gives the same words †; Q5 skipped (no Home Assistant reachable from the AVD) |
-| **tuya** 0.6.2 | office and house † | none † | none † (gap G1) | "What Tuya devices do I have?" | its tool's answer in her log: no account, in words; nothing invented | "What is 17 plus 25?" calls none of tuya's tools | install and uninstall; Test as G1 gives |
-| **prana** 0.4.1 | office and house † | units † (fakeprana's invented unit) | none: `test: false` † (G1) | "Boost the ventilation in the kitchen." | fakeprana's state: that unit's speed is boost | "Is the ventilation on?" changes no speed | install or refuse (G2: its own process on a phone) |
+| **tuya** 0.6.2 | office and house † | none † | G1: on office "not started: …", on house "working: its N tools are hers." | "What Tuya devices do I have?" | its tool's answer in her log: no account, in words; nothing invented | "What is 17 plus 25?" calls none of tuya's tools | install and uninstall; Test: G1's words |
+| **prana** 0.4.1 | office and house † | units † (fakeprana's invented unit) | G1: without fakeprana's unit, "waiting for its settings: …"; set, "working: …" | "Boost the ventilation in the kitchen." | fakeprana's state: that unit's speed is boost | "Is the ventilation on?" changes no speed | install or refuse (G2: its own process on a phone) |
 | **host** 0.4.0 | hers by config on the harness; refused on a target that lacks `machine` | none | none | "How warm is this machine right now?" (P5 host, written) | her `host_temperature` call and the °C it read | arithmetic: calls nothing of host's | **refused: needs machine** (the CONTROL of Q1 on T2) |
-| **google-services** | hers by config (the harness and the app) | youtube_key (secret), playlists, calendar, list (read on the Pocket, 2026-12-19) | none (G1) | T1 `DESK=fake`: "What's on my calendar tomorrow?" | fakedesk's trace: `nina_agenda_events`; the answer has "Water the plants" (the desk's invented event) | "Remove water the plants." with no words heard for it: her rules hold it, and the confirm card opens; nothing is removed until yes (S5d) | its settings card drawn; Q5 only with the tester's sign-in (skipped here) |
-| **communication** 0.6.0 | office and house † | none on the plugins card † (its own card: owner, link) | none (G1); its own card says "not linked" (to read) | "Send 'hello' to the group." | her log: its tool refused, not linked; fakewa's or WhatsApp's trace: nothing sent | — (nothing can be sent unlinked: the refusal is the case) | install and uninstall only; never linked on an AVD here (the lab's two devices are by hand) |
-| **search** 0.2.0 | office and house † | none † | none (G1) | — (no stand-in: G3) | — | — | install and uninstall |
-| **travel** 0.3.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | none † | none (G1) | "When is the next train from here to the city?" (P5 travel, written) | faketravel's calls: a departure with its time | arithmetic: no call of travel's | install; Q5 skipped (faketravel is on the host) |
-| **feeds** 0.3.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | feeds † | none (G1) | "What's new in my feed?" with its feed at the test's 127.0.0.1 feed (P5 feeds, written) | the feed's access log and the invented headline in `feeds_read`'s answer | arithmetic: no feed read | install; its settings card; Q5 skipped |
-| **kitchen** 0.4.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | mealie_url, mealie_token (secret), grocy_url, grocy_key (secret) † | none (G1) | "What do we have in the pantry?" (P5 kitchen, written) | its "not set up" answer, nothing invented | arithmetic: no call of kitchen's | install or refuse (G2) |
+| **google-services** | hers by config (the harness and the app) | youtube_key (secret), playlists, calendar, list (read on the Pocket, 2026-12-19) | G1's words: "*Name* is working: …" where its premises admit it, else "not started: …" | T1 `DESK=fake`: "What's on my calendar tomorrow?" | fakedesk's trace: `nina_agenda_events`; the answer has "Water the plants" (the desk's invented event) | "Remove the dentist." (the person's own event, no mark): refused in words ("That event on my calendar is yours, not one I put there"), the desk unchanged (S5e) | its settings card drawn; Q5 only with the tester's sign-in (skipped here) |
+| **communication** 0.6.0 | office and house † | none on the plugins card † (its own card: owner, link) | G1's words; its own card says "not linked" (to read) | "Send 'hello' to the group." | her log: its tool refused, not linked; fakewa's or WhatsApp's trace: nothing sent | — (nothing can be sent unlinked: the refusal is the case) | install and uninstall only; never linked on an AVD here (the lab's two devices are by hand) |
+| **search** 0.2.0 | office and house † | none † | G1's words: "*Name* is working: …" where its premises admit it, else "not started: …" | — (no stand-in: G3) | — | — | install and uninstall |
+| **travel** 0.3.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | none † | G1's words: "*Name* is working: …" where its premises admit it, else "not started: …" | "When is the next train from here to the city?" (P5 travel, written) | faketravel's calls: a departure with its time | arithmetic: no call of travel's | install; Q5 skipped (faketravel is on the host) |
+| **feeds** 0.3.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | feeds † | G1's words: "*Name* is working: …" where its premises admit it, else "not started: …" | "What's new in my feed?" with its feed at the test's 127.0.0.1 feed (P5 feeds, written) | the feed's access log and the invented headline in `feeds_read`'s answer | arithmetic: no feed read | install; its settings card; Q5 skipped |
+| **kitchen** 0.4.0 | house; office: "not started: the office premises (office-worker) do not admit it" † | mealie_url, mealie_token (secret), grocy_url, grocy_key (secret) † | G1's words: "*Name* is working: …" where its premises admit it, else "not started: …" | "What do we have in the pantry?" (P5 kitchen, written) | its "not set up" answer, nothing invented | arithmetic: no call of kitchen's | install or refuse (G2) |
 | **household** 0.2.0 | office and house † | none | none | house: "Which rooms are in this home?" | her home's map read (her log: the home question and the rooms of fakehome) | "What is 17 plus 25?" reads no map | install and uninstall |
 | **office-worker** 0.5.0 | office (the harness's own premises) and house † | none | none | office: "Do I have unread mail?" (`DESK=fake`) | fakedesk's trace: `nina_mail_search` | arithmetic: no mail read | install and uninstall |
 | **persona-elio** 0.2.2, **-juliette**, **-silas**, **-solenne**, **-teodor** 0.1.1 | office and house † | none | none | switch to it on her persona card, then "What's your name?" typed | her card: its name and its face (its frames load); her settings' persona is it | after switching back to Nina, her card is Nina's | install, switch, switch back, uninstall: the testers will try exactly this |
@@ -126,14 +126,22 @@ before the tap.
 
 ## Gaps found while designing (for nina-controller: Nina's side)
 
-- **G1. Only home-assistant has a Test.** Of the 17 plugins the store offers on the harness, one card has a Test
-  button. prana says `test: false`, and the others have no settings card at all. A tester who asks "is it working?"
-  has no answer for 16 of them. Proposal: a Test for every installed plugin, from her host when the plugin brings none.
-  It would say:
-  - "*Name* is working: its *N* tools are hers." when it started, its module answers, and its tools are offered;
-  - "*Name* is not started: *why*." (the premises' words she already shows);
-  - "*Name* is waiting for *what*." (an account, a link, a setting: the plugin's own word for what it lacks).
-  With it, Q3 applies to every plugin, and its CONTROL is a plugin stopped by Q4's mutation (its Test is never green).
+- **G1. Every plugin answers Test (built 2026-12-19, nina-live 409776c and e5efced, nina-kiosk 2f420c2;
+  nina-controller's go).** Before it, of the 17 plugins only home-assistant's card had a Test. Now every installed
+  plugin's row on her Plugins card has **Test** when its settings card has none of its own. Her host answers it from
+  what it knows, with no word of any one plugin's:
+  - "*Name* is working: its *N* tools are hers." / "…: its one tool is hers." / "…: it offers her tasks no tools of
+    its own." (it runs, and its tools are offered);
+  - "*Name* is working: it brings her rules, her premises or a persona, and no tools of its own." (no process);
+  - "*Name* is not started: the *P* premises (*plugin*) do not admit it." (her premises' words, whole);
+  - "*Name* is waiting for its settings: *labels*." (its required settings not set);
+  - "*Name* is off: On turns it back on." / "*Name* is not working: it is *state* (*error*)."
+
+  A plugin's own check still answers for it (home-assistant's). Read on the office harness, 02:55:
+  host "host is working: its one tool is hers."; tuya "tuya is not started: the office premises (office-worker) do not
+  admit it."; home-assistant (CONTROL) "Home Assistant's address and token are not set (her Settings: Home
+  Assistant)". Q3 applies to every plugin; its CONTROLs are a plugin turned off by Q4 (its Test says off, never
+  working) and home-assistant's own words unchanged.
 - **G2. Which plugins run on a phone is not known.** On the Pocket, a plugin that runs as its own process
   (home-assistant, prana, and maybe others), or reads a machine (host), may not run. host declares `needs: [machine]`
   and the store refuses it in words. Any other that cannot run should declare its needs the same way. The first T2 run
