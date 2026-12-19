@@ -14,7 +14,10 @@ const FAKEWEB = `http://127.0.0.1:${process.env.FAKEWEB_PORT || 18895}`;
 // a phone asks the real web (Met.no, Radio Browser), unless her config names this machine's fakeweb at the emulator's
 // address for it (10.0.2.2): a lab edit of the app's files/nina/nina.yaml (services.weather.url; its own assets come
 // back only at the next install), reports/RELEASE-EMULATOR-2026-12-19.md
-const phoneAsksFakeweb = () => { try { return String(adbApp(["cat", "files/nina/nina.yaml"])).includes(`http://10.0.2.2:${new URL(FAKEWEB).port}/`); } catch { return false; } };
+const phoneConfig = () => { try { return String(adbApp(["cat", "files/nina/nina.yaml"])); } catch { return ""; } };
+const phoneAsksFakeweb = () => phoneConfig().includes(`http://10.0.2.2:${new URL(FAKEWEB).port}/`);
+// her radio's directory there too (music.directory; fakeweb names the station's stream at the address it is asked on)
+const phoneRadioAtFakeweb = () => new RegExp(`^  directory: http://10\\.0\\.2\\.2:${new URL(FAKEWEB).port}\\b`, "m").test(phoneConfig());
 const fakeweb = async () => (ADB && !phoneAsksFakeweb() ? null : await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
 const noFakeweb = (what) => ADB ? `a phone asks the real web: its config names no fakeweb at 10.0.2.2 (${what})` : `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): ${what}`;
 // a station plays only by day, by this machine's clock (as everything that could make a sound)
@@ -124,7 +127,7 @@ test.describe("R3 cards: each card's main control", () => {
 
   test("radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player", async ({ page }) => {
     test.skip(QUIET, "a station plays only 08:00-22:00 by this machine's clock");
-    test.skip(!!ADB, "a phone: fakeweb's station names its stream at this machine's 127.0.0.1, which a phone cannot reach, and a phone's radio plays on its own player (reports/RELEASE-EMULATOR-2026-12-19.md, the proposal)");
+    test.skip(!!ADB && !phoneRadioAtFakeweb(), "a phone: its config names no radio directory at fakeweb's 10.0.2.2 (scripts/pocket-fakeweb.sh on)");
     test.skip((await fakeweb()) === null, noFakeweb("no station off the web"));
     const sent = await recordActions(page);
     await open(page);
@@ -136,6 +139,12 @@ test.describe("R3 cards: each card's main control", () => {
     await expect.poll(() => sentOf(sent, "music_search")).toEqual([{ action: "music_search", arg: "Invented FM", answer: expect.not.objectContaining({ error: expect.anything() }) }]);
     await expect(btn("Pause"), "Invented FM plays").toBeVisible({ timeout: 20_000 });
     await expect(card).toContainText("Invented FM");
+    // a favourite left by an earlier run that failed before its cleanup: taken out first (its music_fav not judged)
+    if (await btn("A favourite: take it out").isVisible()) {
+      await btn("A favourite: take it out").click();
+      await expect(btn("Keep this station as a favourite"), "the leftover favourite taken out").toBeVisible({ timeout: 10_000 });
+      sent.splice(0, sent.length, ...sent.filter((s) => s.action !== "music_fav"));
+    }
     // ⭐ on, 🔇 and back, quieter, louder: her panel's music actions straight to the radio
     await btn("Keep this station as a favourite").click();
     await expect(btn("A favourite: take it out"), "a favourite").toBeVisible({ timeout: 10_000 });
@@ -160,7 +169,12 @@ test.describe("R3 cards: each card's main control", () => {
     expect(sentOf(sent, "music_fav").map((s) => s.arg), "⭐ the station playing").toEqual(["on "]);
     const said = sent.map((s) => `${s.action} ${s.arg}: ${s.answer?.error || "ok"}`).join("; ");
     test.info().annotations.push({ type: "radio", description: said });
-    const errors = sent.filter((s) => s.answer?.error && !(s.action === "music" && s.arg === "next"));
+    // the card's own actions judged; what else the page asked meanwhile is recorded (a phone's page asks
+    // plugin_call host /ui/state, a desktop plugin it has not: a triage note, reports/RELEASE-EMULATOR-2026-12-19.md)
+    const RADIO = new Set(["music_search", "music", "music_fav"]);
+    const errors = sent.filter((s) => RADIO.has(s.action) && s.answer?.error && !(s.action === "music" && s.arg === "next"));
+    const others = sent.filter((s) => !RADIO.has(s.action) && s.answer?.error);
+    if (others.length) test.info().annotations.push({ type: "other errors meanwhile", description: others.map((s) => `${s.action} ${s.arg}: ${s.answer.error}`).join("; ") });
     expect(errors, "her answers (an error shown on the button's title)").toEqual([]);
     // cleanup: the favourite taken out, her player stopped (its output is null either way)
     if (await btn("A favourite: take it out").isVisible()) await btn("A favourite: take it out").click();

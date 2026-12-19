@@ -149,7 +149,10 @@ export async function voiceTurn(text, wait = 30_000) {
   const out = { said: text, turn: 0, calls: [], stages: [], cards: [], verdicts: [], reply: null, events: [] };
   try {
     let seen = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
-    const r = await doAction("type", text);
+    // her panel takes a typed turn at once; one that never answers is her voice stuck (2026-12-19: her engine's loop
+    // deadlocked in her speaker, fsttm-live 3a8b85c), said as that rather than waited on until the test's own timeout
+    const r = await Promise.race([doAction("type", text), new Promise((ok) => setTimeout(() => ok({ hung: true }), 20_000))]);
+    if (r.hung) return { ...out, error: "her panel did not take the typed turn within 20 s: her voice is stuck" };
     if (r.error) return { ...out, error: r.error };
     // her own follow-up: a reply silent after a tool is followed by a turn of hers (silent_after_tool, then a "turn"
     // with no typed one) that says what became of it; the turn is over when that one is too, and its words are the

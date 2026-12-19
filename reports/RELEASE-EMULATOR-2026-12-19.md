@@ -113,12 +113,42 @@ cards.spec's weather case runs on a phone whose config names fakeweb at 10.0.2.2
 on, the weather case passed (fakeweb asked for the forecast); off, it skipped again; her config back identical. The
 script refuses a serial that is not an emulator, and an "off" with no original kept.
 
-**Radio: no app code needed either, but not built** (a proposal, for nina-controller's call):
-- fakeweb's station list names its stream at its own listen address (127.0.0.1:PORT), which a phone cannot reach: it
-  would name it at the address it was asked on (the request's Host: 10.0.2.2:PORT for a phone), a few lines in
-  nina-live scripts/harness/fakeweb;
-- the phone's config already has a music: section, so music.directory needs an edit inside it (pocket-fakeweb.sh,
-  a second line);
-- the radio case's ⏸ ▶ judge her panel's answers, which a phone gives too; its player is Android's, not mpd (the
-  station is ten minutes of silence, and 5562's media volume is 0).
-Until then cards.spec's radio case skips on a phone with that reason.
+**Radio:** done in (7), below.
+
+## (7) Radio on an emulator (nina-live dd72056)
+
+fakeweb names its station's stream at the address it was asked on (the request's Host: 10.0.2.2:PORT for a phone; its
+listen address when none is given; TestTheStationsStreamIsNamedWhereItWasAsked, CONTROL no Host). pocket-fakeweb.sh
+also puts `directory: http://10.0.2.2:PORT` inside her music: section (refused if her config has no single music:
+section, or names a directory already); off puts the original back byte for byte. cards.spec's radio case runs on a
+phone whose config names that directory, else skips saying so. On emulator-5562: Find played Invented FM from
+fakeweb's /invented.wav, every button judged by her answers, passed twice in a row (media volume 0, silent); off, it
+skipped again. On the harness: unchanged (5 pass, 1 skip).
+
+Two test fixes on the way: the radio case judges its own actions (music_search, music, music_fav); what else the page
+asked meanwhile is an annotation. And a favourite left by a run that failed before its cleanup is taken out first.
+
+Triage note: on a phone the music page asks `plugin_call host /ui/state` and gets "plugin host is not running": a
+desktop plugin the phone has not.
+
+## (8) "What surprised you?" told in her own words (tests/release/surprises.spec.mjs)
+
+The regression case for nina-live 421f13f (with 6499b0e, 6fe6a5e). Two invented surprises go in her workspace: a
+conversation's, its belief worded "the user wanted the kettle boiling" as the Pixel's was, and a home one. A third is
+dismissed with surprises_seen, as a tap on her page. She is asked by a typed turn in a conversation of its own. Her
+explanation, narrator_start, narrator_said and the turn's words are read from her log. FAIL on her workings' words
+(queue, open, taken, ruled, status, loop, interaction loop, workspace, runtime, the user, and the record's "Told:"). Both
+are expected to be told (kettle, lamp|light). CONTROL: the dismissed one is not told; with all dismissed, the explanation
+is exactly "Nothing has surprised me lately." When her explanation's model fails (her fallback line) the case skips,
+naming each model's error. The matcher fails on the Pixel's three sentences and passes today's answers.
+
+On a harness at nina-live e7bf9b8: both pass. She said "The invented hallway lamp did not answer. Before that, I was
+told the kettle was unplugged, when I had thought you wanted it boiling."
+
+**A finding on the way, fixed (nina-controller's go):** her voice deadlocked at its first local playback. fsttm-live
+3a8b85c made localOut.start re-lock the speaker's mutex, which Speaker.Write already holds. Her narrator's first chunk
+hung her engine's loop for good, and every later typed turn hung in Engine.Do (found from a SIGQUIT goroutine dump). This
+hits every target with aplay/pacat; the Pocket's remote sink is not affected. Fixed in fsttm-live 8fb0053 (the device
+read under the caller's lock; TestALocalSpeakersFirstChunkStartsItsPlayerAndReturns fails with the re-lock put back),
+and pinned in nina-live e7bf9b8. voiceTurn now says "her voice is stuck" when her panel does not take a typed turn
+within 20 s, instead of waiting out the test's timeout.

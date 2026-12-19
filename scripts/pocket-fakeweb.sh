@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # pocket-fakeweb.sh: a lab emulator's Nina Pocket pointed at this machine's fakeweb, and back (reports/RELEASE-EMULATOR-
-# 2026-12-19.md, item 6). Her weather (services.weather.url, which her config's takes over the app's own place) at
+# 2026-12-19.md, items 6 and 7). Her weather (services.weather.url, which her config's takes over the app's own place)
+# and her radio's directory (music.directory: fakeweb names its station's stream at the address it is asked on) at
 # http://10.0.2.2:PORT, the emulator's address for this machine's 127.0.0.1, where office.sh FAKEWEB=1 (or
 # `go run ./scripts/harness/fakeweb -addr 127.0.0.1:PORT` in nina-live) serves an invented Met.no. A lab edit of the
 # app's own files/nina/nina.yaml through run-as (the Pocket's emulator build is debuggable): the app lays its assets
@@ -27,11 +28,16 @@ case $what in
 on)
   app sh -c "test -s $orig || cp $cfg $orig" # the original once: a second "on" keeps the first's
   [ "$(app sh -c "test -s $orig && echo kept")" = kept ] || { echo "her config could not be kept aside" >&2; exit 1; }
-  [ "$(app sh -c "grep -c '^services:' $orig")" = 0 ] || { echo "her config has a services: section already: edit it by hand" >&2; exit 1; }
-  b=$(lab "$port" | base64 -w0)
-  app sh -c "test -s $orig && cat $orig > $cfg && echo $b | base64 -d >> $cfg"
-  [ "$(app sh -c "grep -c '10.0.2.2:$port' $cfg")" = 1 ] || { echo "her config was not changed" >&2; exit 1; }
-  restart; echo "her weather at http://10.0.2.2:$port (fakeweb); the original kept as $orig" ;;
+  cur=$(app cat "$orig")
+  [ "$(grep -c '^services:' <<< "$cur")" = 0 ] || { echo "her config has a services: section already: edit it by hand" >&2; exit 1; }
+  [ "$(grep -c '^music:' <<< "$cur")" = 1 ] || { echo "her config has no one music: section: edit it by hand" >&2; exit 1; }
+  [ "$(grep -c '^  directory:' <<< "$cur")" = 0 ] || { echo "her config names a radio directory already: edit it by hand" >&2; exit 1; }
+  # her radio's directory inside her music: section, her weather in a services: section of its own
+  b=$( { awk -v d="  directory: http://10.0.2.2:$port   # LAB (scripts/pocket-fakeweb.sh): the host fakeweb's Radio Browser" \
+    '{ print } /^music:/ { print d }' <<< "$cur"; lab "$port"; } | base64 -w0)
+  app sh -c "test -s $orig && echo $b | base64 -d > $cfg"
+  [ "$(app sh -c "grep -c '10.0.2.2:$port' $cfg")" = 2 ] || { echo "her config was not changed as meant: off puts it back" >&2; exit 1; }
+  restart; echo "her weather and radio directory at http://10.0.2.2:$port (fakeweb); the original kept as $orig" ;;
 off)
   [ "$(app sh -c "test -s $orig && echo kept")" = kept ] || { echo "no $orig: nothing to put back" >&2; exit 1; }
   app sh -c "test -s $orig && cat $orig > $cfg && rm $orig"
