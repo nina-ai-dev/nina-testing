@@ -22,6 +22,10 @@ export default async function ({ act, until }) {
 
 - `act(action, arg)`: her panel's /api/do (`type` a typed turn, `plugin_call`, ...): `{ok, error, body}`.
 - `until(pred, ms)`: the first of her events (/api/events, from the start of Q5) matching, or null; `seen`: all so far.
+  Her voice's calls are `{ev: "tool", name, args, result}`; her tasks' calls (after a hand-off, home_escalate) are
+  `{ev: "task_tool", task, name, args, error, result}` (nina-live 68af945, 2026-12-19: on a target built before it,
+  only her answer note shows them). A tool's result is one string, "status: text" (lifecycle flattens her voice's
+  objects). So a plugin's own call: `until((e) => (e.ev === "tool" || e.ev === "task_tool") && /^feeds_/.test(e.name))`.
 - `state()`, `market()`: her /api/state, its plugin market facts.
 - Return `{ok, seen}`: `seen` is one short line for the table. Throwing counts as FAIL.
 - Leave nothing behind (no timers, no messages to anyone, no events on a real calendar); the plugin is uninstalled
