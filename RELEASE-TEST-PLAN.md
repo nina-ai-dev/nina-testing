@@ -275,6 +275,14 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   no #nina-stage drawn on the side page), marked test.fail so a fix is flagged.
 - Next: S5–S8, then R11.
 
+**R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
+nina-controller's review; to build: claudia)
+- For each of the marketplace's 18 plugins, through her screens: install, its settings card, its Test, restart, off and
+  on, one simple call judged by its stand-in, and uninstall. Each step has its CONTROL and the expected words on her screen.
+- Two targets: the localhost harness (office, then house premises) and Nina Pocket on the Android lab AVD.
+- Gaps for Nina's side: G1 (only home-assistant has a Test), G2 (which plugins run on a phone), G3 (no stand-in for
+  search), G4 (the Pocket starts with no marketplace).
+
 **Every stage** keeps quiet hours: no sound after 22:00 and none before 08:00, and no restart of any Nina between 03:00
 and 08:00. A stage that would play sound or restart her is skipped then, and the report says so. It cleans up what it
 made (timers, calendar entries, settings), and its harness is stopped at the end.

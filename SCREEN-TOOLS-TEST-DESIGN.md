@@ -256,6 +256,10 @@ not rung), at the cost of one case at night.
 
 ## R11: every plugin (finish P1–P7)
 
+**Widened 2026-12-19 (nina-controller's brief): `plugins/TESTERS-DESIGN.md`** is R11 in full. It covers every plugin
+as a Play tester meets it: install, its settings card, its Test, restart, off and on, one simple call, and uninstall,
+on her screens, on the harness and on Nina Pocket (the Android lab AVD). The table below is kept for its history.
+
 The levels and the per-plugin table are `plugins/RELEASE-DESIGN.md` (P1 store, P2 settings, P3 Test, P4 card routes,
 P5 a tool used, P6 rules, P7 a failure). Written and green: P1, P3, P4, P2, P7, P5 for host, travel, kitchen, feeds.
 Still to write, for "all in the marketplace":
