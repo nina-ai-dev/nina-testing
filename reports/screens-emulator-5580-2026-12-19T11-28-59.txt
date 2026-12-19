@@ -1,0 +1,4 @@
+Error: Project(s) "tests/release/screen.spec.mjs", "tests/release/screens.spec.mjs", "tests/release/cards.spec.mjs", "tests/release/agenda.spec.mjs", "tests/release/choice.spec.mjs", "tests/release/search.spec.mjs", "tests/release/surprises.spec.mjs" not found. Available projects: "fake", "voice", "phone", "android", "device", "live", "release", "release-contract"
+    at Object.filterProjects (/home/axadmin/repo/r4t/orch/nina-testing/node_modules/playwright/lib/runner/index.js:2244:11)
+    at runTests (/home/axadmin/repo/r4t/orch/nina-testing/node_modules/playwright/lib/cli/testActions.js:59:30)
+    at _Command.<anonymous> (/home/axadmin/repo/r4t/orch/nina-testing/node_modules/playwright/lib/program.js:55:7)

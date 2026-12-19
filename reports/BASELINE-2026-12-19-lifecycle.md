@@ -45,6 +45,38 @@ Lifecycle (Q1-Q4, Q6): 14 of 14 plugins pass. Q5 (one sunny-day call): 7 pass, 7
   is in front.
 - **T7 (low, flaky)**: communication's uninstall stuck once in 3 runs on claudia's emulator (still listed installed).
 
+## Rerun, 2026-12-19 afternoon (scripts/baseline.sh, today's mains; Pocket 174 on emulator-5580)
+
+One command each half: reports/baseline-2026-12-19T11-25-32.md (computer), baseline-2026-12-19T11-28-59.md (phone,
+plugins), screens-emulator-5580-2026-12-19T11-37-40.txt (phone, her screens: 9 pass, 11 FAIL, 32 skipped).
+
+Plugins: lifecycle 14/14; one sunny-day call 8/14 (was 7/14: prana now passes, T3 closed by the user's design, nina-ha
+80aab8b + metis-runtime 3cc55f6).
+
+Changes to the triage (claudia's findings folded in):
+- **T1 (critical) stands**: host, tuya, kitchen, communication, travel: home_escalate "Not done: nobody asked for it".
+  office-worker: delegate accepted, no note back in 120 s (the personality redesign is moving it: T4).
+- **T2 explained**: the harness had search off (claudia, nina-live 623b38d: fakesearch). T2a known: search on with no
+  search plugin is a web_search that fails. On the phone the CONTROL failed on a **429 quota** of gemini-3.8-flash
+  (environment: the lab key's quota), not on the code.
+- **T3 closed** (above). **T4** moving (revisor's skills-not-roles: role no longer read).
+- **T8 (critical, new)**: "What surprised you?" on the phone (174, which carries 421f13f) still says her workings:
+  "Three surprises are waiting for the loop, none are taken, and nothing has been ruled yet." The explainer's input has
+  no statuses now; the explainer asks through her tasks' model (Ask = Tasks.Ask), whose own context likely carries the
+  loop's tally (hypothesis, unverified). claudia's matcher catches it. Passes on the harness at e7bf9b8.
+- **T9 (high, new)**: her pages throw "Cannot access 'crumb' before initialization" (kiosk side.html: a tab clicked
+  while views.json/scenes.json still load calls go(), which reads `crumb` before its `let`). Moving the declaration
+  above the awaits fixes it.
+- **T10 (high, new)**: typed turns refused: "another turn was typed before this one ended" (screen S1-S3 on phone and
+  tablet: "Next one.", "Pause it.", "Show me my photos."). Either she holds the turn too long after a screen action, or
+  the case types too soon; it is E1's family (a typed turn gets no answer when her voice fails to start).
+- **T11 (medium, new)**: the stage's own buttons (S4): back-to-first shows the wrong scene (weather/1 for routines/2);
+  Add photos shows "here", not "opening the photo picker"; one timed out.
+- **T12 (low, new)**: a phone's music page asks plugin_call host /ui/state ("plugin host is not running"); host is
+  for computers (targets), so the page must not ask it there.
+- E1 and P3a (claudia): the store says "ready" before her restart; a typed turn unanswered when her voice fails.
+- Skipped on the phone: agenda (the invented desk is harness-only), radio and weather need pocket-fakeweb.sh.
+
 ## Not covered yet (critical to add)
 
 - Q5 sees only her voice's calls: her tasks' tool events are not on /api/events (the tests quote her answer note
