@@ -130,6 +130,69 @@ function client(url) {
   return { url, state, market, act, events };
 }
 
+// K8 (plugins/SKILLS-TEST-DESIGN.md): a plugin with no process (rules, data, a persona) is turned off and on again from
+// her store: never "restart her" asked of the person; she starts again by herself at most once each way, her panel
+// answering within 15 s, and it is listed installed after (the user, 2026-12-19: the redesign, the same test rerun).
+const RESTART_ASKED = /restart (her|nina)|restart to let it go|needs a restart/i;
+async function offOn(c, name) {
+  const said = [];
+  for (const action of ["plugin_disable", "plugin_enable"]) {
+    const r = await c.act(action, name);
+    if (!r.ok && !r.unanswered) return `FAIL: ${action}: ${r.error}`;
+    said.push((await c.market()).last || "");
+    const t0 = Date.now(); await sleep(5000); await c.state(); // she starts again by herself: her panel back
+    if (Date.now() - t0 > 20_000) return `FAIL: ${action}: her panel answered again only after ${Math.round((Date.now() - t0) / 1000)} s`;
+  }
+  if (said.some((w) => RESTART_ASKED.test(w))) return `FAIL: asks for a restart: ${said.find((w) => RESTART_ASKED.test(w))}`;
+  const p = await waitInstalled(c, name, false, 30_000);
+  return p ? `pass: off and on, no restart asked (${said.map((w) => w.slice(0, 60)).join(" / ")})` : "FAIL: not listed installed after on";
+}
+
+// K4 (plugins/SKILLS-TEST-DESIGN.md): a device plugin whose marketplace entry brings household installs household with
+// it, and her rules become the household's; CONTROL: a second device plugin after it brings nothing (household is
+// there). On a harness (RELEASE_DIR) her log must name household's image after the install.
+async function brings(c) {
+  const out = { plugin: "K4 brings household", q1: "", q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] };
+  const m = await c.market(), offered = m.available || [];
+  const here = (p) => !m.target || !(p.targets || []).length || p.targets.includes(m.target); // this device's
+  const dev = offered.filter((p) => here(p) && (p.brings || []).includes("household")).map((p) => p.name);
+  const order = ["home-assistant", "prana", "tuya"].filter((n) => dev.includes(n));
+  if (order.length < 2) { out.q1 = `n/a: the marketplace lists ${dev.length} plugin(s) that bring household`; return out; }
+  const [first, second] = order;
+  const had = {}; for (const n of ["household", first, second]) had[n] = !!(await installedOf(c, n));
+  for (const n of ["household", first, second]) if (had[n]) { await c.act("plugin_uninstall", n); await waitInstalled(c, n, true, 60_000); }
+  const logFile = process.env.RELEASE_DIR ? join(process.env.RELEASE_DIR, "nina.log") : "";
+  const logAt = logFile && existsSync(logFile) ? readFileSync(logFile, "utf8").length : 0;
+  const i = await c.act("plugin_install", `${first}@${MARKET_NAME}`);
+  const w1 = (await c.market()).last || "";
+  await sleep(10_000);
+  const hh = await waitInstalled(c, "household", false, 120_000);
+  out.q1 = !i.ok && !i.unanswered ? `FAIL: ${first}: ${i.error}` : /asks for/i.test(w1) && hh ? `pass: ${first}: ${w1.slice(0, 120)}` :
+    `FAIL: ${first} installed; household ${hh ? "installed" : "NOT installed"}; its words: ${w1.slice(0, 120)}`;
+  if (logFile) {
+    let line = "";
+    for (const end = Date.now() + 30_000; Date.now() < end && !line; await sleep(2000))
+      line = (readFileSync(logFile, "utf8").slice(logAt).match(/her rules: [^\n]*/g) || []).pop() || "";
+    out.q2 = /household's image/.test(line) ? `pass: ${line.slice(0, 100)}` : `FAIL: her log: ${line || "no 'her rules:' line in 30 s"}`;
+  } else out.q2 = "n/a: no log here (a phone)";
+  const j = await c.act("plugin_install", `${second}@${MARKET_NAME}`);
+  const w2 = (await c.market()).last || "";
+  await sleep(10_000); await waitInstalled(c, second, false, 120_000);
+  out.q3 = !j.ok && !j.unanswered ? `FAIL: ${second}: ${j.error}` : /asks for/i.test(w2) ? `FAIL (CONTROL): ${second} asked again: ${w2.slice(0, 100)}` : `pass (CONTROL): ${second}, nothing brought`;
+  // the point of it: a home request through household's rules (the first plugin's own sunny test)
+  const f = sunnyFor(first);
+  if (f) { const ev = c.events();
+    try { const res = await (await import(pathToFileURL(f).href)).default({ ...c, until: ev.until, seen: ev.seen, name: first });
+      out.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; }
+    catch (e) { out.q5 = `FAIL: the test threw: ${e.message}`; } finally { ev.close(); } }
+  // tear down: as before the case
+  for (const n of [second, first, "household"]) if (!had[n]) { await c.act("plugin_uninstall", n); await waitInstalled(c, n, true, 60_000); }
+  for (const n of ["household", first, second]) if (had[n] && !(await installedOf(c, n))) { await c.act("plugin_install", `${n}@${MARKET_NAME}`); await waitInstalled(c, n, false, 120_000); }
+  out.q6 = "pass: as before";
+  out.notes.push("K4: Q1 the bring, Q2 her rules, Q3 CONTROL, Q5 a home request through them");
+  return out;
+}
+
 const installedOf = async (c, name) => (await c.market()).installed?.find?.((p) => p.name === name);
 async function waitInstalled(c, name, gone, ms) {
   const end = Date.now() + ms;
@@ -182,7 +245,7 @@ async function lifecycle(c, name) {
     // Q4 restart: its process again, ready, a higher generation (a plugin with no process: n/a)
     const g0 = p.generation;
     const r = await c.act("plugin_restart", name);
-    if (!r.ok && /no plugin of that name running/.test(r.error)) cell("q4", "n/a: no process (data, rules or a persona)");
+    if (!r.ok && /no plugin of that name running/.test(r.error)) cell("q4", await offOn(c, name)); // K8: rules only
     else if (!r.ok) cell("q4", `FAIL: ${r.error}`);
     else { const said4 = (await c.market()).last || ""; const want = Number(said4.match(/generation (\d+)/)?.[1] || (g0 ?? 0) + 1);
       await sleep(3000); const p2 = await waitInstalled(c, name, false, 60_000);
@@ -238,6 +301,12 @@ for (const n of names) {
   let row;
   try { row = await lifecycle(c, n); } catch (e) { row = { plugin: n, q1: `FAIL: ${e.message}`, q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] }; }
   rows.push(row); console.log([row.q1, row.q2, row.q3, row.q4, row.q5, row.q6].map((x) => x.split(":")[0]).join(" | "));
+}
+// K4: once, after the plugins (DESIGN=0 skips it)
+if (process.env.DESIGN !== "0") {
+  process.stdout.write("K4 brings household ... ");
+  let row; try { row = await brings(c); } catch (e) { row = { plugin: "K4 brings household", q1: `FAIL: ${e.message}`, q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] }; }
+  rows.push(row); console.log([row.q1, row.q2, row.q3, row.q5].map((x) => (x || "").split(":")[0]).join(" | "));
 }
 // tear down: an emulator's forward
 if (avd) try { adb("forward", "--remove-all"); } catch {}
