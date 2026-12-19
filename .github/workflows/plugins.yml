@@ -20,7 +20,7 @@ concurrency:
   group: plugins-${{ github.ref }}
   cancel-in-progress: true
 
-# The Metis tools her rules are run with: nina-office-worker's certify.yml's pins (a bump is a change to review).
+# The Metis tools her rules are run with: nina-household-plugin's image.yml's pins (until 2026-12-19 nina-office-worker's certify.yml's) (a bump is a change to review).
 env:
   PIN_METIS_LANG: ff9f8af65408ac86c07d464e632c35f1d78cc15f
   PIN_METISPY: 56a89ee897b2a78a5ad6dcf3e13c3f0566a4f558

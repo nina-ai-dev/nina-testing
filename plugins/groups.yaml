@@ -32,7 +32,7 @@ groups:
     known:
       reserve: "the travel plugin reads only (nina-controller, 2026-12-10)"
       release: "the travel plugin reads only (nina-controller, 2026-12-10)"
-    scenarios: "nina-office-worker certify.sh (premises: office-arrival, office-radio)"
+    scenarios: "nina-household-plugin image/certify.sh (premises: office-arrival, office-radio)"
   desk:
     title: "the desk (Nina's and the office's): calendars, documents, feeds"
     plugins: [google-services, feeds, search]
