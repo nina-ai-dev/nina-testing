@@ -18,6 +18,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeSunnyFinding } from "./findings.mjs";
+import { lastAsked } from "../plugins/sunny/_model.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = "live.nina.pocket";
@@ -33,6 +35,12 @@ const avd = opt("--avd"), panelArg = opt("--panel"), apk = opt("--apk"), fresh =
 const wanted = argv;
 
 // ---- the groups (one-of groups count once)
+// a failing sunny-day call (Q5) as a finding (scripts/findings.mjs: a lab Nina only; claudia's writer): its file, or null
+function sunnyFinding(c, plugin, ev, res) {
+  if (res?.ok || /^blocked:/.test(res?.seen || "")) return null;
+  try { return writeSunnyFinding({ plugin, seen: ev.seen, last: lastAsked(), url: c.url, verdict: res?.seen }); } catch { return null; }
+}
+
 function groups() {
   const y = readFileSync(join(ROOT, "plugins/groups.yaml"), "utf8");
   const out = {}; let cur = null;
@@ -188,7 +196,7 @@ async function brings(c) {
   if (!process.env.RELEASE_DIR) out.q5 = "n/a: a phone has no Home Assistant of its own to ask (the harness's fake one is the computer's)";
   else if (f) { const ev = c.events();
     try { const res = await (await import(pathToFileURL(f).href)).default({ ...c, until: ev.until, seen: ev.seen, name: first });
-      out.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; }
+      out.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; const w = sunnyFinding(c, first, ev, res); if (w) (out.notes ||= []).push(`finding: ${w}`); }
     catch (e) { out.q5 = `FAIL: the test threw: ${e.message}`; } finally { ev.close(); } }
   // tear down: as before the case
   for (const n of [second, first, "household"]) if (!had[n]) { await c.act("plugin_uninstall", n); await waitInstalled(c, n, true, 60_000); }
@@ -263,6 +271,7 @@ async function lifecycle(c, name) {
       try { const mod = await import(pathToFileURL(f).href);
         const res = await mod.default({ ...c, until: ev.until, seen: ev.seen, name });
         cell("q5", res?.ok ? `pass: ${res.seen || ""}`.trim() : /^blocked:/.test(res?.seen || "") ? res.seen : `FAIL: ${res?.seen || "no result"}`);
+        { const w = sunnyFinding(c, name, ev, res); if (w) (row.notes ||= []).push(`finding: ${w}`); }
       } catch (e) { cell("q5", `FAIL: the test threw: ${e.message}`); } finally { ev.close(); }
     }
   }
@@ -314,7 +323,7 @@ for (const sp of (process.env.SHIPPED || "").split(/[\s,]+/).filter((n) => n && 
   const row = { plugin: `${sp.name} (shipped)`, q1: "n/a: shipped", q2: "", q3: "", q4: "", q5: "", q6: "n/a: shipped", notes: [] };
   const ev = c.events();
   try { const res = await (await import(pathToFileURL(sunnyFor(sp.name)).href)).default({ ...c, until: ev.until, seen: ev.seen, name: sp.name });
-    row.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; }
+    row.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; const w = sunnyFinding(c, sp.name, ev, res); if (w) (row.notes ||= []).push(`finding: ${w}`); }
   catch (e) { row.q5 = `FAIL: the test threw: ${e.message}`; } finally { ev.close(); }
   rows.push(row); console.log(row.q5.split(":")[0]);
 }

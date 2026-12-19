@@ -1,0 +1,215 @@
+(node:285769) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 55 tests using 1 worker
+
+(node:285783) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/55] [release] › tests/release/agenda.spec.mjs:219:5 › R10 phone: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[2/55] [release] › tests/release/agenda.spec.mjs:259:5 › R10 phone: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[3/55] [release] › tests/release/agenda.spec.mjs:278:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[4/55] [release] › tests/release/agenda.spec.mjs:321:5 › R10 phone: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[5/55] [release] › tests/release/agenda.spec.mjs:360:5 › R10 phone: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[6/55] [release] › tests/release/agenda.spec.mjs:377:5 › R10 phone: her agenda › S5e calendar: the person's refused, left
+[7/55] [release] › tests/release/agenda.spec.mjs:405:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[8/55] [release] › tests/release/agenda.spec.mjs:405:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[9/55] [release] › tests/release/agenda.spec.mjs:457:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+  1) [release] › tests/release/agenda.spec.mjs:457:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too 
+
+    Error: "Remember that the invented bike is in the cellar.": memory among [["keep_in_mind",{"act":"statement","evidence":"Remember that the invented bike is in the cellar.","said_to":"you","verb":"KEEP","words":"the invented bike is in the cellar"}]]
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      59 | function call(t, name, status = "done") {
+      60 |   const of = t.calls.filter((c) => c.name === name);
+    > 61 |   expect(of.length, `"${t.said}": ${name} among ${JSON.stringify(t.calls.map((c) => [c.name, c.args]))}`).toBeGreaterThan(0);
+         |                                                                                                           ^
+      62 |   const c = of.find((c) => c.result?.status === status);
+      63 |   expect(c, `"${t.said}": ${name} ${status}: ${JSON.stringify(of.map((c) => [c.args, c.result?.status, c.result?.text]))}`).toBeTruthy();
+      64 |   for (const x of of.filter((x) => x !== c)) test.info().annotations.push({ type: "stray call", description: `"${t.said}": ${JSON.stringify([x.args, x.result?.status, x.result?.gate])}` });
+        at call (/home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:61:107)
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:461:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-734c9--looked-up-another-kept-too-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-734c9--looked-up-another-kept-too-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-734c9--looked-up-another-kept-too-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-734c9--looked-up-another-kept-too-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:295016) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[10/55] [release] › tests/release/agenda.spec.mjs:471:5 › R10 phone: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[11/55] [release] › tests/release/agenda.spec.mjs:490:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[12/55] [release] › tests/release/agenda.spec.mjs:516:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+  2) [release] › tests/release/agenda.spec.mjs:516:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed 
+
+    Error: looked up in her memory (memory or recall), not from the conversation before
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not []
+
+
+      523 |         test.info().annotations.push({ type: "recall", description: JSON.stringify(where.calls.map((c) => [c.name, c.args?.ask, (c.result?.text || "").slice(0, 120)])) + " | " + where.reply });
+      524 |         expect(where.calls.filter((c) => ["memory", "recall"].includes(c.name) && c.result?.status === "done").map((c) => c.name),
+    > 525 |           "looked up in her memory (memory or recall), not from the conversation before").not.toEqual([]);
+          |                                                                                               ^
+      526 |         expect(where.reply, "her answer (a lookup)").toMatch(/garage/i);
+      527 |         // CONTROL: a thing never kept is not given a place
+      528 |         const none = await say("And where is the invented red umbrella?");
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:525:95
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:297527) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[13/55] [release] › tests/release/agenda.spec.mjs:536:5 › R10 phone: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+  3) [release] › tests/release/agenda.spec.mjs:536:5 › R10 phone: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay 
+
+    Error: "Make a routine called invented check: at 22:39, set a timer for five minutes for the invented soup.": home_routines done: [[{"at":"22:39","intent":"PROPOSE","name":"invented check","said_to":"you","steps":"[{\"card\": \"home_timers\", \"intent\": \"SET\", \"minutes\": 5, \"subject\": \"invented soup\", \"act\": \"request\", \"said_to\": \"you\", \"evidence\": \"set a timer for five minutes for the invented soup\"}]"},"refused","Say what the person's turn was (act): request, question, supposition, condition, withdrawal, report, farewell or statement. A wish (I would like, I want it warmer) is a request. Call it again with everything else as it was."]]
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+      61 |   expect(of.length, `"${t.said}": ${name} among ${JSON.stringify(t.calls.map((c) => [c.name, c.args]))}`).toBeGreaterThan(0);
+      62 |   const c = of.find((c) => c.result?.status === status);
+    > 63 |   expect(c, `"${t.said}": ${name} ${status}: ${JSON.stringify(of.map((c) => [c.args, c.result?.status, c.result?.text]))}`).toBeTruthy();
+         |                                                                                                                             ^
+      64 |   for (const x of of.filter((x) => x !== c)) test.info().annotations.push({ type: "stray call", description: `"${t.said}": ${JSON.stringify([x.args, x.result?.status, x.result?.gate])}` });
+      65 |   return c;
+      66 | }
+        at call (/home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:63:125)
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:547:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-c5c83-moved-her-own-routines-stay-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-c5c83-moved-her-own-routines-stay-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-c5c83-moved-her-own-routines-stay-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-c5c83-moved-her-own-routines-stay-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:298418) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[14/55] [release] › tests/release/agenda.spec.mjs:219:5 › R10 landscape: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[15/55] [release] › tests/release/agenda.spec.mjs:259:5 › R10 landscape: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[16/55] [release] › tests/release/agenda.spec.mjs:278:5 › R10 landscape: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[17/55] [release] › tests/release/agenda.spec.mjs:321:5 › R10 landscape: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[18/55] [release] › tests/release/agenda.spec.mjs:360:5 › R10 landscape: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[19/55] [release] › tests/release/agenda.spec.mjs:377:5 › R10 landscape: her agenda › S5e calendar: the person's refused, left
+[20/55] [release] › tests/release/agenda.spec.mjs:405:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[21/55] [release] › tests/release/agenda.spec.mjs:405:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[22/55] [release] › tests/release/agenda.spec.mjs:457:5 › R10 landscape: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[23/55] [release] › tests/release/agenda.spec.mjs:471:5 › R10 landscape: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[24/55] [release] › tests/release/agenda.spec.mjs:490:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[25/55] [release] › tests/release/agenda.spec.mjs:516:5 › R10 landscape: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+[26/55] [release] › tests/release/agenda.spec.mjs:536:5 › R10 landscape: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+[27/55] [release] › tests/release/cards.spec.mjs:53:3 › R3 cards: each card's main control › surprises: her panel serves her surprises folder
+[28/55] [release] › tests/release/cards.spec.mjs:60:3 › R3 cards: each card's main control › surprises: a record in her workspace listed, and Tell me about them asks her
+[29/55] [release] › tests/release/cards.spec.mjs:101:3 › R3 cards: each card's main control › activity: her recent deeds drawn, newest first
+[30/55] [release] › tests/release/cards.spec.mjs:112:3 › R3 cards: each card's main control › weather: the series drawn from Met.no's forecast
+[31/55] [release] › tests/release/cards.spec.mjs:129:3 › R3 cards: each card's main control › radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player
+[32/55] [release] › tests/release/cards.spec.mjs:187:3 › R3 cards: each card's main control › photos: Add photos asks for the picker, her refusal shown
+[33/55] [release] › tests/release/choice.spec.mjs:68:3 › R9 choice cards: which one, on an invented desk › a misheard address is a card; a tap drafts to the one chosen
+[34/55] [release] › tests/release/choice.spec.mjs:86:3 › R9 choice cards: which one, on an invented desk › None of these closes the card and drafts nothing
+[35/55] [release] › tests/release/choice.spec.mjs:103:3 › R9 choice cards: which one, on an invented desk › a newer card replaces the open one, and a late tap on the old one is refused
+[36/55] [release] › tests/release/choice.spec.mjs:127:3 › R9 choice cards: which one, on an invented desk › CONTROL: an address close to no contact opens no card and is not drafted
+[37/55] [release] › tests/release/choice.spec.mjs:147:3 › R9 choice cards: a held removal waits for the person's yes › No leaves the event; the question is in words, never her rules' atoms
+[38/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 phone › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[39/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 phone › S2 photos: shown, next, previous, full, window, closed
+[40/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[41/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 phone › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[42/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 tablet upright › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[43/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed
+  4) [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+
+    Error: "Previous one.": screen {show: previous} among []
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+      31 | function screenCall(t, show) {
+      32 |   const c = t.calls.find((c) => c.name === "screen" && c.args.show === show);
+    > 33 |   expect(c, `"${t.said}": screen {show: ${show}} among ${JSON.stringify(t.calls.map((c) => [c.name, c.args]))}`).toBeTruthy();
+         |                                                                                                                  ^
+      34 |   expect(c.result?.status, `"${t.said}": screen {show: ${show}}: ${c.result?.text}`).toBe("done");
+      35 |   return c;
+      36 | }
+        at screenCall (/home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:33:114)
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:102:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:314775) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[44/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 tablet upright › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[45/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 tablet upright › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[46/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 landscape › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[47/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 landscape › S2 photos: shown, next, previous, full, window, closed
+[48/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 landscape › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[49/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[50/55] [release] › tests/release/screens.spec.mjs:6:1 › each tab opens its page, every card on it drawn
+[51/55] [release] › tests/release/screens.spec.mjs:27:1 › each plugin's settings card is drawn on Settings
+[52/55] [release] › tests/release/search.spec.mjs:105:3 › T2 her web search › search installed: a web question is answered by web_search, from her search plugin
+[53/55] [release] › tests/release/search.spec.mjs:113:3 › T2 her web search › CONTROL search not installed: a web question is never a web_search that fails
+[54/55] [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told
+[55/55] [release] › tests/release/surprises.spec.mjs:109:3 › surprises told in her own words (nina-live 421f13f) › CONTROL: with none left, nothing surprised her
+  4 failed
+    [release] › tests/release/agenda.spec.mjs:457:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too 
+    [release] › tests/release/agenda.spec.mjs:516:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed 
+    [release] › tests/release/agenda.spec.mjs:536:5 › R10 phone: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay 
+    [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+  23 skipped
+  28 passed (43.2m)

@@ -1,0 +1,101 @@
+{
+ "target": "emulator-5580",
+ "url": "http://127.0.0.1:19980",
+ "rows": [
+  {
+   "plugin": "nina-android",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: nina-android is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "pass: off and on, no restart asked (nina-android off / nina-android on)",
+   "q5": "pass: android: done, opened on the device: the map at ; the person finishes it there; in front: com.google.android.permissioncontroller",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "google-services",
+   "q1": "pass",
+   "q2": "pass: 4 fields",
+   "q3": "pass: google-services is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pass: calendar: done, Pero Nina: nothing",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "communication",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: communication is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pass: contacts: done, - (person, communication, number …7634) - Vlad K. (person, google-serv",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins (uninstalled first)",
+    "installed again (from nina-plugins)"
+   ]
+  },
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "FAIL: no web search tool called in 120 s; she called no tool",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "travel",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: travel is working: its 3 tools are hers.",
+   "q4": "pass",
+   "q5": "pass: travel_stops: done, {\"stops\":[{\"id\":\"at-Railway-Current-Reference-Data-2026_de:02000:10950",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "feeds",
+   "q1": "pass",
+   "q2": "pass: 1 fields",
+   "q3": "pass: feeds is working: its 4 tools are hers.",
+   "q4": "pass",
+   "q5": "pass: news: done, The headlines of the news feeds the person follows, newest first. Each",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "persona-elio",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: persona-elio is working: it brings her rules, her premises or a persona, and no tools of its own.",
+   "q4": "pass: off and on, no restart asked (persona-elio off / persona-elio off)",
+   "q5": "pass: elio is here (her personas' active one)",
+   "q6": "pass",
+   "notes": []
+  },
+  {
+   "plugin": "personality (shipped)",
+   "q1": "n/a: shipped",
+   "q2": "",
+   "q3": "",
+   "q4": "",
+   "q5": "pass: home_told done; then said: I still don't know what Ana635 likes to drink. Shall I keep in mind th",
+   "q6": "n/a: shipped",
+   "notes": []
+  },
+  {
+   "plugin": "K4 brings household",
+   "q1": "pass: home-assistant brought household: home-assistant 0.6.0 installed from home-assistant@nina-plugins (main, 2aeb228); she starts again in",
+   "q2": "n/a: no log here (a phone)",
+   "q3": "pass (CONTROL): prana, nothing brought",
+   "q4": "",
+   "q5": "n/a: a phone has no Home Assistant of its own to ask (the harness's fake one is the computer's)",
+   "q6": "pass: as before",
+   "notes": [
+    "K4: Q1 the bring, Q2 her rules, Q3 CONTROL, Q5 a home request through them"
+   ]
+  }
+ ]
+}
