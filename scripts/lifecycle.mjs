@@ -169,8 +169,10 @@ async function brings(c) {
   const w1 = (await c.market()).last || "";
   await sleep(10_000);
   const hh = await waitInstalled(c, "household", false, 120_000);
-  out.q1 = !i.ok && !i.unanswered ? `FAIL: ${first}: ${i.error}` : /asks for/i.test(w1) && hh ? `pass: ${first}: ${w1.slice(0, 120)}` :
-    `FAIL: ${first} installed; household ${hh ? "installed" : "NOT installed"}; its words: ${w1.slice(0, 120)}`;
+  // the bring is household installed by the device plugin's install (it was not before); her store's last words may still
+  // be the uninstall's when she starts again at once (a phone, 184), so the words are noted, not judged
+  out.q1 = !i.ok && !i.unanswered ? `FAIL: ${first}: ${i.error}` : hh ? `pass: ${first} brought household${/asks for/i.test(w1) ? `: ${w1.slice(0, 100)}` : ` (her last words: ${w1.slice(0, 60)})`}` :
+    `FAIL: ${first} installed; household NOT installed; its words: ${w1.slice(0, 120)}`;
   if (logFile) {
     let line = "";
     for (const end = Date.now() + 30_000; Date.now() < end && !line; await sleep(2000))
