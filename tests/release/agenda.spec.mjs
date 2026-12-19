@@ -47,8 +47,10 @@ async function tap(page, c, option) {
 }
 
 const LAYOUTS = [
+  { name: "phone", viewport: { width: 412, height: 915 }, query: "" },
   { name: "landscape", viewport: { width: 1280, height: 800 }, query: "" },
 ];
+const side = (layout) => layout.viewport.width >= 760; // her pages beside her (landscape), or her card alone (a phone)
 
 // call: the turn's call of that tool with that status (its args as the model gave them); a stray call of the same
 // tool her gate refused beside it is recorded, not judged (2026-12-19: a stale "cancel the tea" beside "set the eggs",
@@ -78,12 +80,25 @@ async function shell(page, layout) {
   await page.goto(PANEL + "/nina/shell.html?parallax=0" + layout.query);
   await expect(page.locator("nina-card .top .state")).toHaveText(/^(asleep|here|listening|thinking|speaking)/);
 }
-// calendarPanel: her Calendar panel, opened from her Agenda card's head
+// agenda: her Agenda tab on her pages: beside her (landscape), or, on a phone, over her once her top bar's home
+// brings them up (her card's edge tab is an answer's, docked: not there after her sleep); its root, where its panels
+// and its what's coming are
+async function agenda(page, layout) {
+  const root = page.frameLocator("#ha");
+  const tab = root.locator('nav button[data-path="agenda"]');
+  if (!side(layout) && !(await tab.isVisible())) await page.locator("nina-card button.home").click();
+  if (await root.locator("#nina-expand button.close").count()) await root.locator("#nina-expand button.close").click();
+  await tab.click();
+  return { root, panel: (tag) => root.locator(`#nina-expand nina-${tag}-card`), coming: root.locator("section.page.on .vl.coming") };
+}
+// openPanel: one of her Agenda's panels (calendar, tasks, keep), opened from its head's button
+async function openPanel(page, layout, kind) {
+  const a = await agenda(page, layout);
+  await a.root.locator(`button.${kind}`).first().click();
+  return a.panel(kind);
+}
 async function calendarPanel(page, layout) {
-  const side = page.frameLocator("#ha");
-  await side.locator('nav button[data-path="agenda"]').click();
-  await side.locator("button.calendar").first().click();
-  const cal = side.locator("#nina-expand nina-calendar-card");
+  const cal = await openPanel(page, layout, "calendar");
   await expect(cal.locator(".gc-name")).toBeVisible();
   return cal;
 }
@@ -106,11 +121,8 @@ async function showDay(cal, date) {
 // her to-do list: the desk's "My tasks", its open items' titles; and her Tasks panel's
 const openTasks = async () => ((await deskState()).lists.find((l) => l.title === "My tasks")?.items || [])
   .filter((i) => !i.done && i.status !== "completed").map((i) => i.title.toLowerCase());
-async function tasksPanel(page) {
-  const side = page.frameLocator("#ha");
-  await side.locator('nav button[data-path="agenda"]').click();
-  await side.locator("button.tasks").first().click();
-  const tasks = side.locator("#nina-expand nina-tasks-card");
+async function tasksPanel(page, layout) {
+  const tasks = await openPanel(page, layout, "tasks");
   await expect(tasks.locator(".head .title")).toBeVisible();
   return tasks;
 }
@@ -123,26 +135,23 @@ function timers(since) {
 }
 const setFor = (since, word) => timers(since).find((e) => e.kind === "set" && (e.subject || "").toLowerCase().includes(word));
 // her Agenda card's coming timers: {what, left}
-async function comingTimers(page) {
-  return page.frameLocator("#ha").locator("section.page.on .vl.coming li.timer").evaluateAll((ls) =>
+async function comingTimers(page, layout) {
+  const a = await agenda(page, layout);
+  return a.coming.locator("li.timer").evaluateAll((ls) =>
     ls.map((l) => ({ what: l.querySelector(".what")?.textContent.toLowerCase() || "", left: l.querySelector(".left")?.textContent || "" })));
 }
 const quiet = () => { const h = new Date().getHours(); return h >= 22 || h < 8; }; // the real clock: no ring in quiet hours
 // her Keep panel: her saved notes (her memory's facts, read by its own notes_read); opened afresh for each read
-async function notes(page) {
-  const side = page.frameLocator("#ha");
-  if (await side.locator("#nina-expand button.close").count()) await side.locator("#nina-expand button.close").click();
-  await side.locator('nav button[data-path="agenda"]').click();
-  await side.locator("button.keep").first().click();
-  const keep = side.locator("#nina-expand nina-keep-card");
+async function notes(page, layout) {
+  const keep = await openPanel(page, layout, "keep");
   await expect(keep.locator(".head .title")).toBeVisible();
   await page.waitForTimeout(1500);
   return keep;
 }
 const noteTexts = async (keep) => (await keep.locator(".list > .item").allTextContents()).map((t) => t.toLowerCase());
 // forgetInvented: the notes a case before kept (invented ones only), removed by the panel's own ✕
-async function forgetInvented(page) {
-  const keep = await notes(page);
+async function forgetInvented(page, layout) {
+  const keep = await notes(page, layout);
   for (let i = 0; i < 10; i++) {
     const item = keep.locator(".list > .item", { hasText: /spare key|invented/i }).first();
     if (!(await item.count())) break;
@@ -229,7 +238,7 @@ for (const layout of LAYOUTS) {
       await shell(page, layout);
       call(await say("Add buy invented batteries to my to-do list."), "home_agenda");
       await expect.poll(openTasks, { message: "on the desk's list" }).toEqual(expect.arrayContaining([expect.stringMatching(/invented batteries/)]));
-      const tasks = await tasksPanel(page);
+      const tasks = await tasksPanel(page, layout);
       await expect.poll(async () => (await listed(tasks)).some((t) => /invented batteries/.test(t)), { message: "the Tasks panel lists it" }).toBe(true);
 
       const asked = await say("What's on my to-do list?");
@@ -240,8 +249,7 @@ for (const layout of LAYOUTS) {
       const gone = await say("I bought the invented batteries, take it off.");
       test.info().annotations.push({ type: "off", description: JSON.stringify(gone.calls.map((c) => [c.name, c.args?.intent, c.result?.status])) + " | " + gone.reply });
       await expect.poll(async () => (await openTasks()).some((t) => /invented batteries/.test(t)), { message: "gone from the open items", timeout: 60_000 }).toBe(false);
-      await page.frameLocator("#ha").locator("#nina-expand button.close").click();
-      const again = await tasksPanel(page);
+      const again = await tasksPanel(page, layout);
       await expect.poll(async () => (await listed(again)).some((t) => /invented batteries/.test(t)), { message: "gone from the panel" }).toBe(false);
       expect(await openTasks(), "CONTROL: Send signed contract stays").toContain("send signed contract");
       expect((await listed(again)).some((t) => /signed contract/.test(t)), "CONTROL: the panel still lists it").toBe(true);
@@ -249,17 +257,16 @@ for (const layout of LAYOUTS) {
 
     test("S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays", async ({ page }) => {
       await shell(page, layout);
-      await page.frameLocator("#ha").locator('nav button[data-path="agenda"]').click();
       const seq = await logSeq();
       const tea = call(await say("Set a timer for two minutes for the tea."), "home_timers");
       expect(tea.args.minutes, "two minutes").toBe(2);
       await expect.poll(() => !!setFor(seq, "tea"), { message: "set on her timers, the tea" }).toBe(true);
       call(await say("And set a timer for five minutes for the pasta."), "home_timers");
       await expect.poll(() => !!setFor(seq, "pasta"), { message: "set on her timers, the pasta" }).toBe(true);
-      await expect.poll(async () => (await comingTimers(page)).map((t) => t.what).sort().join(" "), { message: "both on her Agenda" }).toMatch(/pasta.*tea/);
-      const first = (await comingTimers(page)).find((t) => /tea/.test(t.what)).left;
+      await expect.poll(async () => (await comingTimers(page, layout)).map((t) => t.what).sort().join(" "), { message: "both on her Agenda" }).toMatch(/pasta.*tea/);
+      const first = (await comingTimers(page, layout)).find((t) => /tea/.test(t.what)).left;
       await page.waitForTimeout(2500);
-      expect((await comingTimers(page)).find((t) => /tea/.test(t.what)).left, "the tea counting down").not.toBe(first);
+      expect((await comingTimers(page, layout)).find((t) => /tea/.test(t.what)).left, "the tea counting down").not.toBe(first);
 
       const left = await say("How long is left on the tea timer?");
       const q = call(left, "home_timers");
@@ -268,7 +275,7 @@ for (const layout of LAYOUTS) {
       call(await say("Cancel the tea timer."), "home_timers");
       const teaSlot = setFor(seq, "tea").slot;
       await expect.poll(() => timers(seq).some((e) => e.kind === "cancelled" && e.slot === teaSlot), { message: "the tea's cancel" }).toBe(true);
-      await expect.poll(async () => (await comingTimers(page)).map((t) => t.what).join(" "), { message: "gone from her Agenda; the pasta stays" }).toMatch(/^(?!.*tea).*pasta/);
+      await expect.poll(async () => (await comingTimers(page, layout)).map((t) => t.what).join(" "), { message: "gone from her Agenda; the pasta stays" }).toMatch(/^(?!.*tea).*pasta/);
       expect(timers(seq).some((e) => e.kind === "cancelled" && e.slot === setFor(seq, "pasta").slot), "CONTROL: the pasta not cancelled").toBe(false);
 
       call(await say("Set a timer for one minute for the eggs."), "home_timers");
@@ -282,7 +289,7 @@ for (const layout of LAYOUTS) {
         await expect.poll(() => timers(seq).some((e) => e.slot === eggs && e.kind !== "set"), { message: "the eggs rang", timeout: 90_000, intervals: [2000] }).toBe(true);
         test.info().annotations.push({ type: "eggs", description: JSON.stringify(timers(seq).filter((e) => e.slot === eggs)) });
       }
-      await expect.poll(async () => (await comingTimers(page)).some((t) => /eggs/.test(t.what)), { message: "the eggs gone from her Agenda" }).toBe(false);
+      await expect.poll(async () => (await comingTimers(page, layout)).some((t) => /eggs/.test(t.what)), { message: "the eggs gone from her Agenda" }).toBe(false);
     });
 
     // S5d, S5e (revisor, 2026-12-19, design 6fe00de): a removal is not held; whose entry it is decides (nina-live
@@ -354,11 +361,11 @@ for (const layout of LAYOUTS) {
     // S8 notes (the user: "notes should go to memory and lookup, it's like a standing order, with remove")
     test("S8a notes: a fact kept, in her Keep panel, looked up; another kept too", async ({ page }) => {
       await shell(page, layout);
-      await forgetInvented(page);
+      await forgetInvented(page, layout);
       call(await say("Remember that the spare key is under the invented blue pot."), "memory");
       call(await say("Remember that the invented bike is in the cellar."), "memory");
-      await expect.poll(async () => (await noteTexts(await notes(page))).join(" | "), { message: "both in her Keep panel" }).toMatch(/blue pot.*|.*bike/);
-      const kept = await noteTexts(await notes(page));
+      await expect.poll(async () => (await noteTexts(await notes(page, layout))).join(" | "), { message: "both in her Keep panel" }).toMatch(/blue pot.*|.*bike/);
+      const kept = await noteTexts(await notes(page, layout));
       expect(kept.some((t) => /blue pot/.test(t)), "the spare key").toBe(true);
       expect(kept.some((t) => /bike/.test(t)), "the bike").toBe(true);
       const where = await say("Where is the spare key?");
@@ -371,13 +378,13 @@ for (const layout of LAYOUTS) {
       // forget"); a known failure until fixed: a pass is flagged
       test.fail(true, "F2: a note cannot be removed by its words");
       await shell(page, layout);
-      await forgetInvented(page);
+      await forgetInvented(page, layout);
       call(await say("Remember that the spare key is under the invented blue pot."), "memory");
       call(await say("Remember that the invented bike is in the cellar."), "memory");
       const off = await say("You can forget the spare key now.");
       test.info().annotations.push({ type: "forget", description: JSON.stringify(off.calls.map((c) => [c.name, c.args, c.result?.status, c.result?.text])) + " | " + off.reply });
-      await expect.poll(async () => (await noteTexts(await notes(page))).some((t) => /blue pot/.test(t)), { message: "gone from her notes" }).toBe(false);
-      expect((await noteTexts(await notes(page))).some((t) => /bike/.test(t)), "CONTROL: the bike stays").toBe(true);
+      await expect.poll(async () => (await noteTexts(await notes(page, layout))).some((t) => /blue pot/.test(t)), { message: "gone from her notes" }).toBe(false);
+      expect((await noteTexts(await notes(page, layout))).some((t) => /bike/.test(t)), "CONTROL: the bike stays").toBe(true);
       const where = await say("Where is the spare key?");
       expect(where.reply, "she does not know any more").not.toMatch(/blue pot/i);
     });

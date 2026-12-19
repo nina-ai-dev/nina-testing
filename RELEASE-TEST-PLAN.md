@@ -284,7 +284,13 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   and as none; 2 of 4 runs), passes through her task.
   fixme: S7b (needs nina-live 38abab7, revisor's words; after 08:00), S8c (no keep_in_mind on house premises: no
   cognition in the devices composition; asked of revisor).
-- Next: S7b, the phone layout, then R11.
+- **Phone** (412×915, 2026-12-19): her Agenda is reached by her top bar's home (her pages over her), then the same tab
+  and panels as landscape. S5, S5d/S5e, S6, S7 pass. S5c failed there through her task too: the task's model timed out,
+  its fallback added the 11:00 and never removed the 10:00 (F8's other face). S8a failed in both layouts from 04:00:
+  her voice put "Remember that the spare key…" to home_told, kept as the person's *name*, and her context then led
+  every later "remember" there. Fixed: nina-live 8506755 (a name is kept only when the person's words name somebody),
+  6b97533 (memory's KEEP no longer offers names); S8a to rerun on a harness at or past them.
+- Next: rebuild the harness at 08:00 (>= 6b97533, which has 38abab7), rerun S8a/S8b, run S7b; then R11.
 
 **R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
 nina-controller's review; to build: claudia)
