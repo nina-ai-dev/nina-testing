@@ -81,7 +81,13 @@ if [ "$WHAT" = both ] || [ "$WHAT" = phone ]; then
     booted=1
     "$ADB" -s "$SERIAL" wait-for-device
   fi
-  if [ -n "${APK:-}" ]; then "$ADB" -s "$SERIAL" install -r "$APK" | tail -1; fi
+  # booted means its package service is up: an install before that fails ("Can't find service: package"), and the run
+  # went on with the build that was there (2026-12-19: 172 tested as 174)
+  until [ "$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 3; done
+  if [ -n "${APK:-}" ]; then
+    "$ADB" -s "$SERIAL" install -r "$APK" 2>&1 | tail -1 | grep -q '^Success' || { echo "baseline: $APK did not install on $SERIAL" >&2; exit 1; }
+  fi
+  echo "Pocket on $SERIAL: $("$ADB" -s "$SERIAL" shell dumpsys package live.nina.pocket | grep -m1 -o 'versionName=[^ ]*')"
   before=$(newest "$SERIAL")
   node scripts/lifecycle.mjs --avd "$SERIAL" $PHONE_PLUGINS
   after=$(newest "$SERIAL"); [ -n "$after" ] && [ "$after" != "$before" ] && reports+=("$after")
