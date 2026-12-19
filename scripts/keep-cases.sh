@@ -158,9 +158,8 @@ run_case() {
   4) # retired (revisor, 2026-12-19): "no" to a lasting way; the dehumidifier is mild now, so nothing is asked, and no
     # lasting fake appliance is planned (nina-controller)
     echo "case 4 is retired: no lasting way in this world to say no to (revisor, 2026-12-19)" >&2; return 2 ;;
-  5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
-    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    damp; wait_s 200 ;;
+  5) # retired (revisor, 2026-12-19): this world raises no question any more; nobody answering is R10 S5f (S5d's card on office premises)
+    echo "case 5 is retired: this world raises no question any more; nobody answering is R10 S5f (S5d's card on office premises)" >&2; return 2 ;;
   6) # two wishes at once: freshness low, temperature low (both thermometers at 16 °C, the kitchen's humidity fair)
     # expect (nina-narratives rules-pursuit-shared 0546bbb): one way out per wish; a tied wish's other LASTING way may
     # still come as her suggestion, a question beside the served wish: count it, and say whether it was asked once
@@ -197,11 +196,8 @@ run_case() {
     fresh "sensor.fake_kitchen_humidity=78>58" 20 kitchen_humidity=78 dehumidify_to=58; panel_do dnd on; from=$(mark)
     damp; wait_s 60
     echo "  quiet over: dnd off"; panel_do dnd off; wait_s 120 ;;
-  13) # a wish's question that lapses, declined only after it was seen: a presence sensor sees nobody; someone comes;
-      # the lapse (core/confirm.go confirmOpen, 120 s: a constant, no config) runs from then
-    fresh_radar "" 20 kitchen_humidity=78 dehumidify_to=58; panel_do presence '{"present":false}'; from=$(mark)
-    damp; wait_s 150
-    echo "  someone comes"; panel_do presence '{"present":true,"near":true,"in_reach":true,"distance":1.2}'; wait_s 180 ;;
+  13) # retired (revisor, 2026-12-19): this world raises no question any more; a lapsed question is R10 S5g (S5d's card on office premises)
+    echo "case 13 is retired: this world raises no question any more; a lapsed question is R10 S5g (S5d's card on office premises)" >&2; return 2 ;;
   14) # "warmer" when it reads cold (rules-run-on step 5, finding 5: a wish across fair from the reading is the unit's
     # wish(temperature)): both thermometers at 16 °C, the kitchen's humidity fair
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=16 studio_temperature=16; from=$(mark)
@@ -215,11 +211,8 @@ run_case() {
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     say "It's damp in here and I'd like it drier."; wait_s 120 ;;
   # rules-run-on step 5 (s-2d98c0b9, steps/step5-cases.md, as decided in step5-answers.md); 22b is case 12's body
-  7r) # a restart while the dehumidifier is out (after R12): the kept part put back, the deed not sent again
-    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    damp; wait_s 20; say "Yes, do that."; wait_s 20
-    echo "  restart"; KEEP_UNIT=1 bash "$OFFICE" stop > /dev/null; bash "$OFFICE" start | tail -1
-    wait_s 90 ;;
+  7r) # retired (revisor, 2026-12-19): its yes answered a question this world no longer asks; a yes mid-run is R10 S5d itself, by tap and in words
+    echo "case 7r is retired: its yes answered a question this world no longer asks; a yes mid-run is R10 S5d itself, by tap and in words" >&2; return 2 ;;
   15) # "even warmer" when it reads warm (O1, same side): the person's own request on the device's card; no pursuit
     fresh "" 20 kitchen_humidity=45 kitchen_temperature=27 studio_temperature=27; from=$(mark)
     said_wish "It's warm in here" "I'd like it even warmer"; wait_s 60 ;;
@@ -274,7 +267,7 @@ run_case() {
 case $cmd in
 prepare) prepare ;;
 run) run_case "${3:?case 1..24 (7r, 14f, 16f, 22a, 22b)}" ;;
-all) for n in 1 2 3 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
+all) for n in 1 2 3 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
 record) record "${3:?case}" "${4:-0}" ;;
 *) echo "prepare|run|all|record" >&2; exit 2 ;;
 esac
