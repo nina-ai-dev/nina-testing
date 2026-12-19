@@ -54,7 +54,10 @@ export async function back(ms = 120_000) {
 }
 // a Test that cannot have run: a missing tool, her own "no test" for a card that offers one, a call's error (-32xxx),
 // a panic, her own 30 s deadline. A plugin's reason may say "timeout" or "EOF" in its own words: that is an answer
-export const BROKEN = /no tool|no test|-32\d{3}|panic|context deadline exceeded/i;
+// ("no tools of its own" is her healthy answer for a plugin of rules, premises or a persona: not one)
+export const BROKEN = /no tool(?!s of its own)|no test|-32\d{3}|panic|context deadline exceeded/i;
+// her host's own words for a plugin that is installed and does not work (scripts/lifecycle.mjs's Q3)
+export const NOT_WORKING = /\bis not working\b|\bis not started\b/i;
 // her Test's answer: her store's message as it changes after the press (the install's line before it is not one)
 export async function testAnswer(name, ms = 30_000) {
   const was = (await settings()).market?.last || "";
@@ -98,20 +101,40 @@ test("P1, P3: every plugin of the marketplace installed, its Test answered, and 
       if (r.error || !entry()) { fails.push(`${a.name}: not installed: ${r.error || s.market.last}`); continue; }
       let note = "";
       const mod = a.kind === "endpoints" || a.kind === "full";
-      if (mod && !s.plugins.some((p) => p.name === a.name)) {
-        await new Promise((r) => setTimeout(r, 15_000)); s = await back(); // loaded behind her start
+      // running: one of her config's plugins (settings.plugins), or her store's entry ready (a plugin her store
+      // installed is listed there, never in settings.plugins: 2026-12-19, feeds, kitchen and travel were ready a second
+      // after their install while this read settings.plugins alone and said "never started")
+      const running = () => s.plugins.some((p) => p.name === a.name) || entry()?.state === "ready";
+      // settled first, whatever its kind (scripts/lifecycle.mjs): she ends herself after an install and her service
+      // starts her again; her store may say "ready" before that restart (2026-12-19: search "ready" 2 s after its
+      // install, her restart 14 s later, its Test meanwhile "it is starting"), and "starting" during it
+      await new Promise((r) => setTimeout(r, 10_000));
+      s = await back();
+      if (!running()) {
+        for (const end = Date.now() + 90_000; Date.now() < end; await new Promise((r) => setTimeout(r, 1500))) {
+          s = await back();
+          if (running() || (entry() && entry().state !== "starting")) break;
+        }
+      }
+      if (mod && !running()) {
         const e = entry();
         if (e?.started === false && e.why) note = `, ${e.why}`; // her premises' gate, said on her screen
-        else if (!s.plugins.some((p) => p.name === a.name)) fails.push(`${a.name}: installed, never started, and her store does not say why`);
+        else if (!running()) fails.push(`${a.name}: installed, never started${e?.state ? ` (her store: ${e.state}${e.error ? `, ${e.error}` : ""})` : ""}, and her store does not say why`);
       }
       let said = "";
       const card = (s.market.settings || []).find((c) => c.name === a.name);
-      if (card?.test) {
-        const t = await testAnswer(a.name);
+      // its Test, as her Plugins card offers it on every installed plugin's row (its own Test, else her host's words);
+      // not only a settings card's with test set: no card sets it now, and this pressed none (2026-12-19)
+      if (!note) { // a plugin her premises' gate held is not started: no Test of it
+        let t = await testAnswer(a.name);
+        // "it is starting": her host's words while she or the plugin starts again; asked again, for at most a minute
+        for (const end = Date.now() + 60_000; t.in && /\bis starting\b/i.test(t.said) && Date.now() < end; ) {
+          await new Promise((r) => setTimeout(r, 5000)); await back(); t = await testAnswer(a.name);
+        }
         said = t.said;
-        if (!t.in || !said.trim() || BROKEN.test(said)) fails.push(`${a.name}: its Test: ${t.in ? said || "nothing" : "no answer within 30 s"}`);
+        if (!t.in || !said.trim() || BROKEN.test(said) || NOT_WORKING.test(said)) fails.push(`${a.name}: its Test: ${t.in ? said || "nothing" : "no answer within 30 s"}`);
       }
-      seen.push(`${a.name} ${a.version}${note}${card ? ", settings card" : ""}${card?.test ? `, Test: ${said.slice(0, 80)}` : ""}`);
+      seen.push(`${a.name} ${a.version}${note}${card ? ", settings card" : ""}${said ? `, Test: ${said.slice(0, 80)}` : ""}`);
       const u = await doAction("plugin_uninstall", a.name);
       s = await back();
       if (u.error || entry() || s.plugins.some((p) => p.name === a.name) || (s.market.settings || []).some((c) => c.name === a.name))
