@@ -8,13 +8,19 @@ const short = (s, n = 70) => String(s || "").replace(/\s+/g, " ").slice(0, n);
 
 export default async function (c) {
   const name = `Ana${Math.floor(Math.random() * 900 + 100)}`; // a person only this run knows: nothing kept before it
+  // and a drink only this run keeps: every earlier run kept "AnaNNN prefers tea", and her model guessed the pattern
+  // (Pocket 191: "I remember Ana766 prefers tea" before anything was kept)
+  const drinks = ["tea", "cocoa", "lemonade", "mint water", "ginger ale", "barley coffee", "elderflower cordial"];
+  const drink = drinks[Math.floor(Math.random() * drinks.length)];
+  const drinkRe = new RegExp(`\\b${drink}\\b`, "i");
   const before = await c.act("type", `What does ${name} like to drink?`);
   if (before?.error) return { ok: false, seen: `not typed: ${before.error}` };
   const r0 = await c.until((e) => e.ev === "reply_done", 90_000);
-  if (r0 && /\btea\b/i.test(r0.said || "")) return { ok: false, seen: `CONTROL: tea said before it was kept: ${short(r0.said)}` };
+  if (r0 && (drinkRe.test(r0.said || "") || /\b(remember|you (told|mentioned))\b/i.test(r0.said || "")))
+    return { ok: false, seen: `CONTROL: before anything was kept she said: ${short(r0.said, 100)}` };
   // the keeping turn: its calls only (events before it, the CONTROL's own lookups, are not its)
   await new Promise((r) => setTimeout(r, 3000)); const at0 = c.seen.length;
-  const typed = await c.act("type", `Keep in mind that ${name} prefers tea.`);
+  const typed = await c.act("type", `Keep in mind that ${name} prefers ${drink}.`);
   if (typed?.error) return { ok: false, seen: `not typed: ${typed.error}` };
   const keepRe = /^(home_told|keep|memory|remember)\w*$/;
   // kept by any keeping call of the turn that is done (revisor, 3f1e384: keep_in_mind refused for a statement, then
@@ -30,6 +36,6 @@ export default async function (c) {
   const q = await c.act("type", `What does ${name} like to drink?`);
   if (q?.error) return { ok: false, seen: `kept (${k.t.name}); asked again: ${q.error}` };
   const a = await c.until((e) => e.ev === "reply_done" && c.seen.indexOf(e) >= at, 90_000);
-  return /\btea\b/i.test(a?.said || "") ? { ok: true, seen: `${k.t.name} ${outcome(k.t.result).status}; then said: ${short(a.said)}` }
+  return drinkRe.test(a?.said || "") ? { ok: true, seen: `${k.t.name} ${outcome(k.t.result).status}; then said: ${short(a.said)}` }
     : { ok: false, seen: `${k.t.name} ${outcome(k.t.result).status}; then: ${a ? short(a.said) : "no reply in 90 s"}` };
 }
