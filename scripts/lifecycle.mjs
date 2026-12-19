@@ -302,6 +302,17 @@ for (const n of names) {
   try { row = await lifecycle(c, n); } catch (e) { row = { plugin: n, q1: `FAIL: ${e.message}`, q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] }; }
   rows.push(row); console.log([row.q1, row.q2, row.q3, row.q4, row.q5, row.q6].map((x) => x.split(":")[0]).join(" | "));
 }
+// K7: a plugin she ships (personality: listed shipped, never a store install here) gets its sunny test as it runs
+// (which she ships: SHIPPED, from the harness's SKILLS or the Pocket's bundle; her store's view does not mark it)
+for (const sp of (process.env.SHIPPED || "").split(/[\s,]+/).filter((n) => n && sunnyFor(n) && !names.includes(n)).map((name) => ({ name }))) {
+  process.stdout.write(`${sp.name} (shipped) ... `);
+  const row = { plugin: `${sp.name} (shipped)`, q1: "n/a: shipped", q2: "", q3: "", q4: "", q5: "", q6: "n/a: shipped", notes: [] };
+  const ev = c.events();
+  try { const res = await (await import(pathToFileURL(sunnyFor(sp.name)).href)).default({ ...c, until: ev.until, seen: ev.seen, name: sp.name });
+    row.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; }
+  catch (e) { row.q5 = `FAIL: the test threw: ${e.message}`; } finally { ev.close(); }
+  rows.push(row); console.log(row.q5.split(":")[0]);
+}
 // K4: once, after the plugins (DESIGN=0 skips it)
 if (process.env.DESIGN !== "0") {
   process.stdout.write("K4 brings household ... ");
