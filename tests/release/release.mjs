@@ -334,8 +334,10 @@ async function snapshot() {
     notes: notes?.items || null, tasks: tasks ? { list: tasks.list, items: (tasks.items || []).filter((t) => !t.done) } : null,
     timers: liveTimers(), routines: armedRoutines() };
 }
-// her voice may be used to put back what only her voice changes (timers, routines), never in her hours without sound
-const quietSound = (h = new Date().getHours()) => h >= 22 || h < 8;
+// her voice may be used to put back what only her voice changes (timers, routines): a Nina that sounds in the room (a
+// local target: Pascal's house) never in quiet hours, 03:00 to 08:00 (the user, 2026-12-10); an emulator (silent,
+// -no-audio) at any hour
+const quietSound = (h = new Date().getHours()) => !ADB && h >= 3 && h < 8;
 async function restore(b, testInfo) {
   const done = [], left = [];
   const s = await state(), st = s.facts?.settings || {};
@@ -363,7 +365,7 @@ async function restore(b, testInfo) {
   const timersNow = liveTimers(), routinesNow = armedRoutines();
   const newTimers = Object.entries(timersNow).filter(([k]) => !(k in b.timers)), newRoutines = Object.entries(routinesNow).filter(([k]) => !(k in b.routines));
   if (newTimers.length || newRoutines.length) {
-    if (quietSound()) left.push(`no sound now: by her voice only, left for a person: timers ${JSON.stringify(newTimers)}, routines ${JSON.stringify(newRoutines)}`);
+    if (quietSound()) left.push(`quiet hours (03:00–08:00, a Nina in the room): by her voice only, left for a person: timers ${JSON.stringify(newTimers)}, routines ${JSON.stringify(newRoutines)}`);
     else {
       await doAction("sleep").catch(() => {});
       for (const [, subject] of newTimers) await voiceTurn(`Cancel the ${subject} timer.`, 60_000).catch(() => {});

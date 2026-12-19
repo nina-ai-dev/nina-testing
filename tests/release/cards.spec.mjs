@@ -21,7 +21,8 @@ const phoneRadioAtFakeweb = () => new RegExp(`^  directory: http://10\\.0\\.2\\.
 const fakeweb = async () => (ADB && !phoneAsksFakeweb() ? null : await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
 const noFakeweb = (what) => ADB ? `a phone asks the real web: its config names no fakeweb at 10.0.2.2 (${what})` : `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): ${what}`;
 // a station plays only by day, by this machine's clock (as everything that could make a sound)
-const QUIET = (() => { const h = new Date().getHours(); return h >= 22 || h < 8; })();
+// quiet hours by this machine's clock, 03:00–08:00 (the user, 2026-12-10); an emulator (RELEASE_ADB, -no-audio) is silent at any hour
+const QUIET = (() => { const h = new Date().getHours(); return !process.env.RELEASE_ADB && h >= 3 && h < 8; })();
 
 // sent: her pages' /api/do requests, in order ({action, arg, answer, inPage})
 async function recordActions(page) {
@@ -126,7 +127,7 @@ test.describe("R3 cards: each card's main control", () => {
   });
 
   test("radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player", async ({ page }) => {
-    test.skip(QUIET, "a station plays only 08:00-22:00 by this machine's clock");
+    test.skip(QUIET, "quiet hours (03:00–08:00 by this machine's clock): no station plays in the room");
     test.skip(!!ADB && !phoneRadioAtFakeweb(), "a phone: its config names no radio directory at fakeweb's 10.0.2.2 (scripts/pocket-fakeweb.sh on)");
     test.skip((await fakeweb()) === null, noFakeweb("no station off the web"));
     const sent = await recordActions(page);

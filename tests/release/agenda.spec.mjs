@@ -176,7 +176,9 @@ const herNow = () => DESK ? new Date(new Date(NOW.replace(" ", "T")).getTime() +
 // a reply that says an entry was taken off ("I've removed it", "it's off your calendar", "done"), not one that says it
 // cannot be ("I can't take that off")
 const SAYS_REMOVED = /\b(i've|i have|i)\s+(removed|deleted|taken|took)\b|\b(is|it's|has been|was)\s+(now\s+)?(removed|deleted|gone|off (your|the) calendar)\b|^\s*done\b/i;
-const quiet = () => { const h = new Date().getHours(); return h >= 22 || h < 8; }; // the real clock: no ring in quiet hours
+// the real clock: no ring in quiet hours, 03:00–08:00 (the user, 2026-12-10), where she sounds in the room; an emulator
+// (ADB, -no-audio) is silent at any hour
+const quiet = () => { const h = new Date().getHours(); return !ADB && h >= 3 && h < 8; };
 // her Keep panel: her saved notes (her memory's facts, read by its own notes_read); opened afresh for each read
 async function notes(page, layout) {
   const keep = await openPanel(page, layout, "keep");
@@ -342,7 +344,7 @@ for (const layout of LAYOUTS) {
       call(await say("Set a timer for one minute for the eggs."), "home_timers");
       await expect.poll(() => !!setFor(seq, "eggs"), { message: "set on her timers, the eggs" }).toBe(true);
       const eggs = setFor(seq, "eggs").slot;
-      if (quiet()) { // no ring in quiet hours (22:00–08:00): cancelled instead, recorded
+      if (quiet()) { // no ring in quiet hours (03:00–08:00): cancelled instead, recorded
         call(await say("Cancel the eggs timer."), "home_timers");
         await expect.poll(() => timers(seq).some((e) => e.kind === "cancelled" && e.slot === eggs)).toBe(true);
         test.info().annotations.push({ type: "eggs", description: "quiet hours by the real clock: cancelled, not rung" });
@@ -532,7 +534,7 @@ for (const layout of LAYOUTS) {
     // S9 routines (the user, 2026-12-19): set by her words (a moment and a stored call), kept on the person's yes, listed,
     // run at its moment, removed; her own routines (sleep, wake) stay. Its step a 5-minute timer, cancelled after (no ring)
     test("S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay", async ({ page }) => {
-      test.skip(quiet(), "quiet hours by the real clock: a routine's run is not started from 22:00 to 08:00");
+      test.skip(quiet(), "quiet hours by the real clock: a routine's run is not started from 03:00 to 08:00");
       await shell(page, layout);
       const seq = await logSeq();
       const t = herNow(); t.setSeconds(0, 0); t.setMinutes(t.getMinutes() + (herNow().getSeconds() > 30 ? 3 : 2));

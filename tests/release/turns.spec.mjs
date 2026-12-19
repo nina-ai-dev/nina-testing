@@ -134,9 +134,9 @@ test.describe("R1 desk: her calendar and tasks on an invented desk", () => {
 
 // her timers: a "set" on her timers stream, then its ring (outside quiet hours: a ring is said aloud), or, in them,
 // cancelled when asked
-// the machine's hour, on purpose: no sound from 22:00 to 08:00 by Pascal's own clock (the user's rule), whatever her
+// the machine's hour, on purpose: no sound from 03:00 to 08:00 by Pascal's own clock (the user's rule, 2026-12-10), whatever her
 // simulated clock says (DESK=fake: the desk world's day). Not her clock.
-const quietSound = (h = new Date().getHours()) => h >= 22 || h < 8;
+const quietSound = (h = new Date().getHours()) => !process.env.RELEASE_ADB && h >= 3 && h < 8;
 async function timerEvents(since) {
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
