@@ -60,6 +60,9 @@ async function haveSearch(want) {
   await sleep(5000); // her restart after the change: her voice back before the turn
   await back();
 }
+// a model provider that refused for its quota or was down: the environment's, not hers
+const OUTAGE = /\b(Error 429|RESOURCE_EXHAUSTED|exceeded your current quota|Error 50[03]|UNAVAILABLE|overloaded|Request aborted)\b/i;
+
 // her search log since seq: [{kind: searched | failed, backend, errors}]
 function searches(since) {
   const db = herDb();
@@ -107,6 +110,11 @@ test.describe("T2 her web search", () => {
     const { web, log } = await ask(ASKS.absent);
     test.skip(!web.length, "she called no web_search (answered from her own knowledge): the case did not run");
     const failed = web.filter((c) => c.result?.status === "error");
+    // her grounding model refused for its key's quota or an outage (G5, Pocket 180, 2026-12-19: gemini-3.8-flash "Error
+    // 429 ... exceeded your current quota"): a backend that was there and said no, not web_search offered with none
+    const fails = log.filter((l) => l.kind === "failed"), errs = fails.flatMap((l) => l.errors || []);
+    test.skip(failed.length > 0 && errs.length > 0 && errs.every((e) => OUTAGE.test(e)),
+      `her grounding model's quota or an outage, not a missing backend: ${errs.join(" | ").slice(0, 200)}`);
     expect(failed.map((c) => c.result?.text), `web_search failed (her search log: ${JSON.stringify(log.filter((l) => l.kind === "failed")).slice(0, 200)})`).toEqual([]);
   });
 });
