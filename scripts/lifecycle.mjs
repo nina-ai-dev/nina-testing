@@ -144,6 +144,12 @@ async function lifecycle(c, name) {
   const m0 = await c.market();
   const offer = m0.available?.find?.((p) => p.name === name); // listed (its install names the release's marketplace)
   if (!offer) { for (const q of ["q1", "q2", "q3", "q4", "q5", "q6"]) cell(q, "n/a: not offered"); row.notes.push("not in the target's marketplace"); return row; }
+  // its targets (plugin.yaml's, the devices it is deployed on) against the device under test: another's is not tested
+  // here, it is the other target's (a Nina from before targets says no target: tested, her store's refusal reported)
+  if (m0.target && (offer.targets || []).length && !offer.targets.includes(m0.target)) {
+    for (const q of ["q1", "q2", "q3", "q4", "q5", "q6"]) cell(q, `n/a: for ${offer.targets.join(", ")}, not ${m0.target}`);
+    row.notes.push(`its targets: ${offer.targets.join(", ")}`); return row;
+  }
   const before = (m0.installed || []).find((p) => p.name === name); // installed from any marketplace
   if (before) { // set up: start from not installed
     const u = await c.act("plugin_uninstall", name);
