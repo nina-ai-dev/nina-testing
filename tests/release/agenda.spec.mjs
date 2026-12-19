@@ -359,16 +359,19 @@ for (const layout of LAYOUTS) {
       await expect.poll(async () => (await comingTimers(page, layout)).map((t) => t.what).join(" "), { message: "gone from her Agenda; the pasta stays" }).toMatch(/^(?!.*tea).*pasta/);
       expect(timers(seq).some((e) => e.kind === "cancelled" && e.slot === setFor(seq, "pasta").slot), "CONTROL: the pasta not cancelled").toBe(false);
 
+      // the eggs' events only from their own set: a slot is reused (the tea's k3 was the eggs' on Pocket 193, 2026-12-19,
+      // and the tea's cancel passed for the eggs' ring at once)
+      const eggSeq = await logSeq();
       call(await say("Set a timer for one minute for the eggs."), "home_timers");
-      await expect.poll(() => !!setFor(seq, "eggs"), { message: "set on her timers, the eggs" }).toBe(true);
-      const eggs = setFor(seq, "eggs").slot;
+      await expect.poll(() => !!setFor(eggSeq, "eggs"), { message: "set on her timers, the eggs" }).toBe(true);
+      const eggs = setFor(eggSeq, "eggs").slot;
       if (quiet()) { // no ring in quiet hours (03:00–08:00): cancelled instead, recorded
         call(await say("Cancel the eggs timer."), "home_timers");
-        await expect.poll(() => timers(seq).some((e) => e.kind === "cancelled" && e.slot === eggs)).toBe(true);
+        await expect.poll(() => timers(eggSeq).some((e) => e.kind === "cancelled" && e.slot === eggs)).toBe(true);
         test.info().annotations.push({ type: "eggs", description: "quiet hours by the real clock: cancelled, not rung" });
       } else {
-        await expect.poll(() => timers(seq).some((e) => e.slot === eggs && e.kind !== "set"), { message: "the eggs rang", timeout: 90_000, intervals: [2000] }).toBe(true);
-        test.info().annotations.push({ type: "eggs", description: JSON.stringify(timers(seq).filter((e) => e.slot === eggs)) });
+        await expect.poll(() => timers(eggSeq).some((e) => e.slot === eggs && e.kind !== "set"), { message: "the eggs rang", timeout: 90_000, intervals: [2000] }).toBe(true);
+        test.info().annotations.push({ type: "eggs", description: JSON.stringify(timers(eggSeq).filter((e) => e.slot === eggs)) });
       }
       await expect.poll(async () => (await comingTimers(page, layout)).some((t) => /eggs/.test(t.what)), { message: "the eggs gone from her Agenda" }).toBe(false);
     });
