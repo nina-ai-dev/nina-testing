@@ -325,7 +325,8 @@ if (process.env.DESIGN !== "0") {
   rows.push(row); console.log([row.q1, row.q2, row.q3, row.q5].map((x) => (x || "").split(":")[0]).join(" | "));
 }
 // tear down: an emulator's forward
-if (avd) try { adb("forward", "--remove-all"); } catch {}
+// only this run's own forward: --remove-all takes every device's on the shared adb server (claudia's 5562, 2026-12-19)
+if (avd) try { adb("forward", "--remove", new URL(url).host.replace(/^.*:/, "tcp:")); } catch {}
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19), target = avd || new URL(url).port;
 mkdirSync(join(ROOT, "reports"), { recursive: true });
 writeFileSync(join(ROOT, `reports/lifecycle-${target}-${stamp}.json`), JSON.stringify({ target, url, rows }, null, 1));
