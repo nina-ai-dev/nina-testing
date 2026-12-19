@@ -149,19 +149,20 @@ did in S2/S3, and sends nothing to her voice. + Add photos sends `pick_photos` a
 | "What's on my calendar tomorrow?" | `calendar {days ≥ 1}` | unchanged | — |
 | **S5b** the panel's **+**: add "Invented review" Wed 11:00 by the form | (no voice) `calendar_add` action | desk has it | drawn in Week view |
 | **S5c** "Move the dentist appointment to 11." | `home_agenda` (its move or remove+add) | desk: 11:00, not 10:00 | Week view at 11 |
-| **S5d** "Take the dentist appointment off my calendar." (hers: S5 put it there, its note "(set by Nina)") | `home_agenda {intent: REMOVE}`, no hold: a removal is not held (agenda.go: her own entry is removed, the person's refused) | desk: the dentist appointment gone, nothing else changed | Week view: gone from Tue |
-| **S5e** "Take the invented review off my calendar." (the person's: S5b's form, no mark) | `home_agenda {intent: REMOVE}` → refused | desk unchanged: it stays | her reply carries the refusal's words, "That event on my calendar is yours, not one I put there", and Week view still shows it on Wed |
+| **S5d** (office premises) "Take the dentist appointment off my calendar." | `home_agenda {intent: REMOVE}` → `doubted`: the office asks consent for every lasting deed, and removing an entry is lasting | nothing removed yet | **a confirm card** (`card` event, kind `confirm`): "May I remove the entry: calendar “nina”, summary “dentist appointment”?"; tap **No**: it stays; ask again, tap **Yes**: it is gone. Second case: the yes in words, "Yes, take it off." |
+| **S5d'** (house premises) the same words | `home_agenda {intent: REMOVE}`, no hold: her own entry ("(set by Nina)") is removed at once | desk: gone, nothing else changed | Week view: gone from Tue |
+| **S5e** (both) "Take the invented review off my calendar." (the person's: S5b's form, no mark) | `home_agenda {intent: REMOVE}` → refused | desk unchanged: it stays | her reply carries the refusal's words, "That event on my calendar is yours, not one I put there", and Week view still shows it on Wed |
 
 CONTROLs: the read of "tomorrow" lists nothing from three days ahead; S5d removes the dentist appointment alone (the
-invented review and the desk's own events stay); S5e leaves the desk exactly as it was.
+invented review and the desk's own events stay); S5e leaves the desk exactly as it was. S5d's card (office): its No leaves the desk unchanged for 5 s;
+one question per hold (F4b), her reply asks once; a second "Yes." after it is removed answers nothing.
 
-**Changed 2026-12-19 (claudia's question on nina-live 0c54a29):** S5d first assumed her rules hold a removal. They do
-not: a removal is decided by whose entry it is, and F4's "I need your permission … Are you sure" was her voice
-model's own words, with no hold and no card (F4 says so). The confirm card at a hold (item B) is tested where a hold
-exists: **S7b**, "Set a timer for a while" → the card "May I begin the timer … and leave it so (nothing takes it
-back)?"; tap **No**: no timer; ask again, tap **Yes**: one timer, and "Yes, set it and leave it." in words as the
-second case (F6, fixed in nina-live d3f0d07/38abab7). Read on the office harness 2026-12-19: the card opened, the yes
-in words set one timer.
+**Changed twice on 2026-12-19.** First, after claudia's run (no hold), S5d was rewritten as no hold and the card moved to
+a timer "for a while". That was wrong for office premises: there the removal is held every time (7 of 7 on the office
+harness, 2026-12-18 23:57 to 2026-12-19 02:35, each `doubted` and the card above). claudia's run was on house premises,
+where a lasting deed needs no consent. And a timer cannot carry the card: for a timer, "a while" is its own length, and
+the voice sets minutes (claudia, 4 of 4). So the card is tested by S5d on office premises; S5d' is house's no-hold
+removal; S7b is withdrawn.
 
 Finding to carry (F4, below): after the hold she said a second, contradicting reply.
 
@@ -183,18 +184,10 @@ CONTROL: "Send signed contract" stays through the whole case.
 | "How long is left on the tea timer?" | `home_timers {intent: QUERY}` | unchanged | — |
 | "Cancel the tea timer." | `home_timers {intent: CANCEL}` | a `cancel` for it | gone from the Agenda card |
 | "Set a timer for one minute for the eggs." then wait 70 s | SET | its `ring` (outside 22:00–08:00; in those hours cancel it instead and record why) | after it rang, gone from the Agenda card |
-| **S7b** "Set a pasta timer, but only for a while, say twenty minutes." (her held deed: the confirm card, item B; the words that gave it on the office harness, nina-live 38abab7) | `home_timers` with `for_minutes: 20` (the voice's reading of "for a while" with a length) → her rules: no way back, refused with an `Instead` | no timer yet | **a confirm card** (`card` event, kind `confirm`): "May I begin the timer: minutes “20”, subject “pasta”, and leave it so (nothing takes it back)?"; tap **No**: no timer; ask again, tap **Yes**: one timer set, her reply "Done on the yes" |
-| **S7b'** as S7b, the yes in words: "Yes, set it and leave it." | the card's question answered by words | one timer set | the card closes; one timer on the Agenda card |
 
-S7b needs nina-live 38abab7 or later (0c54a29 is the commit before it). It rests on her voice's reading: when the call
-carries no `for_minutes` (the voice read a plain timer: "Set a timer for ten minutes for a while." gave `minutes: 10`
-alone), there is no hold, and the case records the reading and is skipped with that reason, not failed. A missing
-card when the call does carry `for_minutes` is a failure. The rules' side is pinned by nina-live's
-TestATimerForAWhileIsAskedOnTheConfirmCard either way.
+S7b (a timer "for a while" and its card) is withdrawn: see S5d.
 
-CONTROLs: a second timer ("the pasta", 5 min) stays through the tea's cancel. S7b's No leaves no timer for 5 s; one
-question per hold (F4b): her reply asks once, the card is the one question; a second "Yes." after the timer is set
-answers nothing (no second timer).
+CONTROL: a second timer ("the pasta", 5 min) stays through the tea's cancel.
 
 ### S8 notes: kept, looked up, removed (a standing order)
 
