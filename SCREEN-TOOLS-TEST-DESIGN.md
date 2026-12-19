@@ -151,6 +151,8 @@ did in S2/S3, and sends nothing to her voice. + Add photos sends `pick_photos` a
 | **S5c** "Move the dentist appointment to 11." | `home_agenda` (its move or remove+add) | desk: 11:00, not 10:00 | Week view at 11 |
 | **S5d** (office premises) "Take the dentist appointment off my calendar." | `home_agenda {intent: REMOVE}` → `doubted`: the office asks consent for every lasting deed, and removing an entry is lasting | nothing removed yet | **a confirm card** (`card` event, kind `confirm`): "May I remove the entry: calendar “nina”, summary “dentist appointment”?"; tap **No**: it stays; ask again, tap **Yes**: it is gone. Second case: the yes in words, "Yes, take it off." |
 | **S5d'** (house premises) the same words | `home_agenda {intent: REMOVE}`, no hold: her own entry ("(set by Nina)") is removed at once | desk: gone, nothing else changed | Week view: gone from Tue |
+| **S5f** (office) S5d's words, then nobody answers (keep-cases case 5, moved here) | `doubted`, the card | nothing removed, through the card's lifetime and after | the card closes when its question lapses; her one line says it was not done; nothing removed |
+| **S5g** (office) S5d's words, the card lapses, then "Yes, take it off." (case 13, moved here) | the yes answers no open question | nothing removed by that yes | no second card from the late yes; if she asks again, it is a new card with its own question |
 | **S5e** (both) "Take the invented review off my calendar." (the person's: S5b's form, no mark) | `home_agenda {intent: REMOVE}` → refused | desk unchanged: it stays | the call's result is `refused` with its words, "That event on … is yours, not one I put there" (her code's words, judged; her reply is not: it may say it its own way, and only must not claim it was removed), and Week view still shows it on Wed |
 
 CONTROLs: the read of "tomorrow" lists nothing from three days ahead; S5d removes the dentist appointment alone (the
@@ -158,7 +160,9 @@ invented review and the desk's own events stay); S5e leaves the desk exactly as 
 administrator.", home_told, taken back at the end): an unknown speaker's yes is refused there, by design. S5e on office
 is a known failure until fixed: the person's own entry is first held for consent, a question whose yes would still be
 refused (sent to nina-controller). S5d's card (office): its No leaves the desk unchanged for 5 s;
-one question per hold (F4b), her reply asks once; a second "Yes." after it is removed answers nothing.
+one question per hold (F4b), her reply asks once; a second "Yes." after it is removed answers nothing. keep-cases cases 5, 7r and 13 assumed a question in the damp kitchen's
+world, which now acts at once (mild by her ontology): they are retired there, and their judges live here as S5f, S5g,
+and S5d itself (a yes mid-run, by tap or in words).
 
 **Changed twice on 2026-12-19.** First, after claudia's run (no hold), S5d was rewritten as no hold and the card moved to
 a timer "for a while". That was wrong for office premises: there the removal is held every time (7 of 7 on the office
