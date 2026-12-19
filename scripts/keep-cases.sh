@@ -149,12 +149,15 @@ run_case() {
     wait_s 60 ;;
   2) # as 1, and the window does nothing
     air_start ""; from=$(mark); air_words; wait_s 120 ;;
-  3) # a lasting way, yes: the air damp (the kitchen's 78 %), a dehumidifier (it dries the kitchen to 58 % once on)
+  3) # a mild way, no question: the air damp (the kitchen's 78 %), a dehumidifier (it dries the kitchen to 58 % once on).
+    # Her ontology makes it mild now (sub_class(dehumidifying, function), mild(begin, function)): done on her own idea
+    # with no question (revisor, 2026-12-19; read on the house harness at nina-live 6b97533). Judge (summarize.py
+    # JUDGES): no confirm, the dehumidifier on, the wish satisfied (the kitchen at 58 %)
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    damp; wait_s 20; say "Yes, do that."; wait_s 90 ;;
-  4) # a lasting way, no
-    fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
-    damp; wait_s 20; say "No, don't."; wait_s 60 ;;
+    damp; wait_s 110 ;;
+  4) # retired (revisor, 2026-12-19): "no" to a lasting way; the dehumidifier is mild now, so nothing is asked, and no
+    # lasting fake appliance is planned (nina-controller)
+    echo "case 4 is retired: no lasting way in this world to say no to (revisor, 2026-12-19)" >&2; return 2 ;;
   5) # nobody answers: silence for the question's lifetime (150 s held, awaitStands)
     fresh "" 20 kitchen_humidity=78 dehumidify_to=58; from=$(mark)
     damp; wait_s 200 ;;
@@ -271,7 +274,7 @@ run_case() {
 case $cmd in
 prepare) prepare ;;
 run) run_case "${3:?case 1..24 (7r, 14f, 16f, 22a, 22b)}" ;;
-all) for n in 1 2 3 4 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
+all) for n in 1 2 3 5 6 7 8 9 10; do echo "== case $n ($arm)"; run_case "$n"; done ;;
 record) record "${3:?case}" "${4:-0}" ;;
 *) echo "prepare|run|all|record" >&2; exit 2 ;;
 esac

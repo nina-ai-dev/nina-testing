@@ -204,6 +204,22 @@ def check(d):
     return fails
 
 
+# a case's own judge, beside the record check: case 3 (revisor, 2026-12-19): "It's damp in here; I'd like it drier."
+# with the kitchen at 78 % is a mild deed of hers now (sub_class(dehumidifying, function), mild(begin, function)): done
+# on her own idea, with no question, and the kitchen dries to 58 % (the wish satisfied)
+JUDGES = {
+    "3": lambda c: ([f"mild: she asked first ({'; '.join(c['confirm'])})"] if c["confirm"] else [])
+    + ([] if c["dehum"] else ["mild: the dehumidifier was never turned on"])
+    + ([] if any(e.startswith("satisfied(wish,humidity") for e in c["ends"]) else ["mild: the kitchen did not dry (no satisfied(wish,humidity))"]),
+}
+
+
+def judged(d, c):
+    """The case's own judge's failures (none when the case has no judge)."""
+    j_ = JUDGES.get(os.path.basename(os.path.normpath(d)))
+    return j_(c) if j_ and c is not None else []
+
+
 def block(name, c):
     if c is None:
         return f"#### {name}\n\n(no run)\n"
@@ -236,7 +252,7 @@ if __name__ == "__main__":
         print(block(d, c))
         if checking:
             # a case with no record is a failed run, never a pass: the check has nothing to judge
-            fs = check(d) if c is not None else ["no run: nothing was recorded for this case"]
+            fs = check(d) + judged(d, c) if c is not None else ["no run: nothing was recorded for this case"]
             failed += bool(fs)
             print("- record check: " + ("**FAIL**\n" + "\n".join("  - " + f for f in fs) if fs else "pass") + "\n")
     sys.exit(1 if failed else 0)
