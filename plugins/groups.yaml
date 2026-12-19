@@ -10,6 +10,8 @@
 #   scenarios: SITL scenarios the group's rules are certified with (run by the group's repository: its certify.sh)
 #   known:     what the run reports and does not fail on, each with its reason (nina-controller, the ontology's owner);
 #              a field operation reached by none of the group's plugins fails unless it is known or coming
+#   coming:    a field operation a plugin's next version does, not yet released (its implementer's, with the version);
+#              reported, not failed; taken out when that version is in the marketplace
 groups:
   house:
     title: "the house and its sensors"
@@ -21,6 +23,8 @@ groups:
     title: "the kitchen and what the house is provisioned with"
     plugins: [kitchen, google-services]
     field: provisioning
+    coming:
+      note_level: "kitchen 0.5.0 (kitchen_note: set supply), not yet released (claudia, 2026-12-19, s-e9fa3bef)"
   office:
     title: "the office and travel"
     plugins: [office-worker, travel]

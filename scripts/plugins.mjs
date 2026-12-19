@@ -289,7 +289,8 @@ if (level === "plugin") {
       const ops = read(path.join(NARR, "ontology", "fields", `${G.field}.yaml`)).operations;
       const unreached = Object.entries(ops).filter(([, o]) => (o === "read" ? reads.length === 0 : !deeds.some(([d, k]) => d === o.deed && k === o.class))).map(([op]) => op);
       record.unreached = unreached;
-      const soon = G.suite === "npm run test:desk" ? Object.keys(read(path.join(here, "desk", "suite.yaml")).coming || {}) : [];
+      // coming: done by a plugin's next version, not yet in the marketplace (the desk's suite's, or the group's own)
+      const soon = [...(G.suite === "npm run test:desk" ? Object.keys(read(path.join(here, "desk", "suite.yaml")).coming || {}) : []), ...Object.keys(G.coming || {})];
       const surprise = unreached.filter((op) => !soon.includes(op));
       const known = Object.keys(G.known || {});
       step(`its field (${G.field})`, surprise.every((op) => known.includes(op)), unreached.length ? `not reached by its plugins: ${surprise.join(", ") || "none"}${soon.filter((o) => unreached.includes(o)).length ? `; coming: ${soon.filter((o) => unreached.includes(o)).join(", ")}` : ""}` : `all ${Object.keys(ops).length} operations reached`);
@@ -302,6 +303,7 @@ if (level === "plugin") {
     }
     if (G.scenarios) step("its scenarios", true, `in their repository: ${G.scenarios}`);
     for (const [what, why] of Object.entries(G.known || {})) step(`known: ${what}`, true, why);
+    for (const [what, why] of Object.entries(G.coming || {})) step(`coming: ${what}`, true, why);
     if (flags.has("--no-judge")) step("her rules in order", true, "not judged (--no-judge)");
     else if (deeds.length) {
       // its evening: every deed of the group asked as the owner, then as a guest, then as Nina herself: one director
