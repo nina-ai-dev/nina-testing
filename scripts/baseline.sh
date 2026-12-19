@@ -37,7 +37,7 @@ NINA_LIVE=$(cd "${NINA_LIVE:-$HERE/../nina-live}" 2>/dev/null && pwd) || { echo 
 export REPO_ROOT=${REPO_ROOT:-$(dirname "$NINA_LIVE")} METIS_LANG_DIR=${METIS_LANG_DIR:-$(dirname "$NINA_LIVE")/metis-lang}
 export DIR=${DIR:-$HOME/nina-harness/baseline} PANEL_PORT=${PANEL_PORT:-18880} MPD_PORT=${MPD_PORT:-6620}
 export FAKEHA_PORT=${FAKEHA_PORT:-18886} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18887} FAKEWEB_PORT=${FAKEWEB_PORT:-18885}
-export SKILLS=${SKILLS:-personality} SHIPPED=${SHIPPED:-personality} TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 FAKEWEB=1
+export SKILLS=${SKILLS:-personality} SHIPPED=${SHIPPED-personality} TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 FAKEWEB=1
 AVD=${AVD:-Pixel_7_Nina_API_36_nina.pero.tm} AVD_PORT=${AVD_PORT:-5580} SERIAL=emulator-${AVD_PORT:-5580}
 EMU=${EMU:-$HOME/Android/Sdk/emulator/emulator} ADB=${ADB:-adb}
 [ "$PANEL_PORT" = 8770 ] && { echo "baseline: 8770 is the house's Nina" >&2; exit 2; }
