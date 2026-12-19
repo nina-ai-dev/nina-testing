@@ -126,7 +126,7 @@ async function lifecycle(c, name) {
   const row = { plugin: name, q1: "", q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] };
   const cell = (q, v) => { row[q] = v; };
   const m0 = await c.market();
-  const offer = m0.available?.find?.((p) => p.name === name && (!p.marketplace || p.marketplace === MARKET_NAME));
+  const offer = m0.available?.find?.((p) => p.name === name); // listed (its install names the release's marketplace)
   if (!offer) { for (const q of ["q1", "q2", "q3", "q4", "q5", "q6"]) cell(q, "n/a: not offered"); row.notes.push("not in the target's marketplace"); return row; }
   const before = (m0.installed || []).find((p) => p.name === name); // installed from any marketplace
   if (before) { // set up: start from not installed
@@ -143,6 +143,7 @@ async function lifecycle(c, name) {
     for (const q of ["q2", "q3", "q4", "q5", "q6"]) cell(q, refused ? "n/a: refused here" : "n/a: not installed");
     return row;
   }
+  await sleep(10_000); // an install may end her where her service starts her again: settled first
   const p = await waitInstalled(c, name, false, 120_000);
   cell("q1", p ? (p.state === "ready" || p.state === "running" || !p.state ? "pass" : `FAIL: state ${p.state}`) : `FAIL: not listed installed (${last1})`);
   if (!p) { for (const q of ["q2", "q3", "q4", "q5"]) cell(q, "n/a: not installed"); }
@@ -153,14 +154,17 @@ async function lifecycle(c, name) {
     // Q3 Test: her Settings' Test (its own, else her host's words)
     const t = await c.act("plugin_test", name);
     const said3 = (await c.market()).last || "";
-    cell("q3", !t.ok ? `FAIL: ${t.error}` : /not working|is not started|error|failed/i.test(said3) ? `FAIL: ${said3}` : `pass: ${said3.slice(0, 120)}`);
+    const waiting = /not set|waiting for|sign in|signed in|no account|not linked/i; // unconfigured: as a fresh tester's
+    cell("q3", !t.ok ? (waiting.test(t.error) ? `waiting: ${t.error}` : `FAIL: ${t.error}`)
+      : waiting.test(said3) ? `waiting: ${said3}` : /not working|is not started|error|failed/i.test(said3) ? `FAIL: ${said3}` : `pass: ${said3.slice(0, 120)}`);
     // Q4 restart: its process again, ready, a higher generation (a plugin with no process: n/a)
     const g0 = p.generation;
     const r = await c.act("plugin_restart", name);
     if (!r.ok && /no plugin of that name running/.test(r.error)) cell("q4", "n/a: no process (data, rules or a persona)");
     else if (!r.ok) cell("q4", `FAIL: ${r.error}`);
-    else { await sleep(3000); const p2 = await waitInstalled(c, name, false, 60_000);
-      cell("q4", p2 && (p2.generation ?? 0) > (g0 ?? 0) && p2.state !== "failed" ? "pass" : `FAIL: generation ${g0} -> ${p2?.generation}, state ${p2?.state}`); }
+    else { const said4 = (await c.market()).last || ""; const want = Number(said4.match(/generation (\d+)/)?.[1] || (g0 ?? 0) + 1);
+      await sleep(3000); const p2 = await waitInstalled(c, name, false, 60_000);
+      cell("q4", p2 && (p2.generation ?? 0) >= want && p2.state === "ready" ? "pass" : `FAIL: ${said4 || "no word"}; then generation ${p2?.generation}, state ${p2?.state}`); }
     // Q5 one sunny-day call: the plugin's own test (plugins/sunny/NAME.mjs), else pending
     const f = sunnyFor(name);
     if (!f) cell("q5", "pending: no sunny-day test");
