@@ -77,6 +77,19 @@ Changes to the triage (claudia's findings folded in):
 - E1 and P3a (claudia): the store says "ready" before her restart; a typed turn unanswered when her voice fails.
 - Skipped on the phone: agenda (the invented desk is harness-only), radio and weather need pocket-fakeweb.sh.
 
+### Correction (nina-controller): the phone's screens and plugins above ran on Pocket 172
+baseline.sh installed 174 before the emulator's package service was up ("Can't find service: package") and went on;
+fixed (it waits, stops on a failed install, names the build). Rerun on 174 (screens-emulator-5580-2026-12-19T12-53-19.txt):
+9 pass, 12 FAIL, 32 skipped.
+- **T8 closed**: both surprises cases pass on 174 (told plainly, the dismissed one not; none: "Nothing has surprised
+  me lately."). The leak was 172's.
+- **T9 stands** (crumb), **T10 stands** (S1-S3 "another turn was typed before this one ended"), **T11 stands** (S4 and
+  S2 back-to-first shows weather/1).
+- New on 174: cards' surprises card does not open its page (class "page", not "on"); search installed: no web_search
+  called (with the lab key's 429 on gemini-3.8-flash in the CONTROL: environment).
+- T1 on the harness after nina-live a86abd9 + read marks: host passes (host_temperature, 85 degrees); tuya and kitchen
+  wait for their releases (the marketplace pins the old commits).
+
 ## Not covered yet (critical to add)
 
 - Q5 sees only her voice's calls: her tasks' tool events are not on /api/events (the tests quote her answer note
