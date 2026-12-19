@@ -7,7 +7,7 @@
 // replaced, with how), never by her words. Answers in words (the voice's choose, its quote, the gate) need her voice's
 // model, which the release check does not reach (no web): they are lab cases (the explore runs' report on the subject).
 import fs from "node:fs";
-import { test, expect, open, DIR, doAction, settings, typedTask, ready } from "./release.mjs";
+import { test, expect, open, DIR, doAction, settings, typedTask, ready, herDb, noDesk } from "./release.mjs";
 
 // the invented desk, through her panel (plugin_call), read back from its data folder (as R1's desk)
 const deskData = () => `${DIR}/.local/share/nina/plugins-data/google-services`;
@@ -27,16 +27,14 @@ const calendar = async () => ((await desk("/ui/state", {}, "state.json")).calend
 
 // her card events (her log): each view as sent on a change ({card, generation, kind, state, chosen, by, options})
 async function cards(since = 0) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try {
     return db.prepare("select seq, data from events where seq > ? and kind = 'card' order by seq").all(since)
       .map((r) => ({ seq: r.seq, ...(JSON.parse(r.data).card || {}) }));
   } finally { db.close(); }
 }
 async function lastSeq() {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try { return db.prepare("select coalesce(max(seq), 0) m from events").get().m; } finally { db.close(); }
 }
 // opened: the card of this kind her task opened since, waited for (her task ends pending as the card opens)
@@ -60,7 +58,7 @@ async function tap(page, c, option) {
 
 test.describe("R9 choice cards: which one, on an invented desk", () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
+    test.skip(!DIR, noDesk);
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
     await ready("google-services");
@@ -139,7 +137,7 @@ test.describe("R9 choice cards: which one, on an invented desk", () => {
 
 test.describe("R9 choice cards: a held removal waits for the person's yes", () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
+    test.skip(!DIR, noDesk);
     test.skip(!(await settings()).plugins?.some((p) => p.name === "google-services"), "no google-services here (office.sh DESK=fake)");
     test.setTimeout(10 * 60_000);
     await ready("google-services");

@@ -4,6 +4,9 @@
 // action her screens send), so they run only against a Nina made for them: RELEASE_PANEL names her, and
 // RELEASE_THROWAWAY=1 says she may be changed. The house's Nina (port 8770) is refused whatever is said.
 import fs from "node:fs";
+import os from "node:os";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
 import { test as base, expect } from "@playwright/test";
 
 export { expect };
@@ -19,6 +22,41 @@ export const settings = async () => (await state()).facts?.settings || {};
 // RELEASE_DIR: the harness's folder of a local target (office.sh's DIR), for what her interface does not show: her
 // pid (nina.pid) and her log (nina.log). "" on a VM: the checks that need it use her interface alone.
 export const DIR = process.env.RELEASE_DIR || "";
+// RELEASE_ADB: an emulator (its adb serial) whose app is her, Nina Pocket's emulator build (debuggable: run-as), its
+// panel forwarded to RELEASE_PANEL (adb forward tcp:PORT tcp:8770). Her event log is read from the app's own folder: a
+// fresh copy of nina.db and its WAL for each read (the WAL first: a checkpoint between the two copies then loses
+// nothing). A lab AVD only: RELEASE_THROWAWAY=1 says she may be changed. What a phone has no harness for (the invented
+// desk, fakeweb, her pid and log files) the cases skip, saying so.
+export const ADB = process.env.RELEASE_ADB || "";
+const POCKET = "live.nina.pocket";
+// LOG: her event log can be read (a local harness's DIR, or an emulator's app)
+export const LOG = !!(DIR || ADB);
+export const noLog = "no RELEASE_DIR or RELEASE_ADB: her event log, a local target's or an emulator's";
+// adbApp: a command run as her app, in its folder (run-as); its stdout
+export const adbApp = (args) => execFileSync("adb", ["-s", ADB, "exec-out", "run-as", POCKET, ...args],
+  { maxBuffer: 1 << 28, timeout: 30_000, stdio: ["ignore", "pipe", "pipe"] });
+// herDb: her event log (nina.db), read only; close() it after
+export function herDb() {
+  if (DIR) return new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  if (!ADB) throw new Error(noLog);
+  const tmp = fs.mkdtempSync(`${os.tmpdir()}/nina-log-`);
+  fs.writeFileSync(`${tmp}/nina.db-wal`, adbApp(["cat", "files/.local/share/nina/nina.db-wal"]));
+  fs.writeFileSync(`${tmp}/nina.db`, adbApp(["cat", "files/.local/share/nina/nina.db"]));
+  const db = new DatabaseSync(`${tmp}/nina.db`);
+  return { prepare: (sql) => db.prepare(sql), close: () => { db.close(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+}
+// reread: her event log again for the next poll (an emulator's is a copy, taken afresh; a harness's is live)
+const reread = (db) => { if (!ADB) return db; db.close(); return herDb(); };
+// her workspace's files (DIR/.local/share/nina/PATH, or the app's), written and removed
+export function herWrite(path, text) {
+  if (DIR) return fs.writeFileSync(`${DIR}/.local/share/nina/${path}`, text);
+  // its text in the command itself (base64): exec-out forwards no stdin, and a write that waited for one never ended
+  adbApp(["sh", "-c", `echo ${Buffer.from(text).toString("base64")} | base64 -d > 'files/.local/share/nina/${path}'`]);
+}
+export function herRemove(path) {
+  if (DIR) return fs.rmSync(`${DIR}/.local/share/nina/${path}`, { force: true });
+  adbApp(["rm", "-f", `files/.local/share/nina/${path}`]);
+}
 // endsSoon: her event stream (/api/events) opened now; resolves true when it ends (she went down), false after ms
 export function endsSoon(ms = 60_000) {
   const ac = new AbortController();
@@ -60,9 +98,8 @@ export async function open(page) {
 // then only the rows keyed by it, so a task of hers running meanwhile is never counted as this one. Judged by what was
 // done, never by her words: her answer is kept (result) for the report, not matched.
 export async function typedTask(goal, wait = 300_000) {
-  if (!DIR) throw new Error("typedTask: RELEASE_DIR, her event log");
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  if (!LOG) throw new Error("typedTask: " + noLog);
+  let db = herDb();
   const json = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
   try {
     const since = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
@@ -71,6 +108,7 @@ export async function typedTask(goal, wait = 300_000) {
     let id = "", seen = since;
     const calls = [];
     for (const t0 = Date.now(); Date.now() - t0 < wait; await new Promise((r) => setTimeout(r, 1000))) {
+      db = reread(db);
       if (!id) {
         for (const row of db.prepare("select data from events where seq > ? and kind = 'typed_task' order by seq").all(since)) {
           const d = json(row.data);
@@ -105,9 +143,8 @@ export async function ready(name, wait = 120_000) {
 // right after its "typed" one gives its number, and the turn ends at that number's voice_turn_closed and the
 // reply_done after it; so a turn before it that answers late is never counted (SCREEN-TOOLS-TEST-DESIGN.md).
 export async function voiceTurn(text, wait = 30_000) {
-  if (!DIR) throw new Error("voiceTurn: RELEASE_DIR, her event log");
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  if (!LOG) throw new Error("voiceTurn: " + noLog);
+  let db = herDb();
   const json = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
   const out = { said: text, turn: 0, calls: [], stages: [], cards: [], verdicts: [], reply: null, events: [] };
   try {
@@ -119,10 +156,13 @@ export async function voiceTurn(text, wait = 30_000) {
     // reply. A turn typed during it is lost today (2026-12-19: its call "cancelled: This turn has ended", no reply).
     let typed = false, closed = false, done = 0, follow = false;
     for (const t0 = Date.now(); Date.now() - t0 < wait; await new Promise((r) => setTimeout(r, 300))) {
+      db = reread(db);
       for (const row of db.prepare("select seq, kind, data from events where seq > ? and stream = 'dialog' order by seq").all(seen)) {
         seen = row.seq;
         const d = json(row.data);
         if (!typed) { typed = row.kind === "typed" && d.text === text; continue; }
+        if (row.kind === "voice_warm_failed" && !out.turn) // her voice's model refused to start (its key, its project)
+          return { ...out, error: `her voice did not start: ${String(d.err || "").replace(/\s+/g, " ").slice(0, 200)}` };
         if (!out.turn || follow) { if (row.kind === "turn") { out.turn = d.turn; follow = false; } continue; }
         out.events.push(row.kind);
         if (row.kind === "tool") out.calls.push({ name: d.name, args: d.args || {}, result: d.result || {} });
@@ -166,16 +206,17 @@ export async function stageOf(page) {
 // logSeq: her event log's last row now; turnsSince: her voice's turns (typed or heard) after it. A touch on her screen
 // that is no word to her makes none (R10 S4).
 async function readLog(sql, ...args) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try { return db.prepare(sql).all(...args); } finally { db.close(); }
 }
 export const logSeq = async () => (await readLog("select coalesce(max(seq), 0) m from events"))[0].m;
 export const turnsSince = async (seq) => (await readLog("select data from events where seq > ? and stream = 'dialog' and kind in ('typed', 'turn') order by seq", seq)).map((r) => JSON.parse(r.data).text);
 
 // the invented desk (office.sh DESK=fake), through her panel (plugin_call), read back from its data folder (as R1's)
+export const noDesk = ADB ? "a phone's desk is the person's real Google account: these cases need the invented desk (office.sh DESK=fake) to load a world, change it and judge it"
+  : "no RELEASE_DIR: the invented desk's data folder, a local target's";
 export async function desk(path, body, file) {
-  const fs = await import("node:fs");
+  if (!DIR) throw new Error(noDesk);
   const data = `${DIR}/.local/share/nina/plugins-data/google-services`;
   fs.rmSync(`${data}/${file}`, { force: true });
   await doAction("plugin_call", JSON.stringify({ plugin: "google-services", path, body }));

@@ -7,11 +7,13 @@
 // played into her own mpd, whose output is null). Stage, video and media are not in R3: no release page shows them
 // (Home Assistant dashboards only; claudia, 2026-12-18).
 import fs from "node:fs";
-import { test, expect, open, PANEL, DIR, doAction } from "./release.mjs";
+import { test, expect, open, PANEL, DIR, ADB, LOG, doAction, herWrite, herRemove } from "./release.mjs";
 
 const MODEL = new Set(["type", "task"]); // actions a model would answer: answered in the page
 const FAKEWEB = `http://127.0.0.1:${process.env.FAKEWEB_PORT || 18895}`;
-const fakeweb = async () => (await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
+// a phone asks the real web (Met.no, Radio Browser): fakeweb is a harness's, and one on this machine is not the phone's
+const fakeweb = async () => (ADB ? null : await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
+const noFakeweb = (what) => ADB ? `a phone asks the real web; fakeweb (${what}) is a harness's` : `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): ${what}`;
 // a station plays only by day, by this machine's clock (as everything that could make a sound)
 const QUIET = (() => { const h = new Date().getHours(); return h >= 22 || h < 8; })();
 
@@ -49,10 +51,12 @@ test.describe("R3 cards: each card's main control", () => {
   });
 
   test("surprises: a record in her workspace listed, and Tell me about them asks her", async ({ page }) => {
-    test.skip(!DIR, "no RELEASE_DIR: her workspace, a local target's");
-    // her workspace: metis beside her log (DIR/.local/share/nina); an invented record, as her runtime drops one
-    const id = "20261218T100000-invented";
-    const file = `${DIR}/.local/share/nina/metis/surprises/${id}.json`;
+    test.skip(!LOG, "no RELEASE_DIR or RELEASE_ADB: her workspace, a local target's or an emulator's");
+    // her workspace: metis beside her log (DIR/.local/share/nina, or the app's own); an invented record, as her runtime drops one
+    // its own id each run: a tap marks a record seen and her page leaves a seen one out for good (a fixed id passed
+    // once, then was never listed again)
+    const id = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}-invented`;
+    const file = `metis/surprises/${id}.json`;
     const listed = async () => (await fetch(PANEL + "/metis/surprises/").then((r) => r.text())).includes(`${id}.json`);
     expect(await listed(), "no invented record left from before").toBe(false);
     // CONTROL first: her workspace with no record, the card says nothing surprised her
@@ -62,7 +66,7 @@ test.describe("R3 cards: each card's main control", () => {
       const empty = (await tab(page, "surprises")).locator("nina-surprises-card");
       await expect(empty.locator(".empty")).toHaveText(/Nothing has surprised her/);
     }
-    fs.writeFileSync(file, JSON.stringify({ id, ts: new Date().toISOString(), who: "nina", member: "invented_member",
+    herWrite(file, JSON.stringify({ id, ts: new Date().toISOString(), who: "nina", member: "invented_member",
       reading: { kind: "invented" }, words: "the invented lamp stayed off", status: "open" }));
     try {
       expect(await listed(), "her panel lists the record").toBe(true);
@@ -71,13 +75,19 @@ test.describe("R3 cards: each card's main control", () => {
       const card = (await tab(page, "surprises")).locator("nina-surprises-card");
       const row = card.locator(".item").filter({ hasText: "invented_member" });
       await expect(row, "the invented surprise listed").toHaveCount(1);
-      await expect(row.locator(".pill")).toHaveText("open");
+      // her Surprises page as her panel makes it (kiosk, 2026-12-19): one sentence each, no status pill; a tap marks
+      // it seen (surprises_seen with its ids) and it leaves the list
       await expect(row).toContainText("the invented lamp stayed off");
       await card.locator("button.ask").click();
       await expect.poll(() => sentOf(sent, "type"), { message: "Tell me about them" })
         .toEqual([{ action: "type", arg: "What surprised you?", inPage: true, answer: {} }]);
+      await row.click();
+      await expect.poll(() => sentOf(sent, "surprises_seen").map((x) => JSON.parse(x.arg || "{}").ids?.length > 0), { message: "a tap marks it seen" })
+        .toEqual([true]);
+      expect(sentOf(sent, "surprises_seen")[0].answer?.error, "her answer to surprises_seen").toBeUndefined();
     } finally {
-      fs.rmSync(file, { force: true });
+      herRemove(file);
+      herRemove(file.replace(/\.json$/, ".seen")); // the tap's mark, beside it
     }
   });
 
@@ -94,7 +104,7 @@ test.describe("R3 cards: each card's main control", () => {
 
   test("weather: the series drawn from Met.no's forecast", async ({ page }) => {
     const before = await fakeweb();
-    test.skip(before === null, `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): the web is not asked`);
+    test.skip(before === null, noFakeweb("the web is not asked"));
     const sent = await recordActions(page);
     await open(page);
     const card = (await tab(page, "weather")).locator("nina-weather-card");
@@ -111,7 +121,7 @@ test.describe("R3 cards: each card's main control", () => {
 
   test("radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player", async ({ page }) => {
     test.skip(QUIET, "a station plays only 08:00-22:00 by this machine's clock");
-    test.skip((await fakeweb()) === null, `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): no station off the web`);
+    test.skip((await fakeweb()) === null, noFakeweb("no station off the web"));
     const sent = await recordActions(page);
     await open(page);
     const card = (await tab(page, "music")).locator("nina-domain-card").filter({ has: page.locator(".mbtns") }).first();

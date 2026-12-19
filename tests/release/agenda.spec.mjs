@@ -3,8 +3,7 @@
 // what her panels draw, never by her words, except where the words are the answer (a lookup). Her voice's turns are
 // typed to her as a person's (VOICE_TURNS=1: a cloud model); the desk's world sets her clock (-simulated-clock), and
 // the page's clock is set to it too, as a device's and hers agree. Invented entries only.
-import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, PANEL, DIR } from "./release.mjs";
-import { DatabaseSync } from "node:sqlite";
+import { test, expect, voiceTurn, deskState, loadWorld, shownEvents, tasksIdle, logSeq, herDb, noDesk, PANEL, DIR } from "./release.mjs";
 
 const VOICE = process.env.VOICE_TURNS === "1";
 // her world on the real day (09:00): a world months off had her voice's model put "tomorrow" on the real day's
@@ -26,8 +25,7 @@ const HELD = { ...WORLD, calendar: [...WORLD.calendar,
 
 // her card events (her log): each view as sent on a change ({card, generation, kind, state, chosen, by, question})
 async function cards(since) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try {
     return db.prepare("select seq, data from events where seq > ? and kind = 'card' order by seq").all(since)
       .map((r) => ({ seq: r.seq, ...(JSON.parse(r.data).card || {}) }));
@@ -130,13 +128,13 @@ async function tasksPanel(page, layout) {
 const listed = async (tasks) => (await tasks.locator(".list > .item").allTextContents()).map((t) => t.toLowerCase());
 // her timers (her log's timers stream): each set, cancelled or rung since seq, {kind, slot, subject, minutes}
 function timers(since) {
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try { return db.prepare("select data from events where seq > ? and stream = 'timers' order by seq").all(since).map((r) => JSON.parse(r.data)); }
   finally { db.close(); }
 }
 // what her cognition brought up (her log's cognition say: a kept thing, at a conversation's start) since seq
 function broughtUp(since) {
-  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  const db = herDb();
   try { return db.prepare("select data from events where seq > ? and stream = 'cognition' and kind = 'say' order by seq").all(since).map((r) => JSON.parse(r.data).words || ""); }
   finally { db.close(); }
 }
@@ -175,7 +173,7 @@ const drawnOn = async (cal, date, title) => (await shownEvents(cal)).filter((e) 
 for (const layout of LAYOUTS) {
   test.describe(`R10 ${layout.name}: her agenda`, () => {
     test.skip(!VOICE, "her voice's turns (a cloud model): VOICE_TURNS=1");
-    test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
+    test.skip(!DIR, noDesk); // every case loads an invented world on the desk first
     test.describe.configure({ timeout: 600_000 });
     test.beforeEach(async () => {
       test.setTimeout(600_000);
