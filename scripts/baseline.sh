@@ -90,7 +90,7 @@ if [ "$WHAT" = both ] || [ "$WHAT" = phone ]; then
   if [ "${SCREENS:-1}" = 1 ]; then
     sp=$((19400 + AVD_PORT % 1000)); "$ADB" -s "$SERIAL" forward tcp:$sp tcp:8770 >/dev/null
     RELEASE_ADB=$SERIAL RELEASE_PANEL=http://127.0.0.1:$sp RELEASE_THROWAWAY=1 VOICE_TURNS=1 \
-      npx playwright test --project release tests/release/{screen,screens,cards,agenda,choice,search,surprises}.spec.mjs \
+      npx playwright test --project=release tests/release/{screen,screens,cards,agenda,choice,search,surprises}.spec.mjs \
       --reporter=line > "reports/screens-$SERIAL-$STAMP.txt" 2>&1
     echo "screens: $(grep -E '^ +[0-9]+ (passed|failed|skipped|flaky)' "reports/screens-$SERIAL-$STAMP.txt" | tr -s ' ' | tr '\n' ';') reports/screens-$SERIAL-$STAMP.txt"
     screens="reports/screens-$SERIAL-$STAMP.txt"
