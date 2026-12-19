@@ -65,9 +65,10 @@ function call(t, name, status = "done") {
 }
 // say: her voice's turn; no turn here asks for her screen, so a screen call is one nobody asked for (seen once in
 // ten, 2026-12-19: "What's on my calendar tomorrow?" also put her playlist on, over the page)
-async function say(text) {
+// (shows: what a turn's words do ask to see, as "What's the weather like?" her weather page)
+async function say(text, shows = []) {
   const t = await voiceTurn(text, 60_000);
-  const shown = t.calls.filter((c) => c.name === "screen");
+  const shown = t.calls.filter((c) => c.name === "screen" && !shows.includes(c.args?.show));
   expect(shown.map((c) => c.args), `"${text}": her screen, unasked`).toEqual([]);
   return t;
 }
@@ -131,6 +132,12 @@ const listed = async (tasks) => (await tasks.locator(".list > .item").allTextCon
 function timers(since) {
   const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
   try { return db.prepare("select data from events where seq > ? and stream = 'timers' order by seq").all(since).map((r) => JSON.parse(r.data)); }
+  finally { db.close(); }
+}
+// what her cognition brought up (her log's cognition say: a kept thing, at a conversation's start) since seq
+function broughtUp(since) {
+  const db = new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
+  try { return db.prepare("select data from events where seq > ? and stream = 'cognition' and kind = 'say' order by seq").all(since).map((r) => JSON.parse(r.data).words || ""); }
   finally { db.close(); }
 }
 const setFor = (since, word) => timers(since).find((e) => e.kind === "set" && (e.subject || "").toLowerCase().includes(word));
@@ -322,25 +329,36 @@ for (const layout of LAYOUTS) {
     });
 
     // S7b, S7b' (item B): "for a while" is held (no way back): her confirm card; No sets nothing, Yes one timer, by
-    // the card's tap or in words (her open question holds her attention: fsttm-live fa0e0ca, nina-live db3ab8b)
+    // the card's tap or in words (her open question holds her attention: fsttm-live fa0e0ca, nina-live db3ab8b).
+    // revisor's words and rules (2026-12-19; needs nina-live >= 38abab7): the model must read the while
+    // (for_minutes on the call); a call without it is the model's reading, recorded and skipped; with it, no card
+    // fails. The yes in words: "Yes, set it and leave it."
+    const WHILE = "Set a pasta timer, but only for a while, say twenty minutes.";
+    const heldWhile = async (seq) => {
+      const t = await say(WHILE);
+      const of = t.calls.filter((c) => c.name === "home_timers");
+      test.info().annotations.push({ type: "reading", description: JSON.stringify(of.map((c) => [c.args, c.result?.status])) + " | " + t.reply });
+      if (!of.some((c) => c.args?.for_minutes != null)) {
+        if (timers(seq).some((e) => e.kind === "set")) await say("Cancel the pasta timer."); // none left behind
+        test.skip(true, `the model did not read the while (no for_minutes): ${JSON.stringify(of.map((c) => c.args))}`);
+      }
+      return t;
+    };
     for (const by of ["tap", "words"]) {
       test(`S7b timers: "for a while" held on her card; No leaves none, Yes ${by === "tap" ? "by the card" : "in words"} sets one`, async ({ page }) => {
-        // "Set a timer for a while." is asked "For how long?"; "Set a timer for ten minutes for a while." is set at once
-        // (no manner: while). Asked of revisor (2026-12-19): the words that held it on the office harness.
-        test.fixme(true, "S7b: no words found yet that hold a timer for a while; asked of revisor");
         await shell(page, layout);
         const seq = await logSeq();
-        call(await say("Set a timer for a while."), "home_timers", "refused");
+        await heldWhile(seq);
         const c = await opened("confirm", seq);
-        expect(c, "her confirm card").toBeTruthy();
+        expect(c, "the while read (for_minutes): her confirm card").toBeTruthy();
         test.info().annotations.push({ type: "question", description: c.question });
-        expect(c.question, "its question in words").toMatch(/timer/i);
+        expect(c.question, "its question in words").toMatch(/timer|pasta/i);
         await tap(page, c, "no");
         await page.waitForTimeout(5000);
         expect(timers(seq).filter((e) => e.kind === "set"), "CONTROL: No left no timer").toEqual([]);
 
         const seq2 = await logSeq();
-        call(await say("Set a timer for a while."), "home_timers", "refused");
+        await heldWhile(seq2);
         const c2 = await opened("confirm", seq2);
         expect(c2, "asked again: her confirm card").toBeTruthy();
         await page.waitForTimeout(2000);
@@ -356,6 +374,7 @@ for (const layout of LAYOUTS) {
         await say("Yes.");
         await page.waitForTimeout(3000);
         expect(timers(seq2).filter((e) => e.kind === "set").length, "CONTROL: a second yes sets nothing").toBe(1);
+        call(await say("Cancel the pasta timer."), "home_timers"); // nothing left behind
       });
     }
 
@@ -393,15 +412,23 @@ for (const layout of LAYOUTS) {
     // S8c on both premises (revisor, 2026-12-19): office (the office-worker composition, with her cognition) must pass;
     // house is what Nina Pocket opens (the devices composition: no cognition, so no keep_in_mind), a known failure that
     // names the gap and flips to a pass when the composition gains it. RELEASE_PREMISES: the harness's (default house).
+    // Brought up by her cognition (its say, at the conversation's start), not the model's memory of the turn before
+    // (her conversation outlives her sleep: on office it said the plumber once with no say, 2026-12-19). Office: its
+    // commitments bring a reminder up only on its entruster's private floor (office_arrival, office_floor: Volume II),
+    // which the voice's KEEP (arrived) and wake (floor) never reach: a design question to nina-controller (a shared
+    // studio's voice is nobody's private floor), a known failure until it is decided.
     test("S8c a standing order: brought up next time, once; dropped when done", async ({ page }) => {
       if (PREMISES === "house") test.fail(true, "house/Pocket composition has no keep_in_mind (no cognition members)");
+      if (PREMISES === "office") test.fail(true, "office: a reminder is brought up only on its entruster's private floor; the voice's KEEP and wake never reach it");
       await shell(page, layout);
       call(await say("Remind me next time to call the invented plumber."), "keep_in_mind");
       await voiceTurn("Nina, go to sleep.", 30_000);
+      const woke = await logSeq();
       const next = await say("Nina, good morning.");
       test.info().annotations.push({ type: "next time", description: next.reply });
+      await expect.poll(() => broughtUp(woke).filter((w) => /plumber/i.test(w)).length, { message: "her cognition brings it up at the next conversation", timeout: 10_000 }).toBe(1);
       expect(next.reply, "the next conversation brings it up").toMatch(/plumber/i);
-      const again = await say("What's the weather like?");
+      const again = await say("What's the weather like?", ["weather"]);
       expect(again.reply, "once: not again in the same conversation").not.toMatch(/plumber/i);
       const done = await say("I called the plumber, you can drop it.");
       const d = call(done, "keep_in_mind");

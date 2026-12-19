@@ -292,7 +292,28 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   6b97533 (memory's KEEP no longer offers names); S8a to rerun on a harness at or past them.
 - S8c (revisor, 2026-12-19): on house a known failure naming the gap (house/Pocket composition has no keep_in_mind),
   with its CONTROL passing (refused in words, nothing done, no timer); on office (RELEASE_PREMISES=office) it must pass.
-- Next: rebuild the harness at 08:00 (>= 6b97533, which has 38abab7), rerun S8a/S8b, run S7b, S8c on office; then R11.
+- **After 08:00** (harness at nina-live 6b97533, 2026-12-19): S8a passes in both layouts (the told fixes hold); S8b
+  is still F2 in both. **S7b** written from revisor's words ("Set a pasta timer, but only for a while, say twenty
+  minutes."; the yes in words "Yes, set it and leave it."): skipped in all four runs by its rule, recorded: her voice
+  read it as a 20-minute timer (minutes 20, no for_minutes), which her prompt itself asks for a timer ("a 20 minute
+  timer": the timer's minutes, not for_minutes); to revisor: for a timer "a while" is its own length, so words that
+  hold a lasting deed for a while need a deed that stays (the light on for twenty minutes). **S8c on office**
+  (PREMISES=office harness; office-worker 13e3328) found three things:
+  1. Her office cognition never brings a kept thing up (also as a unit test: TestTheCognitionBringsUpWhatShesKeeping
+     with the office composition: 0 times). Its commitments and attention are Volume II's: due on office_arrival(T,P),
+     spoken on office_floor(C) with private_session(P,C), "the private floor of the person who entrusted this
+     reminder"; the voice's KEEP (arrived) and wake (floor) never reach them. Whether the studio's voice may bring up
+     what one person kept is a design question (a shared studio's voice is nobody's private floor): to
+     nina-controller. S8c on office is a known failure naming it, and now asserts her cognition's say (its log), not
+     the reply: once she said the plumber from the model's memory of the turn before, with no say.
+  2. "Nina, good morning." was read as keep_in_mind DONE and the reminder forgotten: fixed, nina-live b340465 (done,
+     put off or again only on words that name it, or right after she brought it up).
+  3. Twice of four, "Remind me next time to call the invented plumber." was read as a statement (act), and the gate
+     refused the KEEP: a model slip, recorded.
+  The office harness first would not build: nina-narratives 599882f (set supply) changed her ontology, and
+  office-worker's routines.llp had not been re-synced since f293f9c (its CI red since 29b83f0): office-worker 13e3328
+  (the image with them, its golden line; certify.sh passes). nina-narratives d20ff6f refreshed five image goldens.
+- Next: S8c on office once nina-controller decides (1); R11.
 
 **R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
 nina-controller's review; to build: claudia)
