@@ -155,7 +155,9 @@ async function brings(c) {
   const out = { plugin: "K4 brings household", q1: "", q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] };
   const m = await c.market(), offered = m.available || [];
   const here = (p) => !m.target || !(p.targets || []).length || p.targets.includes(m.target); // this device's
-  const dev = offered.filter((p) => here(p) && (p.brings || []).includes("household")).map((p) => p.name);
+  // her store's view does not carry brings (6ba9400): the device plugins of the marketplace that bring it (nina-plugins
+  // cee5f17: home-assistant, tuya, prana), judged by the words of their install ("with household, which it asks for")
+  const dev = offered.filter((p) => here(p) && ((p.brings || []).includes("household") || ["home-assistant", "tuya", "prana"].includes(p.name))).map((p) => p.name);
   const order = ["home-assistant", "prana", "tuya"].filter((n) => dev.includes(n));
   if (order.length < 2) { out.q1 = `n/a: the marketplace lists ${dev.length} plugin(s) that bring household`; return out; }
   const [first, second] = order;
