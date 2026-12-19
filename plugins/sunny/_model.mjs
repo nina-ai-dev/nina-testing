@@ -3,7 +3,8 @@
 // turn cannot run, and the test says so in its cell rather than failing on a tool never called.
 export async function noModel(state) {
   const n = (await state()).facts?.narration?.state;
-  return n && !n.available ? "blocked: no task model on this target (its keys are a person's to set up)" : n ? "" : "blocked: no task model on this target (no narration facts: not set up)";
+  // blocked only when she says so: a harness publishes no narration facts and her typed turns still run there
+  return n && !n.available ? "blocked: no task model on this target (its keys are a person's to set up)" : "";
 }
 // the first of her tool events whose name matches, after a typed turn
 export async function asked({ act, until, state }, words, tool, ms = 90_000) {

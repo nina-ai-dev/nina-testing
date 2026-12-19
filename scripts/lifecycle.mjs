@@ -71,6 +71,12 @@ async function setUp() {
   throw new Error(`${avd}: her panel did not answer in 3 minutes`);
 }
 
+// an emulator's forward, set again (a no-op when it is there)
+function reforward() {
+  if (!avd) return;
+  try { const port = 19400 + Number(avd.split("-")[1]) % 1000; if (!adb("forward", "--list").includes(`tcp:${port} `)) adb("forward", `tcp:${port}`, "tcp:8770"); } catch {}
+}
+
 function client(url) {
   // her state; she may be starting again (an install or an uninstall ends her where her service starts her again):
   // waited for, two minutes at most
@@ -79,6 +85,7 @@ function client(url) {
     while (Date.now() < end) {
       try { const r = await fetch(`${url}/api/state`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) return await r.json(); err = new Error(`HTTP ${r.status}`); }
       catch (e) { err = e; }
+      reforward(); // another agent's emulator start restarts the adb server, and its forwards go with it
       await sleep(2000);
     }
     throw new Error(`her panel did not answer for two minutes (${err?.message})`);
@@ -172,7 +179,7 @@ async function lifecycle(c, name) {
       const ev = c.events();
       try { const mod = await import(pathToFileURL(f).href);
         const res = await mod.default({ ...c, until: ev.until, seen: ev.seen, name });
-        cell("q5", res?.ok ? `pass: ${res.seen || ""}`.trim() : `FAIL: ${res?.seen || "no result"}`);
+        cell("q5", res?.ok ? `pass: ${res.seen || ""}`.trim() : /^blocked:/.test(res?.seen || "") ? res.seen : `FAIL: ${res?.seen || "no result"}`);
       } catch (e) { cell("q5", `FAIL: the test threw: ${e.message}`); } finally { ev.close(); }
     }
   }
@@ -180,6 +187,11 @@ async function lifecycle(c, name) {
   const u = await c.act("plugin_uninstall", name);
   const left = await waitInstalled(c, name, true, 60_000);
   cell("q6", !u.ok && !u.unanswered ? `FAIL: ${u.error}` : left ? "FAIL: still listed installed" : "pass");
+  if (before && !left) { // tear down: the target as it was (a lab phone's own plugins, e.g. its WhatsApp's communication)
+    const r = await c.act("plugin_install", `${name}@${MARKET_NAME}`);
+    const back = r.ok || r.unanswered ? await waitInstalled(c, name, false, 120_000) : null;
+    row.notes.push(back ? `installed again (from ${MARKET_NAME}${before.marketplace !== MARKET_NAME ? `, was ${before.marketplace}` : ""})` : `NOT installed again: ${r.error || "not listed"}`);
+  }
   return row;
 }
 
