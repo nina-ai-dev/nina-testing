@@ -14,7 +14,9 @@
 #   scripts/baseline.sh [host|phone|both]          (default both)
 #
 # Environment (defaults: nina-controller's block in lab/PORTS.md):
-#   HOST_PLUGINS   the computer's set  (default: home-assistant host tuya prana office-worker household kitchen)
+#   HOST_PLUGINS   the computer's set  (default: household home-assistant host tuya prana kitchen; household first, so its own
+#                  Q1-Q6 run before a device plugin brings it. personality is shipped (listed, SKILLS), no store install:
+#                  revisor's redesign, 2026-12-19; its store lifecycle is K3 of plugins/SKILLS-TEST-DESIGN.md)
 #   PHONE_PLUGINS  the phone's set     (default: nina-android google-services communication search travel feeds personas)
 #   NINA_LIVE      the nina-live checkout the harness is built from (default ../nina-live); its siblings (the plugins
 #                  the catalog links, nina-narratives) must be at their mains, or her image is not its golden
@@ -29,13 +31,13 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 WHAT=${1:-both}
-HOST_PLUGINS=${HOST_PLUGINS:-home-assistant host tuya prana office-worker household kitchen}
+HOST_PLUGINS=${HOST_PLUGINS:-household home-assistant host tuya prana kitchen}
 PHONE_PLUGINS=${PHONE_PLUGINS:-nina-android google-services communication search travel feeds personas}
 NINA_LIVE=$(cd "${NINA_LIVE:-$HERE/../nina-live}" 2>/dev/null && pwd) || { echo "baseline: no nina-live at ${NINA_LIVE:-$HERE/../nina-live} (set NINA_LIVE)" >&2; exit 2; }
 export REPO_ROOT=${REPO_ROOT:-$(dirname "$NINA_LIVE")} METIS_LANG_DIR=${METIS_LANG_DIR:-$(dirname "$NINA_LIVE")/metis-lang}
 export DIR=${DIR:-$HOME/nina-harness/baseline} PANEL_PORT=${PANEL_PORT:-18880} MPD_PORT=${MPD_PORT:-6620}
 export FAKEHA_PORT=${FAKEHA_PORT:-18886} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18887} FAKEWEB_PORT=${FAKEWEB_PORT:-18885}
-export PREMISES=house TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 FAKEWEB=1
+export SKILLS=${SKILLS:-personality} TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 FAKEWEB=1
 AVD=${AVD:-Pixel_7_Nina_API_36_nina.pero.tm} AVD_PORT=${AVD_PORT:-5580} SERIAL=emulator-${AVD_PORT:-5580}
 EMU=${EMU:-$HOME/Android/Sdk/emulator/emulator} ADB=${ADB:-adb}
 [ "$PANEL_PORT" = 8770 ] && { echo "baseline: 8770 is the house's Nina" >&2; exit 2; }

@@ -10,5 +10,18 @@ revisor lands it, claudia reruns, nina-controller diffs the tables (a red is rou
 
 | step | what changed | commits | lifecycle | one call (Q5) | phone screens | diff vs the row before |
 |---|---|---|---|---|---|---|
-| 0 | the old architecture (baseline) | nina-live e7bf9b8, Pocket 174 | 14/14 | 8/14 (T1 x5, office-worker) | 9 pass, 12 FAIL, 32 skip | (BASELINE-2026-12-19-lifecycle.md) |
+| 0 | after revisor's steps 1-7 (widest image, household image, personality 0.6.0, greeting, charter, no "not started", shipped + brings: most landed before this run), office-worker still listed | nina-live e7bf9b8, Pocket 174 | 14/14 | 8/14 (T1 x5, office-worker) | 9 pass, 12 FAIL, 32 skip | (BASELINE-2026-12-19-lifecycle.md) |
 | 0a | T1: plugin reads to her voice | nina-live a86abd9; host bb986ee, tuya a715a13, kitchen 1b1813a, travel 6d56e1e | 3/3 (harness) | host pass; tuya, kitchen wait for releases | | host green |
+
+Revisor's steps (all nina-live unless named), and what a test should see:
+1. 29efca2 widest installed image, no role/place gate: "her rules: X's image and day (the widest installed)"; no "not started: ... premises".
+2. 12bffed + household afca123 (0.3.0): household carries the 20-member image: "her rules: household's image".
+3. 06e26da + personality 60448e4/afe0122 (0.6.0): personality alone has timers and music, no devices card.
+4. e3f7eea + kiosk ac1cac7 + personality 728aa43: Greeting switch on Settings, off by default; `greet` in her settings event.
+5. 97d2ca7: her own charter names every card: with household she knows home_devices/home_air/home_scenes.
+6. kiosk 04c1881: no "not started" pill on the Plugins card.
+7. 3eb8c61 + 78ed323: personality shipped (store upgrade in its place, uninstall back to the shipped one, self-restart); brings: household.
+8. 7c7df5d: the harness lists personality shipped (SKILLS).
+Expected diffs: office-worker rows go; household Q4 a self-restart, no "restart to let it go"; no "not started" cells.
+New cases (plugins/SKILLS-TEST-DESIGN.md, claudia): K1 one Nina with every plugin; K2 personality shipped; K3 its
+upgrade; K4 brings household; K5 greeting; K6 the speaker's yes; K7 personality.mjs; K8 lifecycle without a manual restart.
