@@ -220,6 +220,14 @@ CONTROL: a second fact ("the invented bike is in the cellar") survives the spare
 Finding to carry (F2): today "You can forget the spare key now." is refused ("Tell me which saved note you want me to
 forget."), and the lookup afterwards still says "under the blue pot". Removal does not work by its words.
 
+**Where the keep_in_mind rows run (2026-12-19, claudia's question):** on both premises. Office (office-worker
+composition, with cognition) must pass. House is where the Play testers are: Nina Pocket opens the home's composition
+(nina-live mobile/checks.go), which has no cognition members and so no keep_in_mind; "Remind me next time…" goes to
+home_timers REMIND and is refused (3 of 3). There the rows are an expected failure naming that gap, and they flip to a
+pass with no change when the composition gains it (nina-controller's decision, sent). CONTROL on house until then: the
+refusal is in words, nothing is kept silently, no timer is set. The memory rows (keep, look up, forget) run on both and
+must pass on both.
+
 ### S9 the Agenda card: what's coming (item A)
 
 nina-controller's description, as it gave it: one "what's coming" summary, read from her own world:
