@@ -186,7 +186,18 @@ for (const layout of LAYOUTS) {
       await expect.poll(() => sent.filter((x) => x.action === "pick_photos").length, { message: "pick_photos sent" }).toBe(1);
       const pick = sent.find((x) => x.action === "pick_photos");
       test.info().annotations.push({ type: "pick_photos", description: JSON.stringify(pick) });
-      await expect(page.locator("nina-card .top .state")).toHaveText(pick.answer?.error ? `no picker: ${pick.answer.error}` : /opening the photo picker/);
+      if (pick.answer?.error) await expect(page.locator("nina-card .top .state")).toHaveText(`no picker: ${pick.answer.error}`);
+      else { // the picker opened (Google signed in): its QR over the slideshow, where a finger lands on it; "opening the
+        // photo picker…" is her status for a moment only (Pascal, 2026-12-19: read after it had gone, and the QR was
+        // under the stage, half covered: nina-kiosk 1a2ec4b). Then closed: nothing is added.
+        await expect.poll(() => page.evaluate(() => {
+          const root = document.querySelector("nina-card")?.shadowRoot, p = root?.querySelector(".pick");
+          if (!p || p.hidden) return "no QR shown";
+          const r = p.querySelector("img").getBoundingClientRect(), at = root.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return p.contains(at) ? "over" : `under ${at?.className || at?.tagName}`;
+        }), { message: "the picker's QR over the slideshow", timeout: 15000 }).toBe("over");
+        await page.locator("nina-card .pick .pickx").click();
+      }
 
       await st.locator(".sclose").click();
       await visible(page).toBe(false);
