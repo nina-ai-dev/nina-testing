@@ -18,7 +18,10 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 }, // a desktop's: her card on the left, her side page beside her
     trace: "retain-on-failure",
     // nothing a test plays reaches this machine's speakers (her voice, a tone): processed, never heard
-    launchOptions: { args: ["--mute-audio"] },
+    // --disable-lcd-text: text in grayscale on every host. A runner whose fontconfig sets no subpixel order draws a
+    // <select>'s text in colour fringes (LCD), and the goldens (grayscale) miss by 1% (the nightly's screens job,
+    // 2026-12-18: the persona, models and WhatsApp cards; reproduced here with fontconfig rgba=rgb)
+    launchOptions: { args: ["--mute-audio", "--disable-lcd-text"] },
     screenshot: "only-on-failure",
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
