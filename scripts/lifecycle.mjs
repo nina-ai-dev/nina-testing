@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+// lifecycle.mjs: the plugins' lifecycle suite, as a tester meets each plugin (plugins/TESTERS-DESIGN.md Q1-Q6), on a
+// running Nina: set up, install, settings, Test, restart, one sunny-day call, uninstall, tear down; one results table.
+// The orchestration is here (nina-controller, 2026-12-19; the user: "set up, tear down, install plugin, and executing
+// the test provided by other agents"); each plugin's sunny-day call is its own test, plugins/sunny/NAME.mjs, written
+// by the agent who owns that plugin's tests. A plugin with none is reported "pending: no sunny-day test".
+//
+//   node scripts/lifecycle.mjs --avd emulator-5580 [--apk PATH] [--fresh] [PLUGIN|GROUP ...]
+//   node scripts/lifecycle.mjs --panel http://127.0.0.1:18870 [PLUGIN|GROUP ...]     a harness already started
+//   node scripts/lifecycle.mjs --list                                                 which tests exist, per plugin
+//
+// No PLUGIN: every plugin the target's marketplace offers. A GROUP (plugins/groups.yaml) counts as one entry tested on
+// one of its plugins when it is marked `one: true` (the personas: the user, 2026-12-19, "group all persona-* plugins
+// into one"). Never the house's Nina (port 8770) and never a phone: an emulator's serial or a harness's panel only.
+// Results: reports/lifecycle-TARGET-STAMP.{json,md}.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PKG = "live.nina.pocket";
+const ADB = [process.env.ANDROID_HOME && `${process.env.ANDROID_HOME}/platform-tools/adb`, `${homedir()}/Android/Sdk/platform-tools/adb`]
+  .find((p) => p && existsSync(p)) || "adb";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---- arguments
+const argv = process.argv.slice(2);
+const opt = (name) => { const i = argv.indexOf(name); if (i < 0) return undefined; const v = argv[i + 1]; argv.splice(i, 2); return v; };
+const flag = (name) => { const i = argv.indexOf(name); if (i < 0) return false; argv.splice(i, 1); return true; };
+const avd = opt("--avd"), panelArg = opt("--panel"), apk = opt("--apk"), fresh = flag("--fresh"), list = flag("--list");
+const wanted = argv;
+
+// ---- the groups (one-of groups count once)
+function groups() {
+  const y = readFileSync(join(ROOT, "plugins/groups.yaml"), "utf8");
+  const out = {}; let cur = null;
+  for (const line of y.split("\n")) {
+    let m;
+    if ((m = line.match(/^  ([a-z][\w-]*):\s*$/))) { cur = m[1]; out[cur] = { plugins: [], one: false }; continue; }
+    if (cur && (m = line.match(/^    plugins:\s*\[(.*)\]/))) out[cur].plugins = m[1].split(",").map((s) => s.trim()).filter(Boolean);
+    if (cur && /^    one:\s*true/.test(line)) out[cur].one = true;
+  }
+  return out;
+}
+
+// ---- which sunny-day tests exist
+const sunnyDir = join(ROOT, "plugins/sunny");
+const sunnyFor = (name) => { const f = join(sunnyDir, `${name}.mjs`); return existsSync(f) ? f : null; };
+
+// ---- the target: an emulator (its app's panel forwarded) or a harness's panel
+const adb = (...a) => execFileSync(ADB, ["-s", avd, ...a], { encoding: "utf8", timeout: 180_000 }).replace(/\r/g, "").trim();
+async function setUp() {
+  if (panelArg) {
+    if (/:8770\b/.test(panelArg)) throw new Error("port 8770 is the house's Nina: never tested here");
+    return panelArg.replace(/\/$/, "");
+  }
+  if (!avd || !/^emulator-\d+$/.test(avd)) throw new Error("--avd emulator-NNNN or --panel URL");
+  adb("wait-for-device");
+  for (let i = 0; i < 90 && adb("shell", "getprop", "sys.boot_completed") !== "1"; i++) await sleep(2000);
+  if (apk) {
+    if (fresh) { try { adb("uninstall", PKG); } catch {} }
+    adb("install", "-r", "-d", apk);
+  } else if (fresh) adb("shell", "pm", "clear", PKG);
+  adb("shell", "am", "start", "-n", `${PKG}/live.fsttm.app.MainActivity`);
+  const port = 19400 + Number(avd.split("-")[1]) % 1000;
+  adb("forward", `tcp:${port}`, "tcp:8770");
+  const url = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 90; i++) { try { if ((await fetch(`${url}/api/state`, { signal: AbortSignal.timeout(3000) })).ok) return url; } catch {} await sleep(2000); }
+  throw new Error(`${avd}: her panel did not answer in 3 minutes`);
+}
+
+function client(url) {
+  // her state; she may be starting again (an install or an uninstall ends her where her service starts her again):
+  // waited for, two minutes at most
+  const state = async () => {
+    const end = Date.now() + 120_000; let err;
+    while (Date.now() < end) {
+      try { const r = await fetch(`${url}/api/state`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) return await r.json(); err = new Error(`HTTP ${r.status}`); }
+      catch (e) { err = e; }
+      await sleep(2000);
+    }
+    throw new Error(`her panel did not answer for two minutes (${err?.message})`);
+  };
+  const market = async () => (await state()).facts?.settings?.market || {};
+  const act = async (action, arg = "") => {
+    await state(); // she is there before she is asked
+    let r;
+    try { r = await fetch(`${url}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, arg }), signal: AbortSignal.timeout(180_000) }); }
+    catch (e) { return { ok: false, unanswered: true, error: `no answer (${e.message}): she may be starting again`, body: {} }; }
+    const body = await r.json().catch(() => ({}));
+    return { ok: r.ok && !body.error, error: body.error || (r.ok ? "" : `HTTP ${r.status}`), body };
+  };
+  // her events from now on: until(pred, ms) resolves with the first event matching, or null
+  const events = () => {
+    const seen = []; const ctl = new AbortController();
+    (async () => {
+      try {
+        const r = await fetch(`${url}/api/events`, { signal: ctl.signal });
+        const dec = new TextDecoder(); let buf = "";
+        for await (const chunk of r.body) {
+          buf += dec.decode(chunk, { stream: true }); let i;
+          while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (l.startsWith("data:")) { try { seen.push(JSON.parse(l.slice(5))); } catch {} } }
+        }
+      } catch {}
+    })();
+    const until = async (pred, ms) => { const end = Date.now() + ms; let k = 0;
+      while (Date.now() < end) { for (; k < seen.length; k++) if (pred(seen[k])) return seen[k]; await sleep(100); } return null; };
+    return { seen, until, close: () => ctl.abort() };
+  };
+  return { url, state, market, act, events };
+}
+
+const installedOf = async (c, name) => (await c.market()).installed?.find?.((p) => p.name === name);
+async function waitInstalled(c, name, gone, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const p = await installedOf(c, name); if (gone ? !p : p && p.state !== "starting") return p; await sleep(1500); }
+  return gone ? await installedOf(c, name) : null;
+}
+
+// ---- one plugin, Q1-Q6
+async function lifecycle(c, name) {
+  const row = { plugin: name, q1: "", q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] };
+  const cell = (q, v) => { row[q] = v; };
+  const m0 = await c.market();
+  const offer = m0.available?.find?.((p) => p.name === name && (!p.marketplace || p.marketplace === MARKET_NAME));
+  if (!offer) { for (const q of ["q1", "q2", "q3", "q4", "q5", "q6"]) cell(q, "n/a: not offered"); row.notes.push("not in the target's marketplace"); return row; }
+  const before = (m0.installed || []).find((p) => p.name === name); // installed from any marketplace
+  if (before) { // set up: start from not installed
+    const u = await c.act("plugin_uninstall", name);
+    await waitInstalled(c, name, true, 60_000);
+    row.notes.push(`was installed from ${before.marketplace} (${u.ok ? "uninstalled first" : "uninstall refused: " + u.error})`);
+  }
+  // Q1 install
+  const i = await c.act("plugin_install", `${name}@${MARKET_NAME}`); // the release's marketplace, never another listing it
+  const last1 = (await c.market()).last || "";
+  if (!i.ok && !i.unanswered) {
+    const refused = /needs|not for|cannot run|refus|requires/i.test(i.error);
+    cell("q1", refused ? `refused: ${i.error}` : `FAIL: ${i.error}`);
+    for (const q of ["q2", "q3", "q4", "q5", "q6"]) cell(q, refused ? "n/a: refused here" : "n/a: not installed");
+    return row;
+  }
+  const p = await waitInstalled(c, name, false, 120_000);
+  cell("q1", p ? (p.state === "ready" || p.state === "running" || !p.state ? "pass" : `FAIL: state ${p.state}`) : `FAIL: not listed installed (${last1})`);
+  if (!p) { for (const q of ["q2", "q3", "q4", "q5"]) cell(q, "n/a: not installed"); }
+  else {
+    // Q2 settings: its fields, as her Settings offer them (the card itself: the screens' tests)
+    const s = (await c.market()).settings?.find?.((x) => x.name === name);
+    cell("q2", s ? `pass: ${s.fields?.length || 0} fields${s.fields?.some((f) => f.required && !f.value) ? " (a required one unset)" : ""}` : "n/a: no settings");
+    // Q3 Test: her Settings' Test (its own, else her host's words)
+    const t = await c.act("plugin_test", name);
+    const said3 = (await c.market()).last || "";
+    cell("q3", !t.ok ? `FAIL: ${t.error}` : /not working|is not started|error|failed/i.test(said3) ? `FAIL: ${said3}` : `pass: ${said3.slice(0, 120)}`);
+    // Q4 restart: its process again, ready, a higher generation (a plugin with no process: n/a)
+    const g0 = p.generation;
+    const r = await c.act("plugin_restart", name);
+    if (!r.ok && /no plugin of that name running/.test(r.error)) cell("q4", "n/a: no process (data, rules or a persona)");
+    else if (!r.ok) cell("q4", `FAIL: ${r.error}`);
+    else { await sleep(3000); const p2 = await waitInstalled(c, name, false, 60_000);
+      cell("q4", p2 && (p2.generation ?? 0) > (g0 ?? 0) && p2.state !== "failed" ? "pass" : `FAIL: generation ${g0} -> ${p2?.generation}, state ${p2?.state}`); }
+    // Q5 one sunny-day call: the plugin's own test (plugins/sunny/NAME.mjs), else pending
+    const f = sunnyFor(name);
+    if (!f) cell("q5", "pending: no sunny-day test");
+    else {
+      const ev = c.events();
+      try { const mod = await import(pathToFileURL(f).href);
+        const res = await mod.default({ ...c, until: ev.until, seen: ev.seen, name });
+        cell("q5", res?.ok ? `pass: ${res.seen || ""}`.trim() : `FAIL: ${res?.seen || "no result"}`);
+      } catch (e) { cell("q5", `FAIL: the test threw: ${e.message}`); } finally { ev.close(); }
+    }
+  }
+  // Q6 uninstall: gone from her installed list
+  const u = await c.act("plugin_uninstall", name);
+  const left = await waitInstalled(c, name, true, 60_000);
+  cell("q6", !u.ok && !u.unanswered ? `FAIL: ${u.error}` : left ? "FAIL: still listed installed" : "pass");
+  return row;
+}
+
+const MARKET_NAME = process.env.NINA_MARKETPLACE_NAME || "nina-plugins";
+
+// ---- main
+const gs = groups();
+if (list) {
+  const all = [...new Set(Object.values(gs).flatMap((g) => g.plugins))].sort();
+  for (const n of all) console.log(`${n.padEnd(18)} sunny-day: ${sunnyFor(n) ? "yes" : "PENDING"}`);
+  process.exit(0);
+}
+const url = await setUp();
+const c = client(url);
+// set up: the release's marketplace present (a fresh install adds it by itself, an older install may have none)
+const MARKET = process.env.NINA_MARKETPLACE || "nina-ai-dev/nina-plugins";
+if (!((await c.market()).marketplaces || []).length) {
+  const a = await c.act("plugin_market_add", MARKET);
+  console.log(`marketplace ${MARKET}: ${a.ok ? "added" : "FAILED: " + a.error}`);
+  if (!a.ok) process.exit(2);
+}
+const offered = ((await c.market()).available || []).map((p) => p.name);
+let names = wanted.length ? wanted : offered;
+names = [...new Set(names.flatMap((n) => gs[n] ? (gs[n].one ? [gs[n].plugins[0]] : gs[n].plugins) : [n]))];
+for (const [g, d] of Object.entries(gs)) if (d.one && !wanted.length) names = names.filter((n) => !d.plugins.slice(1).includes(n));
+const rows = [];
+for (const n of names) {
+  process.stdout.write(`${n} ... `);
+  let row;
+  try { row = await lifecycle(c, n); } catch (e) { row = { plugin: n, q1: `FAIL: ${e.message}`, q2: "", q3: "", q4: "", q5: "", q6: "", notes: [] }; }
+  rows.push(row); console.log([row.q1, row.q2, row.q3, row.q4, row.q5, row.q6].map((x) => x.split(":")[0]).join(" | "));
+}
+// tear down: an emulator's forward
+if (avd) try { adb("forward", "--remove-all"); } catch {}
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19), target = avd || new URL(url).port;
+mkdirSync(join(ROOT, "reports"), { recursive: true });
+writeFileSync(join(ROOT, `reports/lifecycle-${target}-${stamp}.json`), JSON.stringify({ target, url, rows }, null, 1));
+const esc = (s) => String(s || "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+const md = [`# Plugin lifecycle, ${target}, ${stamp}`, "", "| plugin | Q1 install | Q2 settings | Q3 Test | Q4 restart | Q5 one call | Q6 uninstall | notes |", "|---|---|---|---|---|---|---|---|",
+  ...rows.map((r) => `| ${r.plugin} | ${esc(r.q1)} | ${esc(r.q2)} | ${esc(r.q3)} | ${esc(r.q4)} | ${esc(r.q5)} | ${esc(r.q6)} | ${esc(r.notes.join("; "))} |`)].join("\n");
+writeFileSync(join(ROOT, `reports/lifecycle-${target}-${stamp}.md`), md + "\n");
+console.log("\n" + md);
+process.exit(rows.some((r) => [r.q1, r.q2, r.q3, r.q4, r.q5, r.q6].some((x) => x.startsWith("FAIL"))) ? 1 : 0);

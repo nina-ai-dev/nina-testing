@@ -44,3 +44,4 @@ groups:
   personas:
     title: "her personas"
     plugins: [persona-elio, persona-juliette, persona-silas, persona-solenne, persona-teodor]
+    one: true   # tested as one, on its first (the user, 2026-12-19: "group all persona-* plugins into one")
