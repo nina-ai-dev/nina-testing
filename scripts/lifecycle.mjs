@@ -183,7 +183,8 @@ async function brings(c) {
   out.q3 = !j.ok && !j.unanswered ? `FAIL: ${second}: ${j.error}` : /asks for/i.test(w2) ? `FAIL (CONTROL): ${second} asked again: ${w2.slice(0, 100)}` : `pass (CONTROL): ${second}, nothing brought`;
   // the point of it: a home request through household's rules (the first plugin's own sunny test)
   const f = sunnyFor(first);
-  if (f) { const ev = c.events();
+  if (!process.env.RELEASE_DIR) out.q5 = "n/a: a phone has no Home Assistant of its own to ask (the harness's fake one is the computer's)";
+  else if (f) { const ev = c.events();
     try { const res = await (await import(pathToFileURL(f).href)).default({ ...c, until: ev.until, seen: ev.seen, name: first });
       out.q5 = res?.ok ? `pass: ${res.seen || ""}` : `FAIL: ${res?.seen || "no result"}`; }
     catch (e) { out.q5 = `FAIL: the test threw: ${e.message}`; } finally { ev.close(); } }
