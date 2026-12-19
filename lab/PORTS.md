@@ -9,9 +9,9 @@ row. Pick free ports in your own block; never another agent's, never the house's
 | serial | AVD | who | notes |
 |---|---|---|---|
 | emulator-5554 | Pixel_7_Nina_API_36_aaos.developer | metis-releaser | the user's split, 2026-12-19 (relayed by nina-controller): "metis-releaser use Pixel_7_Nina_API_36_aaos.developer" |
-| emulator-5580 | Pixel_7_Nina_API_36_nina.pero.tm | nina-controller? | **the WhatsApp lab's AVD** (the test number in the group Pero Theia), on 5558 before; lifecycle.mjs's example names 5580: installing plugins on the lab AVD touches the lab's account: to confirm |
+| emulator-5580 | Pixel_7_Nina_API_36_nina.pero.tm | nina-controller | the lifecycle suite (scripts/lifecycle.mjs); shown to the user in the split, 2026-12-19. **The WhatsApp lab's AVD** (Nina's test number, group Pero Theia): no test sends; a plugin installed before a run (its communication) is installed again after it, and its link survives (checked 2026-12-19: linked and connected after a reinstall) |
 | emulator-5562 | Pixel_7_Nina_API_36_dup_kids.aca55a | claudia | the user's split, 2026-12-19: "Pixel_7_Nina_API_36_dup_kids.aca55a - assign to claudia"; its own account; started `-no-snapshot-load -feature -Vulkan -port 5562`, Pocket 172 |
-| (not running) | Pixel_7_Nina_API_36_claudia.baseline | nobody | made by claudia 2026-12-19 (no sign-in, no keys: the user, "kind of useless"); not to be started; its folder kept, deleting it is the user's call |
+| (deleted) | Pixel_7_Nina_API_36_claudia.baseline | nobody | deleted on the user's word, 2026-12-19 ("delete the baseline AVD"): use the four lab AVDs, make no new ones |
 | lib.aca55a (not running) | Pixel_7_Nina_API_36_lib.aca55a | nobody | **the user's personal number: never** |
 | G0W0MA078342F05H | a real phone | nobody | never touch |
 
