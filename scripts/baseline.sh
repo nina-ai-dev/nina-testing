@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# baseline.sh: the plugin baseline in one command (the user, 2026-12-19: "We set up, tear down, install plugin. and
+# executing the test provided by other agents"). Each plugin is tested once ("It's the same code. It makes no sense to
+# test it twice. We need coverage"), on one of two targets:
+#
+#   the computer: a throwaway Nina from nina-live (scripts/harness/office.sh: her store, her tasks on the local model,
+#                 invented Home Assistant, Prana, web, desk and travel), prepared, started and stopped here;
+#   the phone:    a lab AVD with Nina Pocket (signed in, her keys), booted here when it is not running and shut
+#                 down after when it was booted here.
+#
+# scripts/lifecycle.mjs runs Q1-Q6 for each plugin on its target (a plugin whose targets do not name the target is
+# reported n/a there); this writes one table of both, reports/baseline-STAMP.md.
+#
+#   scripts/baseline.sh [host|phone|both]          (default both)
+#
+# Environment (defaults: nina-controller's block in lab/PORTS.md):
+#   HOST_PLUGINS   the computer's set  (default: home-assistant host tuya prana office-worker household kitchen)
+#   PHONE_PLUGINS  the phone's set     (default: nina-android google-services communication search travel feeds personas)
+#   NINA_LIVE      the nina-live checkout the harness is built from (default ../nina-live); its siblings (the plugins
+#                  the catalog links, nina-narratives) must be at their mains, or her image is not its golden
+#   REPO_ROOT, METIS_LANG_DIR  office.sh's (default: NINA_LIVE's parent, REPO_ROOT/metis-lang)
+#   DIR, PANEL_PORT, MPD_PORT, FAKEHA_PORT, FAKEPRANA_PORT, FAKEWEB_PORT  the harness (~/nina-harness/baseline,
+#                  18880, 6620, 18886, 18887, 18885)
+#   AVD, AVD_PORT  the phone (Pixel_7_Nina_API_36_nina.pero.tm, 5580: the WhatsApp lab's; lifecycle installs again any
+#                  plugin it found installed, and no test sends a message)
+#   APK            install this Pocket build first (adb install -r: her data kept); default: the one installed
+#   KEEP=1         leave the harness and the emulator running after
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+WHAT=${1:-both}
+HOST_PLUGINS=${HOST_PLUGINS:-home-assistant host tuya prana office-worker household kitchen}
+PHONE_PLUGINS=${PHONE_PLUGINS:-nina-android google-services communication search travel feeds personas}
+NINA_LIVE=$(cd "${NINA_LIVE:-$HERE/../nina-live}" 2>/dev/null && pwd) || { echo "baseline: no nina-live at ${NINA_LIVE:-$HERE/../nina-live} (set NINA_LIVE)" >&2; exit 2; }
+export REPO_ROOT=${REPO_ROOT:-$(dirname "$NINA_LIVE")} METIS_LANG_DIR=${METIS_LANG_DIR:-$(dirname "$NINA_LIVE")/metis-lang}
+export DIR=${DIR:-$HOME/nina-harness/baseline} PANEL_PORT=${PANEL_PORT:-18880} MPD_PORT=${MPD_PORT:-6620}
+export FAKEHA_PORT=${FAKEHA_PORT:-18886} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18887} FAKEWEB_PORT=${FAKEWEB_PORT:-18885}
+export PREMISES=house TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 FAKEWEB=1
+AVD=${AVD:-Pixel_7_Nina_API_36_nina.pero.tm} AVD_PORT=${AVD_PORT:-5580} SERIAL=emulator-${AVD_PORT:-5580}
+EMU=${EMU:-$HOME/Android/Sdk/emulator/emulator} ADB=${ADB:-adb}
+[ "$PANEL_PORT" = 8770 ] && { echo "baseline: 8770 is the house's Nina" >&2; exit 2; }
+H=$(date +%H); [ "$H" -ge 3 ] && [ "$H" -lt 8 ] && { echo "baseline: quiet hours (03:00-08:00): installs restart a Nina" >&2; exit 2; }
+cd "$HERE"
+STAMP=$(date -u +%Y-%m-%dT%H-%M-%S)
+reports=()
+started_harness=0 booted=0
+teardown() {
+  [ "${KEEP:-}" = 1 ] && return
+  [ $started_harness = 1 ] && "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1 && echo "harness stopped"
+  [ $booted = 1 ] && "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 && echo "$SERIAL shut down"
+}
+trap teardown EXIT
+newest() { ls -t reports/lifecycle-"$1"-*.json 2>/dev/null | head -1; }
+
+if [ "$WHAT" = both ] || [ "$WHAT" = host ]; then
+  echo "== the computer: harness $DIR on $PANEL_PORT, nina-live $(git -C "$NINA_LIVE" rev-parse --short HEAD)"
+  # her image is built from the catalog's linked checkouts: each at its main, or the golden refuses it
+  for r in $(find -L "$NINA_LIVE/catalog/domains" -maxdepth 2 -print0 2>/dev/null | xargs -0 -r readlink -f | xargs -r -n1 dirname | sort -u); do
+    top=$(git -C "$r" rev-parse --show-toplevel 2>/dev/null) || continue
+    [ "$(git -C "$top" rev-parse HEAD)" = "$(git -C "$top" rev-parse origin/main 2>/dev/null)" ] || echo "note: $(basename "$top") is not at its origin/main (fetch it: her image may not be its golden)"
+  done | sort -u
+  "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1
+  [ -d "$DIR" ] && rm -rf "$DIR.before" && mv "$DIR" "$DIR.before" # a new Nina each run: nothing kept from the last
+  if "$NINA_LIVE/scripts/harness/office.sh" prepare > "$HERE/reports/.harness-prepare.log" 2>&1 && "$NINA_LIVE/scripts/harness/office.sh" start > "$HERE/reports/.harness-start.log" 2>&1; then
+    started_harness=1
+    for _ in $(seq 1 60); do curl -s -m 2 -o /dev/null "http://127.0.0.1:$PANEL_PORT/api/state" && break; sleep 2; done
+    before=$(newest "$PANEL_PORT")
+    RELEASE_DIR=$DIR node scripts/lifecycle.mjs --panel "http://127.0.0.1:$PANEL_PORT" $HOST_PLUGINS
+    after=$(newest "$PANEL_PORT"); [ -n "$after" ] && [ "$after" != "$before" ] && reports+=("$after")
+    [ "${KEEP:-}" != 1 ] && "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1 && started_harness=0 && echo "harness stopped"
+  else
+    echo "baseline: the harness did not start (reports/.harness-prepare.log, .harness-start.log):" >&2
+    tail -3 "$HERE/reports/.harness-prepare.log" "$HERE/reports/.harness-start.log" >&2
+  fi
+fi
+
+if [ "$WHAT" = both ] || [ "$WHAT" = phone ]; then
+  echo "== the phone: $AVD as $SERIAL"
+  if ! "$ADB" devices | grep -q "^$SERIAL\s*device"; then
+    "$EMU" -avd "$AVD" -port "$AVD_PORT" -no-snapshot-load -feature -Vulkan -no-audio -no-window >/dev/null 2>&1 &
+    booted=1
+    "$ADB" -s "$SERIAL" wait-for-device
+  fi
+  if [ -n "${APK:-}" ]; then "$ADB" -s "$SERIAL" install -r "$APK" | tail -1; fi
+  before=$(newest "$SERIAL")
+  node scripts/lifecycle.mjs --avd "$SERIAL" $PHONE_PLUGINS
+  after=$(newest "$SERIAL"); [ -n "$after" ] && [ "$after" != "$before" ] && reports+=("$after")
+fi
+
+[ ${#reports[@]} -gt 0 ] || { echo "baseline: no report" >&2; exit 1; }
+node scripts/baseline-report.mjs "reports/baseline-$STAMP.md" "${reports[@]}"

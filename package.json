@@ -14,6 +14,7 @@
     "fake": "node fake/panel.mjs",
     "inventory": "node scripts/inventory.mjs",
     "report": "playwright show-report",
+    "baseline": "bash scripts/baseline.sh",
     "test:plugin": "node scripts/plugins.mjs plugin",
     "test:group": "node scripts/plugins.mjs group",
     "release-check": "bash scripts/release-check.sh"
