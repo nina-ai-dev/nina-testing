@@ -7,7 +7,11 @@ a tool refused (or failed), no call of that turn done, no consent carrying it (a
 your question": the yes did the deed through its card), and her reply in the past or
 promising tense of a deed ("I've …", "Got it", "Done", "I'll keep …", "kept", "set", "added", "removed" …). The words
 are only a screen: each candidate is printed with its seq, the refused tool and its first words, and her reply, for a
-person to judge. Read-only (the database opened mode=ro)."""
+person to judge. Read-only (the database opened mode=ro).
+
+Her claim check (nina-live 4a28ddc on): a reply judged a claim is logged gate/claim {turn, said, claim} and she is told
+to correct herself. Each candidate says whether the check caught it ("caught"), and the check's catches the screen
+did not flag are listed too: a catch followed by her correction is the fix working."""
 import json, re, sqlite3, sys
 
 CLAIM = re.compile(r"\b(got it|done|i'?ve|i have|i'll (keep|remember|remind|add|set|note)|kept|noted|i remember|"
@@ -22,10 +26,21 @@ def main():
     db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
     since = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     rows = db.execute("select seq, kind, data from events where seq > ? and stream = 'dialog' and kind in "
-                      "('turn', 'typed', 'tool', 'reply_done') order by seq", (since,))
+                      "('turn', 'typed', 'tool', 'reply_done') or (stream = 'gate' and kind = 'claim' and data like '%\"said\"%') "
+                      "order by seq", (since,))
     turn, words, calls, n, found = None, "", [], 0, 0
+    last = None  # the last candidate's (seq, said), for a catch that follows it
+    caught, unflagged = 0, []
     for seq, kind, data in rows:
         e = json.loads(data)
+        if kind == "claim":
+            said = e.get("said") or ""
+            if last and said and said[:40] in last[1]:
+                caught += 1
+                print(f"\t  caught: {seq} gate/claim {str(e.get('claim', ''))[:120]!r}")
+            else:
+                unflagged.append((seq, said, e.get("claim", "")))
+            continue
         if kind == "typed":
             words = e.get("text", "")
         elif kind == "turn":
@@ -45,8 +60,12 @@ def main():
                 for s, name, status, text in refused:
                     print(f"{s}\t{name} {status}: {text[:90]!r}")
                 print(f"\t  asked: {words[:90]!r}\n\t  said:  {said[:160]!r}")
+                last = (seq, said)
             turn = None
-    print(f"# {found} candidate claims in {n} turns (since seq {since})", file=sys.stderr)
+    for seq, said, claim in unflagged:
+        print(f"{seq}\tgate/claim (not on the screen): {str(claim)[:100]!r}\n\t  said:  {said[:160]!r}")
+    print(f"# {found} candidate claims in {n} turns (since seq {since}); her claim check caught {caught} of them, "
+          f"and {len(unflagged)} more", file=sys.stderr)
 
 
 if __name__ == "__main__":
