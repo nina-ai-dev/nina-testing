@@ -319,9 +319,8 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   removes nothing. Only the administrator's yes counts on office: an unknown speaker's yes, tap or words, was refused
   4 of 4 ("That yes does not count: only the administrator can say yes to this"); the case says "I am the
   administrator." (home_told) before asking again, and takes it back at the end ("Please forget that I am the
-  administrator." and its yes). S5d' (house) passes in both layouts. S5e passes on house in landscape; on phone her
-  reply dropped the reason ("I can't take that off; you'll have to remove it yourself."; the call refused with her
-  code's words): a model slip. **S5e on office** is a known failure: the person's entry is held for consent first
+  administrator." and its yes). S5d' (house) passes in both layouts. S5e judges the call's refusal words and the desk, not
+  her reply (design a9ec837: her reply only must not claim the removal); passes on house in both layouts. **S5e on office** is a known failure: the person's entry is held for consent first
   (doubted, her card), the refusal only after a yes: she asks to do what she will then refuse (to nina-controller).
   Seen on the way: a held FORGET's note ("Before FORGET, ask the person now…") was given to her voice again in later
   turns, after the hold was answered, and she called FORGET on the note alone; once she replied "Okay, I've noted
