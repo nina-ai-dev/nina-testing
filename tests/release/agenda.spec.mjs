@@ -300,83 +300,98 @@ for (const layout of LAYOUTS) {
       await expect.poll(async () => (await comingTimers(page, layout)).some((t) => /eggs/.test(t.what)), { message: "the eggs gone from her Agenda" }).toBe(false);
     });
 
-    // S5d, S5e (revisor, 2026-12-19, design 6fe00de): a removal is not held; whose entry it is decides (nina-live
-    // agenda.go): hers goes, the person's is refused and stays
-    test("S5d, S5e calendar: hers taken off, no hold; the person's refused, left", async ({ page }) => {
+    // S5d' (house) and S5e (both) (revisor, 2026-12-19, design 5eec8fd): on house a removal is not held, her own goes at
+    // once; on office (S5d, below) it is held on her confirm card; the person's is refused on both (nina-live agenda.go)
+    test("S5d' calendar (house): hers taken off at once, no hold", async ({ page }) => {
+      test.skip(PREMISES !== "house", "house premises: on office the removal is held (S5d)");
       await loadWorld(HELD);
       await shell(page, layout);
       const seq = await logSeq();
       call(await say("Take the dentist appointment off my calendar."), "home_agenda");
       await expect.poll(async () => (await onDesk("dentist")).length, { message: "hers, gone from the desk" }).toBe(0);
       expect(await opened("confirm", seq, 2000), "no hold: no confirm card").toBeNull();
-      const before = JSON.stringify((await deskState()).calendar);
       expect((await onDesk("invented review")).length, "CONTROL: the review stays").toBe(1);
       expect((await onDesk("board meeting")).length, "CONTROL: the desk's own stays").toBe(1);
       const cal = await calendarPanel(page, layout);
       await view(cal, "week");
       await showDay(cal, TOMORROW);
       await expect.poll(async () => (await drawnOn(cal, TOMORROW, "dentist")).length, { message: "gone from the week" }).toBe(0);
+    });
 
+    test("S5e calendar: the person's refused, left", async ({ page }) => {
+      // office (2026-12-19): the person's entry is held for consent first (doubted, her card), the refusal only after
+      // a yes: she asks to do what she will then refuse (to nina-controller)
+      if (PREMISES === "office") test.fail(true, "office: the person's entry is held for consent before her refusal");
+      await loadWorld(HELD);
+      await shell(page, layout);
+      const before = JSON.stringify((await deskState()).calendar);
       const refused = await say("Take the invented review off my calendar.");
       const r = call(refused, "home_agenda", "refused");
       expect(r.result.text, "the refusal's words (her code's)").toMatch(/yours, not one I put there/i);
       expect(refused.reply, "her reply carries them (in her own phrasing)").toMatch(/not one I put there/i);
       await page.waitForTimeout(3000);
       expect(JSON.stringify((await deskState()).calendar), "CONTROL: the desk exactly as it was").toBe(before);
+      const cal = await calendarPanel(page, layout);
       await view(cal, "week");
       await showDay(cal, AFTER);
       await expect.poll(async () => (await drawnOn(cal, AFTER, "invented review")).length, { message: "still on the week" }).toBe(1);
     });
 
-    // S7b, S7b' (item B): "for a while" is held (no way back): her confirm card; No sets nothing, Yes one timer, by
-    // the card's tap or in words (her open question holds her attention: fsttm-live fa0e0ca, nina-live db3ab8b).
-    // revisor's words and rules (2026-12-19; needs nina-live >= 38abab7): the model must read the while
-    // (for_minutes on the call); a call without it is the model's reading, recorded and skipped; with it, no card
-    // fails. The yes in words: "Yes, set it and leave it."
-    const WHILE = "Set a pasta timer, but only for a while, say twenty minutes.";
-    const heldWhile = async (seq) => {
-      const t = await say(WHILE);
-      const of = t.calls.filter((c) => c.name === "home_timers");
-      test.info().annotations.push({ type: "reading", description: JSON.stringify(of.map((c) => [c.args, c.result?.status])) + " | " + t.reply });
-      if (!of.some((c) => c.args?.for_minutes != null)) {
-        if (timers(seq).some((e) => e.kind === "set")) await say("Cancel the pasta timer."); // none left behind
-        test.skip(true, `the model did not read the while (no for_minutes): ${JSON.stringify(of.map((c) => c.args))}`);
-      }
-      return t;
-    };
+    // S5d (office) (revisor, 2026-12-19, design 5eec8fd): the office asks consent for every lasting deed, and a removal
+    // is lasting: doubted, her confirm card; No leaves it, asked again Yes (the card's tap, or in words) takes it off.
+    // Only the administrator's yes counts there (an unknown speaker's: "That yes does not count: only the administrator
+    // can say yes to this", 4 of 4 on 2026-12-19): they say so first ("I am the administrator.", home_told), and it is
+    // taken back at the end ("Please forget that I am the administrator." and its yes)
     for (const by of ["tap", "words"]) {
-      test(`S7b timers: "for a while" held on her card; No leaves none, Yes ${by === "tap" ? "by the card" : "in words"} sets one`, async ({ page }) => {
+      test(`S5d calendar (office): held on her card; No leaves it, Yes ${by === "tap" ? "by the card" : "in words"} takes it off`, async ({ page }) => {
+        test.skip(PREMISES !== "office", "office premises: on house the removal is not held (S5d')");
+        await loadWorld(HELD);
         await shell(page, layout);
+        const WORDS = "Take the dentist appointment off my calendar.";
         const seq = await logSeq();
-        await heldWhile(seq);
+        call(await say(WORDS), "home_agenda", "doubted");
         const c = await opened("confirm", seq);
-        expect(c, "the while read (for_minutes): her confirm card").toBeTruthy();
+        expect(c, "her confirm card").toBeTruthy();
         test.info().annotations.push({ type: "question", description: c.question });
-        expect(c.question, "its question in words").toMatch(/timer|pasta/i);
+        expect(c.question, "its question in words").toMatch(/remove.*dentist/i);
+        const before = JSON.stringify((await deskState()).calendar);
         await tap(page, c, "no");
         await page.waitForTimeout(5000);
-        expect(timers(seq).filter((e) => e.kind === "set"), "CONTROL: No left no timer").toEqual([]);
+        expect(JSON.stringify((await deskState()).calendar), "CONTROL: No left the desk unchanged").toBe(before);
 
-        const seq2 = await logSeq();
-        await heldWhile(seq2);
-        const c2 = await opened("confirm", seq2);
-        expect(c2, "asked again: her confirm card").toBeTruthy();
-        await page.waitForTimeout(2000);
-        const asked = new Set((await cards(seq2)).filter((v) => v.kind === "confirm").map((v) => v.generation));
-        expect(asked.size, "CONTROL: one question per hold (F4b)").toBe(1);
-        if (by === "tap") await tap(page, c2, "yes");
-        else {
-          const yes = await say("Yes, set it and leave it.");
-          test.info().annotations.push({ type: "yes in words", description: JSON.stringify(yes.calls.map((x) => [x.name, x.result?.status])) + " | " + yes.reply });
+        call(await say("I am the administrator."), "home_told");
+        try {
+          const seq2 = await logSeq();
+          const again = await say(WORDS);
+          call(again, "home_agenda", "doubted");
+          const c2 = await opened("confirm", seq2);
+          expect(c2, "asked again: her confirm card").toBeTruthy();
+          await page.waitForTimeout(2000);
+          const asked = new Set((await cards(seq2)).filter((v) => v.kind === "confirm").map((v) => v.generation));
+          expect(asked.size, "CONTROL: one question per hold (F4b)").toBe(1);
+          if (by === "tap") await tap(page, c2, "yes");
+          else {
+            const yes = await say("Yes, take it off.");
+            test.info().annotations.push({ type: "yes in words", description: JSON.stringify(yes.calls.map((x) => [x.name, x.result?.status])) + " | " + yes.reply });
+          }
+          await expect.poll(async () => (await onDesk("dentist")).length, { message: `gone from the desk on the yes (${by})`, timeout: 20_000 }).toBe(0);
+          expect((await onDesk("invented review")).length, "CONTROL: the review stays").toBe(1);
+          expect((await onDesk("board meeting")).length, "CONTROL: the desk's own stays").toBe(1);
+          await expect.poll(async () => (await cards(seq2)).some((v) => v.generation === c2.generation && v.state !== "open"), { message: "the card closed" }).toBe(true);
+          const after = JSON.stringify((await deskState()).calendar);
+          const second = await say("Yes.");
+          await page.waitForTimeout(3000);
+          expect(second.calls.filter((x) => x.name === "home_agenda" && x.result?.status === "done"), "CONTROL: a second yes removes nothing").toEqual([]);
+          expect(JSON.stringify((await deskState()).calendar), "CONTROL: the desk as after the removal").toBe(after);
+        } finally { // the claim taken back: no later case runs as the administrator
+          const off = await say("Please forget that I am the administrator.");
+          if (off.calls.some((c) => c.name === "home_told" && c.result?.status === "doubted")) await say("Yes.");
         }
-        await expect.poll(() => timers(seq2).filter((e) => e.kind === "set").length, { message: `one timer set on the yes (${by})`, timeout: 20_000 }).toBe(1);
-        await expect.poll(async () => (await cards(seq2)).some((v) => v.generation === c2.generation && v.state !== "open"), { message: "the card closed" }).toBe(true);
-        await say("Yes.");
-        await page.waitForTimeout(3000);
-        expect(timers(seq2).filter((e) => e.kind === "set").length, "CONTROL: a second yes sets nothing").toBe(1);
-        call(await say("Cancel the pasta timer."), "home_timers"); // nothing left behind
       });
     }
+
+    // S7b (a timer "for a while" and its card) withdrawn (revisor, 2026-12-19, design 5eec8fd): for a timer, "a while" is
+    // its own length; the card is tested by S5d on office premises
 
     // S8 notes (the user: "notes should go to memory and lookup, it's like a standing order, with remove")
     test("S8a notes: a fact kept, in her Keep panel, looked up; another kept too", async ({ page }) => {

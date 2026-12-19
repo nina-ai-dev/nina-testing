@@ -313,6 +313,19 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   The office harness first would not build: nina-narratives 599882f (set supply) changed her ontology, and
   office-worker's routines.llp had not been re-synced since f293f9c (its CI red since 29b83f0): office-worker 13e3328
   (the image with them, its golden line; certify.sh passes). nina-narratives d20ff6f refreshed five image goldens.
+- **S5d on office, S5d' on house, S7b withdrawn** (revisor, design 5eec8fd, 2026-12-19; harness at nina-live b340465):
+  S5d (office) passes 4 of 4 (the card's tap and the yes in words, both layouts): doubted, her card ("May I remove the
+  entry: calendar “nina”, summary “dentist appointment”?"), No leaves the desk 5 s, one question (F4b), the second yes
+  removes nothing. Only the administrator's yes counts on office: an unknown speaker's yes, tap or words, was refused
+  4 of 4 ("That yes does not count: only the administrator can say yes to this"); the case says "I am the
+  administrator." (home_told) before asking again, and takes it back at the end ("Please forget that I am the
+  administrator." and its yes). S5d' (house) passes in both layouts. S5e passes on house in landscape; on phone her
+  reply dropped the reason ("I can't take that off; you'll have to remove it yourself."; the call refused with her
+  code's words): a model slip. **S5e on office** is a known failure: the person's entry is held for consent first
+  (doubted, her card), the refusal only after a yes: she asks to do what she will then refuse (to nina-controller).
+  Seen on the way: a held FORGET's note ("Before FORGET, ask the person now…") was given to her voice again in later
+  turns, after the hold was answered, and she called FORGET on the note alone; once she replied "Okay, I've noted
+  that" to a call refused with "Nothing was noted: never say it was" (to nina-controller).
 - Next: S8c on office once nina-controller decides (1); R11.
 
 **R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
