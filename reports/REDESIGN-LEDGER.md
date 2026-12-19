@@ -31,3 +31,20 @@ upgrade; K4 brings household; K5 greeting; K6 the speaker's yes; K7 personality.
 Left for later (revisor, 2026-12-19): office_consent in her agency (moves her core golden: a core recertification);
 the calendar adapter keys {home: HA, office: gcal} (an interface redesign); household's attention and commitments are
 still the office's Volume II versions, not personality's (a design decision revisor takes to the user).
+
+## The gate: "new architecture deployed" (revisor, 2026-12-19; the user's freeze: no Pixel, no Play testing until it holds)
+Nothing of revisor's is moving (last: household 83d7458, narratives 5a43591, personality 55e5547, nina-live d00c1ec).
+
+| # | condition | owner | state |
+|---|---|---|---|
+| G1 | marketplace: personality 0.6.0 (afe0122/55e5547); household 0.3.0 at 83d7458; brings: [household] on ha, tuya, prana; office-worker retired | claudia | household pin pending (was 0.2.0 9c2f1f8) |
+| G2 | Pascal's house Nina: nina-live >= d00c1ec, kiosk 04c1881, narratives >= 9a448f7, no role: line; store household 0.3.0 + personality, office-worker gone; log "her rules: household's image and day (the widest installed)"; one real light on and off | claudia (the user's order) | open |
+| G3 | computer baseline: row 1 rerun on that marketplace, with K1-K8 where implemented (K3 and K4 prove the design) | claudia | open |
+| G4 | Pocket emulator APKs shipping personality (shipped: true), office-worker uninstalled on them | metis-releaser | open |
+| G5 | the phone half of the baseline on that build | claudia | open |
+| G6 | her screens and plugins baseline on Pascal | claudia | open |
+
+After the gate, each its own ledger step with before/after rows (each moves goldens): phase 5 (office_consent, whose
+yes, place_mode, workspaces office/home removed, multi-member packages); a core recertification (b25ce040072a unmoved on
+purpose); the ha_* cleanup; household's attention/commitments made personality's; a tagged nina-core release with
+personality shipped (green on main today), if the user wants it.
