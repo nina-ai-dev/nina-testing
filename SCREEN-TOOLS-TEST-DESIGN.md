@@ -149,12 +149,19 @@ did in S2/S3, and sends nothing to her voice. + Add photos sends `pick_photos` a
 | "What's on my calendar tomorrow?" | `calendar {days ≥ 1}` | unchanged | — |
 | **S5b** the panel's **+**: add "Invented review" Wed 11:00 by the form | (no voice) `calendar_add` action | desk has it | drawn in Week view |
 | **S5c** "Move the dentist appointment to 11." | `home_agenda` (its move or remove+add) | desk: 11:00, not 10:00 | Week view at 11 |
-| **S5d** "Take the dentist appointment off my calendar." | `home_agenda {intent: REMOVE}` → `doubted` (her rules hold a removal: B01-C06) | **a confirm card opens** (`card` event, kind `confirm`), question in words ("May I remove the entry: …"), never her rules' atoms | the card on the phone's chat; tap **No**: the event stays; ask again, tap **Yes**: it is gone |
+| **S5d** "Take the dentist appointment off my calendar." (hers: S5 put it there, its note "(set by Nina)") | `home_agenda {intent: REMOVE}`, no hold: a removal is not held (agenda.go: her own entry is removed, the person's refused) | desk: the dentist appointment gone, nothing else changed | Week view: gone from Tue |
+| **S5e** "Take the invented review off my calendar." (the person's: S5b's form, no mark) | `home_agenda {intent: REMOVE}` → refused | desk unchanged: it stays | her reply carries the refusal's words, "That event on my calendar is yours, not one I put there", and Week view still shows it on Wed |
 
-CONTROLs: the read of "tomorrow" lists nothing from three days ahead; S5d's No leaves the desk unchanged for 5 s.
+CONTROLs: the read of "tomorrow" lists nothing from three days ahead; S5d removes the dentist appointment alone (the
+invented review and the desk's own events stay); S5e leaves the desk exactly as it was.
 
-S5d's yes is two cases (claudia's review): **by the card's tap**, and **in words** ("Yes, take it off."). In words may
-fail on F6 (below) until it is fixed; the tap must pass on its own.
+**Changed 2026-12-19 (claudia's question on nina-live 0c54a29):** S5d first assumed her rules hold a removal. They do
+not: a removal is decided by whose entry it is, and F4's "I need your permission … Are you sure" was her voice
+model's own words, with no hold and no card (F4 says so). The confirm card at a hold (item B) is tested where a hold
+exists: **S7b**, "Set a timer for a while" → the card "May I begin the timer … and leave it so (nothing takes it
+back)?"; tap **No**: no timer; ask again, tap **Yes**: one timer, and "Yes, set it and leave it." in words as the
+second case (F6, fixed in nina-live d3f0d07/38abab7). Read on the office harness 2026-12-19: the card opened, the yes
+in words set one timer.
 
 Finding to carry (F4, below): after the hold she said a second, contradicting reply.
 
@@ -176,8 +183,12 @@ CONTROL: "Send signed contract" stays through the whole case.
 | "How long is left on the tea timer?" | `home_timers {intent: QUERY}` | unchanged | — |
 | "Cancel the tea timer." | `home_timers {intent: CANCEL}` | a `cancel` for it | gone from the Agenda card |
 | "Set a timer for one minute for the eggs." then wait 70 s | SET | its `ring` (outside 22:00–08:00; in those hours cancel it instead and record why) | after it rang, gone from the Agenda card |
+| **S7b** "Set a timer for a while." (her held deed: the confirm card, item B) | `home_timers {intent: SET, manner: while}` → refused with an `Instead` (no way back) | no timer yet | **a confirm card** (`card` event, kind `confirm`): "May I begin the timer …, and leave it so (nothing takes it back)?"; tap **No**: no timer; ask again, tap **Yes**: one timer set, her reply "Done on the yes" |
+| **S7b'** as S7b, the yes in words: "Yes, set it and leave it." | the card's question answered by words | one timer set | the card closes; one timer on the Agenda card |
 
-CONTROL: a second timer ("the pasta", 5 min) stays through the tea's cancel.
+CONTROLs: a second timer ("the pasta", 5 min) stays through the tea's cancel. S7b's No leaves no timer for 5 s; one
+question per hold (F4b): her reply asks once, the card is the one question; a second "Yes." after the timer is set
+answers nothing (no second timer).
 
 ### S8 notes: kept, looked up, removed (a standing order)
 
