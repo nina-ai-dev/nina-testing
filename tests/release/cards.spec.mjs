@@ -7,13 +7,16 @@
 // played into her own mpd, whose output is null). Stage, video and media are not in R3: no release page shows them
 // (Home Assistant dashboards only; claudia, 2026-12-18).
 import fs from "node:fs";
-import { test, expect, open, PANEL, DIR, ADB, LOG, doAction, herWrite, herRemove } from "./release.mjs";
+import { test, expect, open, PANEL, DIR, ADB, LOG, doAction, herWrite, herRemove, adbApp } from "./release.mjs";
 
 const MODEL = new Set(["type", "task"]); // actions a model would answer: answered in the page
 const FAKEWEB = `http://127.0.0.1:${process.env.FAKEWEB_PORT || 18895}`;
-// a phone asks the real web (Met.no, Radio Browser): fakeweb is a harness's, and one on this machine is not the phone's
-const fakeweb = async () => (ADB ? null : await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
-const noFakeweb = (what) => ADB ? `a phone asks the real web; fakeweb (${what}) is a harness's` : `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): ${what}`;
+// a phone asks the real web (Met.no, Radio Browser), unless her config names this machine's fakeweb at the emulator's
+// address for it (10.0.2.2): a lab edit of the app's files/nina/nina.yaml (services.weather.url; its own assets come
+// back only at the next install), reports/RELEASE-EMULATOR-2026-12-19.md
+const phoneAsksFakeweb = () => { try { return String(adbApp(["cat", "files/nina/nina.yaml"])).includes(`http://10.0.2.2:${new URL(FAKEWEB).port}/`); } catch { return false; } };
+const fakeweb = async () => (ADB && !phoneAsksFakeweb() ? null : await fetch(FAKEWEB + "/fake/log").then((r) => r.text()).catch(() => null));
+const noFakeweb = (what) => ADB ? `a phone asks the real web: its config names no fakeweb at 10.0.2.2 (${what})` : `no fakeweb on ${FAKEWEB} (office.sh FAKEWEB=1): ${what}`;
 // a station plays only by day, by this machine's clock (as everything that could make a sound)
 const QUIET = (() => { const h = new Date().getHours(); return h >= 22 || h < 8; })();
 
@@ -121,6 +124,7 @@ test.describe("R3 cards: each card's main control", () => {
 
   test("radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player", async ({ page }) => {
     test.skip(QUIET, "a station plays only 08:00-22:00 by this machine's clock");
+    test.skip(!!ADB, "a phone: fakeweb's station names its stream at this machine's 127.0.0.1, which a phone cannot reach, and a phone's radio plays on its own player (reports/RELEASE-EMULATOR-2026-12-19.md, the proposal)");
     test.skip((await fakeweb()) === null, noFakeweb("no station off the web"));
     const sent = await recordActions(page);
     await open(page);

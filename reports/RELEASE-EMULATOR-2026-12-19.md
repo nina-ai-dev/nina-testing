@@ -83,3 +83,42 @@ After: P1, P3 pass (137 s): 14 plugins installed, Tested ("is working") and unin
 Triage candidate from (3):
 - **P3a (low)**: her store says "ready" for a plugin while she is about to end herself and start it again; a Test
   pressed then says "it is starting".
+
+## (5) Harness parity for search (nina-live 623b38d)
+
+office.sh now writes `search: {enabled: true}`, as packaging/deb does. With STORE=1 FAKEWEB=1 the exported marketplace's
+search is the harness's stand-in, scripts/harness/fakesearch: nina_web_search answered by fakeweb's new /search
+(SearXNG's JSON, three invented results naming the query, logged with its q). Her store installs and uninstalls it as a
+person would the real one. On a harness of it, search.spec: installed, a typed web question's web_search done (her
+search log: backend plugin, sources *.invented.test; fakeweb's log "/search what is a heat pump"); CONTROL uninstalled:
+web_search fails, T2a, still the expected failure. search.spec no longer skips on such a harness.
+
+Seen in passing: on the harness, a voice turn whose web_search was done ended with no reply (no_reply, then
+reply_done with nothing said) within 90 s; the call is what search.spec judges, the missing reply is not.
+
+## (6) The emulator's weather and radio against this machine's fakeweb
+
+**Weather: possible with no app code.** Her config's services.weather takes over the app's own place
+(nina-live app/services.go), and the app lays its config (files/nina/nina.yaml) down again only at its next install
+(nina-pocket MainActivity.installAssets: by the package's lastUpdateTime). So a lab edit through run-as points her
+weather at http://10.0.2.2:PORT, the emulator's address for this machine's 127.0.0.1, where fakeweb serves Met.no:
+
+```
+scripts/pocket-fakeweb.sh on  emulator-5562 18995   # her original kept in the app's folder (nina.yaml.lab-orig); restarts her
+RELEASE_ADB=emulator-5562 RELEASE_PANEL=… RELEASE_THROWAWAY=1 FAKEWEB_PORT=18995 npx playwright test --project release tests/release/cards.spec.mjs
+scripts/pocket-fakeweb.sh off emulator-5562          # her own config back, byte for byte
+```
+
+cards.spec's weather case runs on a phone whose config names fakeweb at 10.0.2.2 (else it skips, saying so). On 5562:
+on, the weather case passed (fakeweb asked for the forecast); off, it skipped again; her config back identical. The
+script refuses a serial that is not an emulator, and an "off" with no original kept.
+
+**Radio: no app code needed either, but not built** (a proposal, for nina-controller's call):
+- fakeweb's station list names its stream at its own listen address (127.0.0.1:PORT), which a phone cannot reach: it
+  would name it at the address it was asked on (the request's Host: 10.0.2.2:PORT for a phone), a few lines in
+  nina-live scripts/harness/fakeweb;
+- the phone's config already has a music: section, so music.directory needs an edit inside it (pocket-fakeweb.sh,
+  a second line);
+- the radio case's ⏸ ▶ judge her panel's answers, which a phone gives too; its player is Android's, not mpd (the
+  station is ten minutes of silence, and 5562's media volume is 0).
+Until then cards.spec's radio case skips on a phone with that reason.
