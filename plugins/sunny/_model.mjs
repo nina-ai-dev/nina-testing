@@ -33,7 +33,7 @@ export async function asked({ act, state, seen }, words, tool, ms = 120_000) {
   const n = (await state()).facts?.narration?.state;
   if (n && n.available === false) return { why: "blocked: no task model on this target (its keys are a person's to set up)" };
   const k0 = seen.length;
-  LAST = { words, k0 };
+  LAST = { words, k0, seen }; // seen: whose events (a later plugin's test without an ask is not this one's)
   const r = await act("type", words);
   if (!r.ok) return { why: `the typed turn was refused: ${r.error}` };
   let handed = false;

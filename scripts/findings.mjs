@@ -155,7 +155,7 @@ export function sunnyTurn(words, events = []) {
 // harness said to be a lab (RELEASE_LAB=1). Returns the file written, or null.
 const RUN = stamp();
 export function writeSunnyFinding({ plugin, seen = [], last, url, verdict, env = process.env, dir }) {
-  if (!last) return null;
+  if (!last || (last.seen && last.seen !== seen)) return null; // no ask of this test's
   let serial = null;
   try {
     const port = new URL(url).port;

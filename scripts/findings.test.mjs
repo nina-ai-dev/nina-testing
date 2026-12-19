@@ -108,4 +108,5 @@ test("a failing sunny-day call (lifecycle Q5) is written only from a lab; its re
   assert.equal(r.build, "nina-live 0a94f7a");
   assert.match(r.expected, /not called/);
   assert.equal(writeSunnyFinding({ plugin: "x", seen, last: null, url, env: { RELEASE_LAB: "1" }, dir }), null, "CONTROL: no ask of hers, nothing");
+  assert.equal(writeSunnyFinding({ plugin: "x", seen, last: { words: "an earlier plugin's", k0: 0, seen: [] }, url, env: { RELEASE_LAB: "1" }, dir }), null, "CONTROL: an earlier test's ask, not this one's");
 });
