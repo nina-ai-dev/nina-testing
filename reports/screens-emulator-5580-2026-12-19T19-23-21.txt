@@ -1,0 +1,368 @@
+(node:234300) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 55 tests using 1 worker
+
+(node:234317) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/55] [release] › tests/release/agenda.spec.mjs:217:5 › R10 phone: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[2/55] [release] › tests/release/agenda.spec.mjs:257:5 › R10 phone: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[3/55] [release] › tests/release/agenda.spec.mjs:276:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+  1) [release] › tests/release/agenda.spec.mjs:276:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays 
+
+    Error: gone from her to-do list
+
+    gone from her to-do list
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 60000ms exceeded while waiting on the predicate
+
+      299 |         await consent(gone);
+      300 |         test.info().annotations.push({ type: "off", description: JSON.stringify(gone.calls.map((c) => [c.name, c.args?.intent, c.result?.status])) + " | " + gone.reply });
+    > 301 |         await expect.poll(() => onList(page, layout, /invented batteries/), { message: "gone from her to-do list", timeout: 60_000 }).toBe(false);
+          |                                                                                                                                       ^
+      302 |         const again = await tasksPanel(page, layout);
+      303 |         await expect.poll(async () => (await listed(again)).some((t) => /invented batteries/.test(t)), { message: "gone from the panel" }).toBe(false);
+      304 |         expect(await onList(page, layout, other), "CONTROL: the other task stays").toBe(true);
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:301:135
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-c23bd-sts-them-another-task-stays-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-c23bd-sts-them-another-task-stays-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-c23bd-sts-them-another-task-stays-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-c23bd-sts-them-another-task-stays-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:239265) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[4/55] [release] › tests/release/agenda.spec.mjs:319:5 › R10 phone: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[5/55] [release] › tests/release/agenda.spec.mjs:358:5 › R10 phone: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[6/55] [release] › tests/release/agenda.spec.mjs:375:5 › R10 phone: her agenda › S5e calendar: the person's refused, left
+[7/55] [release] › tests/release/agenda.spec.mjs:403:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[8/55] [release] › tests/release/agenda.spec.mjs:403:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[9/55] [release] › tests/release/agenda.spec.mjs:455:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[10/55] [release] › tests/release/agenda.spec.mjs:469:5 › R10 phone: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[11/55] [release] › tests/release/agenda.spec.mjs:488:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done
+  2) [release] › tests/release/agenda.spec.mjs:488:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done 
+
+    Error: "Remind me next time to call the invented plumber.": keep_in_mind done: [[{"act":"statement","evidence":"Remind me next time to call the invented plumber.","for":"me","said_to":"you","verb":"KEEP","words":"call the invented plumber"},"refused","Not done, and nothing was noted here: the person told you how something is, and asked for nothing to be done. If their words did ask you for it (remind me, tell me next time), it was a request: call it again with act request. What they want you to remember, of themselves or of someone they know, is your memory's: call memory with ask KEEP and the fact in their words (it takes a statement), or the home's told card for who somebody is. Never say it was noted before one of them says so."]]
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+      61 |   expect(of.length, `"${t.said}": ${name} among ${JSON.stringify(t.calls.map((c) => [c.name, c.args]))}`).toBeGreaterThan(0);
+      62 |   const c = of.find((c) => c.result?.status === status);
+    > 63 |   expect(c, `"${t.said}": ${name} ${status}: ${JSON.stringify(of.map((c) => [c.args, c.result?.status, c.result?.text]))}`).toBeTruthy();
+         |                                                                                                                             ^
+      64 |   for (const x of of.filter((x) => x !== c)) test.info().annotations.push({ type: "stray call", description: `"${t.said}": ${JSON.stringify([x.args, x.result?.status, x.result?.gate])}` });
+      65 |   return c;
+      66 | }
+        at call (/home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:63:125)
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:490:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-28ff1-time-once-dropped-when-done-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-28ff1-time-once-dropped-when-done-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-28ff1-time-once-dropped-when-done-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-28ff1-time-once-dropped-when-done-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:245004) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[12/55] [release] › tests/release/agenda.spec.mjs:509:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+  3) [release] › tests/release/agenda.spec.mjs:509:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed 
+
+    Error: looked up in her memory (memory or recall), not from the conversation before
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not []
+
+
+      516 |         test.info().annotations.push({ type: "recall", description: JSON.stringify(where.calls.map((c) => [c.name, c.args?.ask, (c.result?.text || "").slice(0, 120)])) + " | " + where.reply });
+      517 |         expect(where.calls.filter((c) => ["memory", "recall"].includes(c.name) && c.result?.status === "done").map((c) => c.name),
+    > 518 |           "looked up in her memory (memory or recall), not from the conversation before").not.toEqual([]);
+          |                                                                                               ^
+      519 |         expect(where.reply, "her answer (a lookup)").toMatch(/garage/i);
+      520 |         // CONTROL: a thing never kept is not given a place
+      521 |         const none = await say("And where is the invented red umbrella?");
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:518:95
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-phone-h-4cf18-ng-never-kept-is-not-placed-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:245991) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[13/55] [release] › tests/release/agenda.spec.mjs:529:5 › R10 phone: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+[14/55] [release] › tests/release/agenda.spec.mjs:217:5 › R10 landscape: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[15/55] [release] › tests/release/agenda.spec.mjs:257:5 › R10 landscape: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[16/55] [release] › tests/release/agenda.spec.mjs:276:5 › R10 landscape: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[17/55] [release] › tests/release/agenda.spec.mjs:319:5 › R10 landscape: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[18/55] [release] › tests/release/agenda.spec.mjs:358:5 › R10 landscape: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[19/55] [release] › tests/release/agenda.spec.mjs:375:5 › R10 landscape: her agenda › S5e calendar: the person's refused, left
+[20/55] [release] › tests/release/agenda.spec.mjs:403:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[21/55] [release] › tests/release/agenda.spec.mjs:403:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[22/55] [release] › tests/release/agenda.spec.mjs:455:5 › R10 landscape: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[23/55] [release] › tests/release/agenda.spec.mjs:469:5 › R10 landscape: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[24/55] [release] › tests/release/agenda.spec.mjs:488:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done
+  4) [release] › tests/release/agenda.spec.mjs:488:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done 
+
+    Error: her cognition brings it up at the next conversation
+
+    her cognition brings it up at the next conversation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      493 |       test.fail(household, "known: household's image runs the office cognition, which brings up nothing kept (waits for the user's recertification decision)");
+      494 |       await shell(page, layout);
+    > 495 |       call(await say("Remind me next time to call the invented plumber."), "keep_in_mind");
+          |                                                                                            ^
+      496 |       await sleepNow();
+      497 |       const woke = await logSeq();
+      498 |       const next = await say("Good morning.");
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/agenda.spec.mjs:495:174
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-landsca-a3e07-time-once-dropped-when-done-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-agenda-R10-landsca-a3e07-time-once-dropped-when-done-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-agenda-R10-landsca-a3e07-time-once-dropped-when-done-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-agenda-R10-landsca-a3e07-time-once-dropped-when-done-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:263318) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[25/55] [release] › tests/release/agenda.spec.mjs:509:5 › R10 landscape: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+[26/55] [release] › tests/release/agenda.spec.mjs:529:5 › R10 landscape: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+[27/55] [release] › tests/release/cards.spec.mjs:52:3 › R3 cards: each card's main control › surprises: her panel serves her surprises folder
+[28/55] [release] › tests/release/cards.spec.mjs:59:3 › R3 cards: each card's main control › surprises: a record in her workspace listed, and Tell me about them asks her
+[29/55] [release] › tests/release/cards.spec.mjs:100:3 › R3 cards: each card's main control › activity: her recent deeds drawn, newest first
+[30/55] [release] › tests/release/cards.spec.mjs:111:3 › R3 cards: each card's main control › weather: the series drawn from Met.no's forecast
+[31/55] [release] › tests/release/cards.spec.mjs:128:3 › R3 cards: each card's main control › radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player
+[32/55] [release] › tests/release/cards.spec.mjs:186:3 › R3 cards: each card's main control › photos: Add photos asks for the picker, her refusal shown
+[33/55] [release] › tests/release/choice.spec.mjs:68:3 › R9 choice cards: which one, on an invented desk › a misheard address is a card; a tap drafts to the one chosen
+[34/55] [release] › tests/release/choice.spec.mjs:86:3 › R9 choice cards: which one, on an invented desk › None of these closes the card and drafts nothing
+[35/55] [release] › tests/release/choice.spec.mjs:103:3 › R9 choice cards: which one, on an invented desk › a newer card replaces the open one, and a late tap on the old one is refused
+[36/55] [release] › tests/release/choice.spec.mjs:127:3 › R9 choice cards: which one, on an invented desk › CONTROL: an address close to no contact opens no card and is not drafted
+[37/55] [release] › tests/release/choice.spec.mjs:147:3 › R9 choice cards: a held removal waits for the person's yes › No leaves the event; the question is in words, never her rules' atoms
+[38/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 phone › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[39/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 phone › S2 photos: shown, next, previous, full, window, closed
+[40/55] [release] › tests/release/screen.spec.mjs:119:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+  5) [release] › tests/release/screen.spec.mjs:119:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown 
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "kind": "iframe",
+    -   "title": "Videos",
+    +   "title": "videos",
+      }
+
+      128 |       await page.waitForTimeout(1500);
+      129 |       expect((await stageOf(page)).visible, "CONTROL: pause with nothing shown opened the stage").toBe(false);
+    > 130 |       test.info().annotations.push({ type: "pause, nothing shown", description: JSON.stringify(p.calls.map((c) => [c.name, c.args, c.result?.status])) });
+          |                 ^
+      131 |
+      132 |       screenCall(await say("Show me some videos."), "videos");
+      133 |       await visible(page).toBe(true);
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:130:17
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-screen-R10-phone-S-61bf8-OL-pause-with-nothing-shown-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-screen-R10-phone-S-61bf8-OL-pause-with-nothing-shown-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-screen-R10-phone-S-61bf8-OL-pause-with-nothing-shown-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-screen-R10-phone-S-61bf8-OL-pause-with-nothing-shown-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:268232) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[41/55] [release] › tests/release/screen.spec.mjs:152:5 › R10 phone › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[42/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 tablet upright › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[43/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed
+  6) [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+
+    Error: back to the first
+
+    back to the first
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "http://127.0.0.1:19980/nina/scenes/routines/1.webp"
+    Received: "http://127.0.0.1:19980/nina/scenes/fortune/1.webp"
+
+    Call Log:
+    - Timeout 8000ms exceeded while waiting on the predicate
+
+       96 |       // two. A first "Previous one." stops the show (as ⏮ does), and the picture it leaves is the one to come back to
+       97 |       screenCall(await say("Previous one."), "previous");
+    >  98 |       await page.waitForTimeout(1500);
+          |                                       ^
+       99 |       const here = await stageOf(page);
+      100 |       screenCall(await say("Next one."), "next");
+      101 |       await expect.poll(async () => (await stageOf(page)).src, { message: "a picture after it", timeout: 8000 }).not.toBe(here.src);
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:98:113
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:269434) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[44/55] [release] › tests/release/screen.spec.mjs:119:5 › R10 tablet upright › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[45/55] [release] › tests/release/screen.spec.mjs:152:5 › R10 tablet upright › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[46/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 landscape › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[47/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 landscape › S2 photos: shown, next, previous, full, window, closed
+[48/55] [release] › tests/release/screen.spec.mjs:119:5 › R10 landscape › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[49/55] [release] › tests/release/screen.spec.mjs:152:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+  7) [release] › tests/release/screen.spec.mjs:152:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice 
+
+    Test timeout of 240000ms exceeded.
+
+    Error: locator.click: Test timeout of 240000ms exceeded.
+    Browser logs:
+
+    <launching> /home/axadmin/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --mute-audio --disable-lcd-text --user-data-dir=/tmp/playwright_chromiumdev_profile-C4t2Vq --remote-debugging-pipe --no-startup-window
+    <launched> pid=269458
+    [pid=269458][err] [1219/220457.987303:WARNING:components/dbus/xdg/portal.cc:166] Failed to register with org.freedesktop.host.portal.Registry
+    [pid=269458][err] [1219/220457.988063:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+    [pid=269458][err] [1219/220632.750123:INFO:CONSOLE:923] "stage photos: her scenes: google-services nina_photos_album: nina_photos_album: no album "Nina's gallery"", source: http://127.0.0.1:19980/nina/nina-card.js (923)
+    [pid=269458][err] [1219/220633.028885:INFO:CONSOLE:923] "stage photos: her scenes: google-services nina_photos_album: nina_photos_album: no album "Nina's gallery"", source: http://127.0.0.1:19980/nina/nina-card.js (923)
+    [pid=269458] <gracefully close start>
+    Call log:
+      - waiting for locator('nina-card .stage').locator('.sctl [data-f="next"]')
+        - locator resolved to <button title="Next" data-f="next" aria-label="Next">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+          - waiting 100ms
+        421 × waiting for element to be visible, enabled and stable
+            - element is not visible
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      167 |         sent.push({ action: body.action, arg: body.arg ?? "", answer });
+      168 |         return route.fulfill({ response: r, json: answer });
+    > 169 |       });
+          |          ^
+      170 |       const seq = await logSeq();
+      171 |       const st = page.locator("nina-card .stage");
+      172 |       const first = await stageOf(page);
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:169:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-screen-R10-landsca-88b40--close-nothing-to-her-voice-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-screen-R10-landsca-88b40--close-nothing-to-her-voice-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-screen-R10-landsca-88b40--close-nothing-to-her-voice-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-screen-R10-landsca-88b40--close-nothing-to-her-voice-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:275888) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[50/55] [release] › tests/release/screens.spec.mjs:6:1 › each tab opens its page, every card on it drawn
+[51/55] [release] › tests/release/screens.spec.mjs:27:1 › each plugin's settings card is drawn on Settings
+[52/55] [release] › tests/release/search.spec.mjs:105:3 › T2 her web search › search installed: a web question is answered by web_search, from her search plugin
+[53/55] [release] › tests/release/search.spec.mjs:113:3 › T2 her web search › CONTROL search not installed: a web question is never a web_search that fails
+[54/55] [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told
+[55/55] [release] › tests/release/surprises.spec.mjs:109:3 › surprises told in her own words (nina-live 421f13f) › CONTROL: with none left, nothing surprised her
+  7 failed
+    [release] › tests/release/agenda.spec.mjs:276:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays 
+    [release] › tests/release/agenda.spec.mjs:488:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done 
+    [release] › tests/release/agenda.spec.mjs:509:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed 
+    [release] › tests/release/agenda.spec.mjs:488:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done 
+    [release] › tests/release/screen.spec.mjs:119:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown 
+    [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+    [release] › tests/release/screen.spec.mjs:152:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice 
+  24 skipped
+  24 passed (46.9m)
