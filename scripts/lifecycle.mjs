@@ -77,6 +77,15 @@ function reforward() {
   try { const port = 19400 + Number(avd.split("-")[1]) % 1000; if (!adb("forward", "--list").includes(`tcp:${port} `)) adb("forward", `tcp:${port}`, "tcp:8770"); } catch {}
 }
 
+// a tool event's result as one string, "status: text", whichever form her voice gave it ({status, text}, {done: ...}
+// with "nothing: ..." when the call did not happen, or already a string); the object kept as raw
+function flat(e) {
+  if (e?.ev !== "tool" || !e.result || typeof e.result !== "object") return e;
+  const r = e.result, text = String(r.text ?? r.done ?? r.error ?? r.result ?? JSON.stringify(r));
+  const status = r.status || (r.done !== undefined ? (/^nothing\b/.test(String(r.done)) ? "not done" : "done") : r.error ? "error" : "");
+  return { ...e, raw: r, result: status ? `${status}: ${text}` : text };
+}
+
 function client(url) {
   // her state; she may be starting again (an install or an uninstall ends her where her service starts her again):
   // waited for, two minutes at most
@@ -110,7 +119,7 @@ function client(url) {
         for await (const chunk of r.body) {
           buf += dec.decode(chunk, { stream: true }); let i;
           while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-            if (l.startsWith("data:")) { try { seen.push(JSON.parse(l.slice(5))); } catch {} } }
+            if (l.startsWith("data:")) { try { seen.push(flat(JSON.parse(l.slice(5)))); } catch {} } }
         }
       } catch {}
     })();
