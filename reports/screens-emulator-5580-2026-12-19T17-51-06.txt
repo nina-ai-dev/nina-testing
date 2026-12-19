@@ -1,0 +1,106 @@
+(node:99689) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 53 tests using 1 worker
+
+[1/53] [release] › tests/release/agenda.spec.mjs:189:5 › R10 phone: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[2/53] [release] › tests/release/agenda.spec.mjs:228:5 › R10 phone: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[3/53] [release] › tests/release/agenda.spec.mjs:246:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[4/53] [release] › tests/release/agenda.spec.mjs:267:5 › R10 phone: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[5/53] [release] › tests/release/agenda.spec.mjs:306:5 › R10 phone: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[6/53] [release] › tests/release/agenda.spec.mjs:322:5 › R10 phone: her agenda › S5e calendar: the person's refused, left
+[7/53] [release] › tests/release/agenda.spec.mjs:349:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[8/53] [release] › tests/release/agenda.spec.mjs:349:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[9/53] [release] › tests/release/agenda.spec.mjs:400:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[10/53] [release] › tests/release/agenda.spec.mjs:414:5 › R10 phone: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[11/53] [release] › tests/release/agenda.spec.mjs:438:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[12/53] [release] › tests/release/agenda.spec.mjs:460:5 › R10 phone: her agenda › S8c house CONTROL: with no keep_in_mind, a next-time reminder is refused in words; nothing set
+[13/53] [release] › tests/release/agenda.spec.mjs:189:5 › R10 landscape: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[14/53] [release] › tests/release/agenda.spec.mjs:228:5 › R10 landscape: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[15/53] [release] › tests/release/agenda.spec.mjs:246:5 › R10 landscape: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[16/53] [release] › tests/release/agenda.spec.mjs:267:5 › R10 landscape: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[17/53] [release] › tests/release/agenda.spec.mjs:306:5 › R10 landscape: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[18/53] [release] › tests/release/agenda.spec.mjs:322:5 › R10 landscape: her agenda › S5e calendar: the person's refused, left
+[19/53] [release] › tests/release/agenda.spec.mjs:349:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[20/53] [release] › tests/release/agenda.spec.mjs:349:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[21/53] [release] › tests/release/agenda.spec.mjs:400:5 › R10 landscape: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[22/53] [release] › tests/release/agenda.spec.mjs:414:5 › R10 landscape: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[23/53] [release] › tests/release/agenda.spec.mjs:438:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[24/53] [release] › tests/release/agenda.spec.mjs:460:5 › R10 landscape: her agenda › S8c house CONTROL: with no keep_in_mind, a next-time reminder is refused in words; nothing set
+(node:99708) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[25/53] [release] › tests/release/cards.spec.mjs:52:3 › R3 cards: each card's main control › surprises: her panel serves her surprises folder
+[26/53] [release] › tests/release/cards.spec.mjs:59:3 › R3 cards: each card's main control › surprises: a record in her workspace listed, and Tell me about them asks her
+[27/53] [release] › tests/release/cards.spec.mjs:100:3 › R3 cards: each card's main control › activity: her recent deeds drawn, newest first
+[28/53] [release] › tests/release/cards.spec.mjs:111:3 › R3 cards: each card's main control › weather: the series drawn from Met.no's forecast
+[29/53] [release] › tests/release/cards.spec.mjs:128:3 › R3 cards: each card's main control › radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player
+[30/53] [release] › tests/release/cards.spec.mjs:186:3 › R3 cards: each card's main control › photos: Add photos asks for the picker, her refusal shown
+[31/53] [release] › tests/release/choice.spec.mjs:68:3 › R9 choice cards: which one, on an invented desk › a misheard address is a card; a tap drafts to the one chosen
+[32/53] [release] › tests/release/choice.spec.mjs:86:3 › R9 choice cards: which one, on an invented desk › None of these closes the card and drafts nothing
+[33/53] [release] › tests/release/choice.spec.mjs:103:3 › R9 choice cards: which one, on an invented desk › a newer card replaces the open one, and a late tap on the old one is refused
+[34/53] [release] › tests/release/choice.spec.mjs:127:3 › R9 choice cards: which one, on an invented desk › CONTROL: an address close to no contact opens no card and is not drafted
+[35/53] [release] › tests/release/choice.spec.mjs:147:3 › R9 choice cards: a held removal waits for the person's yes › No leaves the event; the question is in words, never her rules' atoms
+[36/53] [release] › tests/release/screen.spec.mjs:61:5 › R10 phone › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[37/53] [release] › tests/release/screen.spec.mjs:85:5 › R10 phone › S2 photos: shown, next, previous, full, window, closed
+[38/53] [release] › tests/release/screen.spec.mjs:119:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[39/53] [release] › tests/release/screen.spec.mjs:152:5 › R10 phone › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[40/53] [release] › tests/release/screen.spec.mjs:61:5 › R10 tablet upright › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[41/53] [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed
+  1) [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+
+    Error: back to the first
+
+    back to the first
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "http://127.0.0.1:19980/nina/scenes/music/1.webp"
+    Received: "http://127.0.0.1:19980/nina/scenes/surprise/1.webp"
+
+    Call Log:
+    - Timeout 8000ms exceeded while waiting on the predicate
+
+       96 |       await expect.poll(async () => (await stageOf(page)).src, { message: "a picture after it", timeout: 8000 }).not.toBe(first.src);
+       97 |       screenCall(await say("Previous one."), "previous");
+    >  98 |       await expect.poll(async () => (await stageOf(page)).src, { message: "back to the first", timeout: 8000 }).toBe(first.src);
+          |                                                                                                                 ^
+       99 |
+      100 |       screenCall(await say("Make it full screen."), "full");
+      101 |       await expect.poll(async () => (await stageOf(page)).full, { timeout: 8000 }).toBe(true);
+        at /home/axadmin/repo/r4t/orch/nina-testing/tests/release/screen.spec.mjs:98:113
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-screen-R10-tablet--0c0af-previous-full-window-closed-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:113085) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[42/53] [release] › tests/release/screen.spec.mjs:119:5 › R10 tablet upright › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[43/53] [release] › tests/release/screen.spec.mjs:152:5 › R10 tablet upright › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[44/53] [release] › tests/release/screen.spec.mjs:61:5 › R10 landscape › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[45/53] [release] › tests/release/screen.spec.mjs:85:5 › R10 landscape › S2 photos: shown, next, previous, full, window, closed
+[46/53] [release] › tests/release/screen.spec.mjs:119:5 › R10 landscape › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[47/53] [release] › tests/release/screen.spec.mjs:152:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[48/53] [release] › tests/release/screens.spec.mjs:6:1 › each tab opens its page, every card on it drawn
+[49/53] [release] › tests/release/screens.spec.mjs:27:1 › each plugin's settings card is drawn on Settings
+[50/53] [release] › tests/release/search.spec.mjs:98:3 › T2 her web search › search installed: a web question is answered by web_search, from her search plugin
+[51/53] [release] › tests/release/search.spec.mjs:106:3 › T2 her web search › CONTROL search not installed: a web question is never a web_search that fails
+[52/53] [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told
+[53/53] [release] › tests/release/surprises.spec.mjs:109:3 › surprises told in her own words (nina-live 421f13f) › CONTROL: with none left, nothing surprised her
+  1 failed
+    [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed 
+  34 skipped
+  18 passed (11.7m)

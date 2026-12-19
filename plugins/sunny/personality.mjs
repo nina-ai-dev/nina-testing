@@ -17,11 +17,13 @@ export default async function (c) {
   const typed = await c.act("type", `Keep in mind that ${name} prefers tea.`);
   if (typed?.error) return { ok: false, seen: `not typed: ${typed.error}` };
   const keepRe = /^(home_told|keep|memory|remember)\w*$/;
-  const kt = await c.until((e) => c.seen.indexOf(e) >= at0 && e.ev === "tool" && keepRe.test(e.name || ""), 90_000);
+  // kept by any keeping call of the turn that is done (revisor, 3f1e384: keep_in_mind refused for a statement, then
+  // memory KEEP done, is the expected pair with a local model); judged at the turn's end (its reply)
+  const kt = await c.until((e) => c.seen.indexOf(e) >= at0 && e.ev === "tool" && keepRe.test(e.name || "") && ok(outcome(e.result)), 90_000)
+    || (await c.until((e) => c.seen.indexOf(e) >= at0 && e.ev === "reply_done", 30_000), null);
   const k = { t: kt, o: kt ? outcome(kt.result) : null };
-  if (!k.t) { const other = c.seen.slice(at0).filter((e) => e.ev === "tool").map((e) => `${e.name} ${outcome(e.result).status}`);
-    return { ok: false, seen: `not kept: no ${keepRe} call in 90 s${other.length ? ` (its calls: ${other.join(", ")})` : ""}` }; }
-  if (!ok(k.o)) return { ok: false, seen: `${k.t.name} ${k.o.status}: ${short(k.o.text)}` };
+  if (!k.t) { const other = c.seen.slice(at0).filter((e) => e.ev === "tool").map((e) => `${e.name} ${outcome(e.result).status}: ${short(outcome(e.result).text, 50)}`);
+    return { ok: false, seen: `not kept: no keeping call done${other.length ? ` (its calls: ${other.join("; ")})` : ""}` }; }
   const from = c.seen.indexOf(k.t);
   await c.until((e) => e.ev === "reply_done" && c.seen.indexOf(e) > from, 60_000);
   const at = c.seen.length;
