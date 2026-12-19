@@ -290,7 +290,9 @@ SCREEN-TOOLS-TEST-DESIGN.md, revisor; built by claudia, 2026-12-19)
   her voice put "Remember that the spare key…" to home_told, kept as the person's *name*, and her context then led
   every later "remember" there. Fixed: nina-live 8506755 (a name is kept only when the person's words name somebody),
   6b97533 (memory's KEEP no longer offers names); S8a to rerun on a harness at or past them.
-- Next: rebuild the harness at 08:00 (>= 6b97533, which has 38abab7), rerun S8a/S8b, run S7b; then R11.
+- S8c (revisor, 2026-12-19): on house a known failure naming the gap (house/Pocket composition has no keep_in_mind),
+  with its CONTROL passing (refused in words, nothing done, no timer); on office (RELEASE_PREMISES=office) it must pass.
+- Next: rebuild the harness at 08:00 (>= 6b97533, which has 38abab7), rerun S8a/S8b, run S7b, S8c on office; then R11.
 
 **R11. Every plugin, as a Play tester meets it** (design: `plugins/TESTERS-DESIGN.md`, revisor, 2026-12-19, for
 nina-controller's review; to build: claudia)

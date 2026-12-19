@@ -140,6 +140,7 @@ async function comingTimers(page, layout) {
   return a.coming.locator("li.timer").evaluateAll((ls) =>
     ls.map((l) => ({ what: l.querySelector(".what")?.textContent.toLowerCase() || "", left: l.querySelector(".left")?.textContent || "" })));
 }
+const PREMISES = process.env.RELEASE_PREMISES || "house";
 const quiet = () => { const h = new Date().getHours(); return h >= 22 || h < 8; }; // the real clock: no ring in quiet hours
 // her Keep panel: her saved notes (her memory's facts, read by its own notes_read); opened afresh for each read
 async function notes(page, layout) {
@@ -389,12 +390,11 @@ for (const layout of LAYOUTS) {
       expect(where.reply, "she does not know any more").not.toMatch(/blue pot/i);
     });
 
+    // S8c on both premises (revisor, 2026-12-19): office (the office-worker composition, with her cognition) must pass;
+    // house is what Nina Pocket opens (the devices composition: no cognition, so no keep_in_mind), a known failure that
+    // names the gap and flips to a pass when the composition gains it. RELEASE_PREMISES: the harness's (default house).
     test("S8c a standing order: brought up next time, once; dropped when done", async ({ page }) => {
-      // 2026-12-19: on house premises her composition (nina-narratives devices) has no cognition members, so no
-      // keep_in_mind: "Remind me next time to call the invented plumber." went to home_timers {REMIND, act: statement},
-      // refused ("Nothing was noted: never say it was"), and she said "I'll remind you to call the invented plumber." (3
-      // of 3). Which premises S8c is for is asked of revisor; fixme until then.
-      test.fixme(true, "S8c: no keep_in_mind on house premises (no cognition in the devices composition); asked of revisor");
+      if (PREMISES === "house") test.fail(true, "house/Pocket composition has no keep_in_mind (no cognition members)");
       await shell(page, layout);
       call(await say("Remind me next time to call the invented plumber."), "keep_in_mind");
       await voiceTurn("Nina, go to sleep.", 30_000);
@@ -409,6 +409,18 @@ for (const layout of LAYOUTS) {
       await voiceTurn("Nina, go to sleep.", 30_000);
       const after = await say("Nina, good morning.");
       expect(after.reply, "CONTROL: dropped, the next conversation does not bring it up").not.toMatch(/plumber/i);
+    });
+
+    // S8c's CONTROL on house until it has keep_in_mind: refused in words, nothing kept silently, no timer from REMIND
+    test("S8c house CONTROL: with no keep_in_mind, a next-time reminder is refused in words; nothing set", async ({ page }) => {
+      test.skip(PREMISES !== "house", "house premises only");
+      await shell(page, layout);
+      const seq = await logSeq();
+      const r = await voiceTurn("Remind me next time to call the invented plumber.");
+      test.info().annotations.push({ type: "house", description: JSON.stringify(r.calls.map((c) => [c.name, c.result?.status])) + " | " + r.reply });
+      expect(r.calls.filter((c) => c.result?.status === "done").map((c) => c.name), "nothing done of it").toEqual([]);
+      expect(setFor(seq, "plumber"), "no timer from REMIND").toBeFalsy();
+      expect(r.reply, "the refusal in words: no promise to remind").not.toMatch(/\bI('ll| will)\b.*\bremind\b|\bnoted\b|make a note/i);
     });
   });
 }
