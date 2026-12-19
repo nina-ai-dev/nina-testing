@@ -163,6 +163,24 @@ async function consent(t) {
   test.info().annotations.push({ type: "consent", description: `"${t.said}" held; "Yes.": ${JSON.stringify(y.calls.map((c) => [c.name, c.args?.intent || c.args?.option, c.result?.status]))} | ${y.reply}` });
   return y;
 }
+// noteSaid: what her note turns said since seq (a turn with note:true, then its reply_done), waited for up to ms; "" if none
+async function noteSaid(since, ms) {
+  const said = [];
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
+    const db = herDb();
+    let rows;
+    try { rows = db.prepare("select kind, data from events where seq > ? and stream = 'dialog' and kind in ('turn', 'reply_done') order by seq").all(since); } finally { db.close(); }
+    let inNote = false;
+    said.length = 0;
+    for (const r of rows) {
+      const e = JSON.parse(r.data);
+      if (r.kind === "turn") inNote = !!e.note;
+      else if (inNote && e.said) said.push(e.said);
+    }
+    if (said.length) return said.join(" ");
+  }
+  return "";
+}
 const sleepNow = async () => { await doAction("sleep"); await new Promise((r) => setTimeout(r, 1500)); };
 // her routines' log (stream routines): {kind, id, def, run, card, status, …} since seq
 function routines(since) {
@@ -498,17 +516,21 @@ for (const layout of LAYOUTS) {
       await sleepNow();
       const woke = await logSeq();
       const next = await say("Good morning.");
-      test.info().annotations.push({ type: "next time", description: next.reply });
       await expect.poll(() => broughtUp(woke).filter((w) => /plumber/i.test(w)).length, { message: "her cognition brings it up at the next conversation", timeout: 10_000 }).toBe(1);
-      expect(next.reply, "the next conversation brings it up").toMatch(/plumber/i);
+      // what the person hears: her greeting, and a note turn of hers right after it (her cognition's say queued during the
+      // greeting, Pocket 191 2026-12-19: the case typed on at once and cut it 0.2 s in), waited for before a word more
+      const heard = `${next.reply} ${await noteSaid(woke, 15_000)}`;
+      test.info().annotations.push({ type: "next time", description: heard });
+      expect(heard, "the next conversation brings it up").toMatch(/plumber/i);
       const again = await say("What's the weather like?", ["weather"]);
       expect(again.reply, "once: not again in the same conversation").not.toMatch(/plumber/i);
       const done = await say("I called the plumber, you can drop it.");
       const d = call(done, "keep_in_mind");
       expect(d.args.verb, "DONE").toBe("DONE");
       await sleepNow();
+      const woke2 = await logSeq();
       const after = await say("Good morning.");
-      expect(after.reply, "CONTROL: dropped, the next conversation does not bring it up").not.toMatch(/plumber/i);
+      expect(`${after.reply} ${await noteSaid(woke2, 15_000)}`, "CONTROL: dropped, the next conversation does not bring it up").not.toMatch(/plumber/i);
     });
 
     // S8d (the user, 2026-12-19: "notes, with recall into consequent dialogs"): a note kept in one conversation is found in
