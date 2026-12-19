@@ -24,6 +24,7 @@
 #   AVD, AVD_PORT  the phone (Pixel_7_Nina_API_36_nina.pero.tm, 5580: the WhatsApp lab's; lifecycle installs again any
 #                  plugin it found installed, and no test sends a message)
 #   APK            install this Pocket build first (adb install -r: her data kept); default: the one installed
+#   SCREENS=0      skip the release suite's screens on the phone (default: run them after its plugins)
 #   KEEP=1         leave the harness and the emulator running after
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -84,7 +85,20 @@ if [ "$WHAT" = both ] || [ "$WHAT" = phone ]; then
   before=$(newest "$SERIAL")
   node scripts/lifecycle.mjs --avd "$SERIAL" $PHONE_PLUGINS
   after=$(newest "$SERIAL"); [ -n "$after" ] && [ "$after" != "$before" ] && reports+=("$after")
+  # her screens on the phone: the release suite on its forwarded panel (claudia's RELEASE_ADB, 2026-12-19); what a
+  # phone cannot do here (the invented desk, fakeweb's weather and radio) skips with its reason
+  if [ "${SCREENS:-1}" = 1 ]; then
+    sp=$((19400 + AVD_PORT % 1000)); "$ADB" -s "$SERIAL" forward tcp:$sp tcp:8770 >/dev/null
+    RELEASE_ADB=$SERIAL RELEASE_PANEL=http://127.0.0.1:$sp RELEASE_THROWAWAY=1 VOICE_TURNS=1 \
+      npx playwright test --project release tests/release/{screen,screens,cards,agenda,choice,search,surprises}.spec.mjs \
+      --reporter=line > "reports/screens-$SERIAL-$STAMP.txt" 2>&1
+    echo "screens: $(grep -E '^ +[0-9]+ (passed|failed|skipped|flaky)' "reports/screens-$SERIAL-$STAMP.txt" | tr -s ' ' | tr '\n' ';') reports/screens-$SERIAL-$STAMP.txt"
+    screens="reports/screens-$SERIAL-$STAMP.txt"
+  fi
 fi
 
 [ ${#reports[@]} -gt 0 ] || { echo "baseline: no report" >&2; exit 1; }
 node scripts/baseline-report.mjs "reports/baseline-$STAMP.md" "${reports[@]}"
+if [ -n "${screens:-}" ]; then
+  { echo; echo "## Her screens on the phone (tests/release, $SERIAL)"; echo; grep -E '^ +[0-9]+ (passed|failed|skipped|flaky)|^ +\[release\] ' "$screens" | sed 's/^ */- /'; } >> "reports/baseline-$STAMP.md"
+fi
