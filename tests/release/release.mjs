@@ -7,7 +7,9 @@ import fs from "node:fs";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
 import { test as base, expect } from "@playwright/test";
+import { Findings, findingFor, failing, lab, whatRan, stamp } from "../../scripts/findings.mjs";
 
 export { expect };
 export const PANEL = (process.env.RELEASE_PANEL || "").replace(/\/$/, "");
@@ -70,6 +72,19 @@ export function endsSoon(ms = 60_000) {
   });
 }
 
+// the turns of the case running (voiceTurn's, in its body), and this run's findings file (scripts/findings.mjs)
+const TURNS = [];
+let FINDINGS = null;
+function findingsFile() {
+  if (FINDINGS) return FINDINGS;
+  const ran = whatRan({ adb: ADB, dir: DIR });
+  const target = { kind: ADB ? "phone" : "computer", serial: ADB || null, panel: PANEL, lab: lab({ adb: ADB, desk: DESK }) };
+  const about = ADB ? `${ADB}: ${ran.build} on an Android emulator (a lab Nina: no person's account on it)`
+    : DESK ? `a throwaway harness Nina at ${PANEL} with the invented desk` : `a lab Nina at ${PANEL} (RELEASE_LAB=1)`;
+  const dir = process.env.RELEASE_FINDINGS || path.resolve(import.meta.dirname, "../../reports/findings");
+  FINDINGS = new Findings({ dir, stamp: process.env.RELEASE_FINDINGS_STAMP || stamp(), nina: { about, target, build: ran.build, image: ran.image } });
+  return FINDINGS;
+}
 export const test = base.extend({
   // realGuard: on a real Nina (no invented desk: Pascal's house, a phone with a person's account) every case takes a
   // snapshot before of what a case may touch, and puts it back after, passed or not (nina-controller's rule, after G6:
@@ -81,6 +96,25 @@ export const test = base.extend({
     await use();
     const left = await restore(before, testInfo);
     if (left.length) throw new Error("left changed on a real Nina (realGuard):\n" + left.join("\n"));
+  }, { auto: true }],
+  // findings: a failing case's failing turn (the last turn it made before it failed) as one record in
+  // reports/findings/STAMP.jsonl, for her rules' own tests (scripts/findings.mjs); a passing case writes nothing
+  findings: [async ({}, use, testInfo) => {
+    TURNS.length = 0;
+    await use();
+    if (!failing(testInfo.status, testInfo.expectedStatus) || !TURNS.length || !LOG) return;
+    const f = findingsFile();
+    if (!f.nina.target.lab) {
+      testInfo.annotations.push({ type: "findings", description: "not written: the house's Nina (household data)" });
+      return;
+    }
+    const rowsOf = (t) => {
+      const db = herDb();
+      try { return db.prepare("select seq, stream, kind, data from events where seq >= ? and seq <= ? and stream in ('dialog', 'gate') order by seq").all(t.from, t.to); }
+      finally { db.close(); }
+    };
+    const rec = findingFor({ info: testInfo, turns: TURNS, rowsOf, nina: f.nina });
+    if (rec) { f.write(rec); testInfo.annotations.push({ type: "findings", description: f.file }); }
   }, { auto: true }],
   page: async ({ page }, use) => {
     test.skip(!THROWAWAY, why);
@@ -163,11 +197,18 @@ export async function voiceTurn(text, wait = 30_000) {
   const out = { said: text, turn: 0, calls: [], stages: [], cards: [], verdicts: [], reply: null, events: [] };
   try {
     let seen = db.prepare("select coalesce(max(seq), 0) m from events").get().m;
+    // a turn made while the case still passes is the one a failure after it is about (findings); the clean-up's turns
+    // after a failure are not
+    const mine = { words: text, from: seen + 1, to: seen, reply: null };
+    let inBody = false;
+    try { inBody = test.info().status === "passed"; } catch { /* outside a test */ }
+    if (inBody) TURNS.push(mine);
+    const end = (o) => { mine.to = seen; mine.reply = o.reply; return o; };
     // her panel takes a typed turn at once; one that never answers is her voice stuck (2026-12-19: her engine's loop
     // deadlocked in her speaker, fsttm-live 3a8b85c), said as that rather than waited on until the test's own timeout
     const r = await Promise.race([doAction("type", text), new Promise((ok) => setTimeout(() => ok({ hung: true }), 20_000))]);
-    if (r.hung) return { ...out, error: "her panel did not take the typed turn within 20 s: her voice is stuck" };
-    if (r.error) return { ...out, error: r.error };
+    if (r.hung) return end({ ...out, error: "her panel did not take the typed turn within 20 s: her voice is stuck" });
+    if (r.error) return end({ ...out, error: r.error });
     // her own follow-up: a reply silent after a tool is followed by a turn of hers (silent_after_tool, then a "turn"
     // with no typed one) that says what became of it; the turn is over when that one is too, and its words are the
     // reply. A turn typed during it is lost today (2026-12-19: its call "cancelled: This turn has ended", no reply).
@@ -179,7 +220,7 @@ export async function voiceTurn(text, wait = 30_000) {
         const d = json(row.data);
         if (!typed) { typed = row.kind === "typed" && d.text === text; continue; }
         if (row.kind === "voice_warm_failed" && !out.turn) // her voice's model refused to start (its key, its project)
-          return { ...out, error: `her voice did not start: ${String(d.err || "").replace(/\s+/g, " ").slice(0, 200)}` };
+          return end({ ...out, error: `her voice did not start: ${String(d.err || "").replace(/\s+/g, " ").slice(0, 200)}` });
         if (!out.turn || follow) { if (row.kind === "turn") { out.turn = d.turn; follow = false; } continue; }
         out.events.push(row.kind);
         if (row.kind === "tool") out.calls.push({ name: d.name, args: d.args || {}, result: d.result || {} });
@@ -189,11 +230,11 @@ export async function voiceTurn(text, wait = 30_000) {
         else if (row.kind === "voice_turn_closed" && d.turn === out.turn) closed = true;
         else if (row.kind === "reply_done" && closed) { out.reply = d.said || ""; done = Date.now(); }
         else if (row.kind === "silent_after_tool" && done) { follow = true; closed = false; done = 0; }
-        else if (row.kind === "typed") return { ...out, error: "another turn was typed before this one ended" };
+        else if (row.kind === "typed") return end({ ...out, error: "another turn was typed before this one ended" });
       }
-      if (done && Date.now() - done > 1500) return out;
+      if (done && Date.now() - done > 1500) return end(out);
     }
-    return { ...out, error: `no reply within ${wait / 1000} s (typed: ${typed}, turn: ${out.turn}, events: ${out.events.join(" ")})` };
+    return end({ ...out, error: `no reply within ${wait / 1000} s (typed: ${typed}, turn: ${out.turn}, events: ${out.events.join(" ")})` });
   } finally { db.close(); }
 }
 

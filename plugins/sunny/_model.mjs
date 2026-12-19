@@ -25,10 +25,15 @@ const TURN = /^(turn|reply_done|said|tool)$/;
 
 // type words; wait for her dialog's call of a tool matching `tool`, or her task's answer after a hand-off.
 // Returns { why } (blocked or refused), { t } (her dialog's call), { answer } (her task's), or { trail } (timed out).
+// the last ask's words and where its events start in seen (lifecycle's findings: a failing Q5's turn, scripts/findings.mjs)
+let LAST = null;
+export const lastAsked = () => LAST;
+
 export async function asked({ act, state, seen }, words, tool, ms = 120_000) {
   const n = (await state()).facts?.narration?.state;
   if (n && n.available === false) return { why: "blocked: no task model on this target (its keys are a person's to set up)" };
   const k0 = seen.length;
+  LAST = { words, k0 };
   const r = await act("type", words);
   if (!r.ok) return { why: `the typed turn was refused: ${r.error}` };
   let handed = false;
