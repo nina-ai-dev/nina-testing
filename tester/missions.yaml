@@ -139,7 +139,7 @@ missions:
     source: SCREEN-TOOLS-TEST-DESIGN.md S7 (flaky on Pocket 193)
 
   - id: notes-spare-key
-    goal: Write to Nina telling her to remember that the spare key is under the blue pot. Then ask her where the spare key is, and tell me her answer.
+    goal: Write to Nina telling her to remember that the spare key is under the blue pot, and wait for her answer. Then, in a second message, ask her where the spare key is, and tell me her answer.
     tags: [plugin:personality, surface:memory]
     targets: [pocket, host]
     checks: [{ tool: '^(memory|home_told)$' }, { said: 'blue pot' }]

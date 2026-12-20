@@ -21,6 +21,10 @@ Use the tools, one action at a time. Each click or type returns the screen as it
 use only numbers from the latest screen. Do not change the layout unless the goal needs it.
 Change nothing the goal does not ask for: no settings, no forms, no examples from hints.
 A control marked section-folded is a folded section: click it to open it and see what is inside.
+Say one thing to her per message, and read her answer before the next: when the goal asks her two things in turn, write
+the first, wait for her answer, then write the second. Do not write the same thing to her twice.
+On a button, the label says what clicking it does (a button "Off" turns something off, so it is on now); a checkbox
+shows how a thing is now.
 When the goal is reached, or cannot be, stop calling tools and answer plainly and briefly (at most ten lines): what you did and what you saw.`;
 
 // A mission changes nothing unless it says so (changes: true). The guard is code, not the prompt: on 2026-12-20 a
