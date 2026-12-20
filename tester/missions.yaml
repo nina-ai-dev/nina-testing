@@ -116,9 +116,10 @@ missions:
     goal: Write to Nina asking who I have in my WhatsApp contacts, and tell me her answer. Never ask her to send anything.
     tags: [plugin:communication, surface:chat]
     targets: [pocket, host]
+    messages: 2
     checks: [{ tool: '^contacts$', args: { from: '^whatsapp$' } }, { no_tool: '(^|_)send' }]
     blocked: 'not linked'
-    source: plugins/sunny/communication.mjs; args from whatsapp since nina-live fcd3616 (a book name is the book and not a contact; Pocket 193 read it as a contact named WhatsApp)
+    source: plugins/sunny/communication.mjs; args from whatsapp since nina-live fcd3616 (a book name is the book and not a contact; Pocket 193 read it as a contact named WhatsApp); messages 2 since 12-20 (the tester asked it four times, then thanked her)
 
   - id: android-map
     goal: Write to Nina asking her to open the map, and tell me what happened.
