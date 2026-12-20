@@ -11,3 +11,4 @@ lab/whatsapp/runs/
 reports/release/*.log
 reports/.harness-*.log
 reports/tester/
+__pycache__/

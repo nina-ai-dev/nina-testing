@@ -3,7 +3,7 @@
 // so the agent never knows whether it drives Chromium or the Pocket's WebView on a lab emulator.
 //
 // Targets by an allowlist only: a page on this machine (the fake panel, the localhost harness) and the lab emulators.
-// Never Pascal's household Nina, never a phone on USB, never a page elsewhere.
+// Never the household Nina, never a phone on USB, never a page elsewhere.
 import { chromium as pwChromium } from "@playwright/test";
 import { emulator, adb, devtools } from "../tests/android/app.mjs";
 import { LIB } from "./page.mjs";
@@ -30,11 +30,18 @@ export async function chromium(url) {
 // the Nina Pocket app on a lab emulator, through its WebView's DevTools socket (the android project's way)
 export async function pocket(serial = process.env.ANDROID_SERIAL || emulator()) {
   if (!LAB.has(serial)) throw new Error(`${serial}: not a lab emulator (${[...LAB].join(", ")})`);
-  const pid = adb(serial, "shell", "pidof", "live.nina.pocket");
-  if (!pid) throw new Error(`live.nina.pocket is not running on ${serial}`);
+  // the app may be starting again (a plugin's install restarts her): its process and its page waited for, 90 s at most
   const port = 9400 + (Number(serial.split("-")[1]) % 100);
-  adb(serial, "forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
-  const page = await devtools(port);
+  let page, err;
+  for (const end = Date.now() + 90_000; !page && Date.now() < end; ) {
+    try {
+      const pid = adb(serial, "shell", "pidof", "live.nina.pocket");
+      if (!pid) throw new Error(`live.nina.pocket is not running on ${serial}`);
+      adb(serial, "forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
+      page = await devtools(port);
+    } catch (e) { err = e; await new Promise((r) => setTimeout(r, 3000)); }
+  }
+  if (!page) throw err;
   const run = async (expression) => {
     const r = await page.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);

@@ -36,8 +36,14 @@ export async function devtools(port) {
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error("the WebView's DevTools socket refused")); });
   let id = 0; const wait = new Map(); const events = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else events.push(d); };
-  const send = (method, params = {}) => new Promise((ok, no) => {
-    const i = ++id; wait.set(i, (d) => (d.error ? no(new Error(`${method}: ${d.error.message}`)) : ok(d.result)));
+  // a call never waits forever: the socket closes when the app restarts (a plugin's install starts her again), and a
+  // promise left pending then held nothing alive, so node exited mid-run with no error (the tester, 2026-12-20)
+  ws.onclose = () => { for (const [, f] of wait) f({ error: { message: "the WebView's DevTools socket closed (the app restarted?)" } }); wait.clear(); };
+  const send = (method, params = {}, ms = 120_000) => new Promise((ok, no) => {
+    if (ws.readyState !== WebSocket.OPEN) return no(new Error(`${method}: the WebView's DevTools socket is closed`));
+    const i = ++id;
+    const timer = setTimeout(() => { wait.delete(i); no(new Error(`${method}: no answer in ${ms / 1000} s`)); }, ms);
+    wait.set(i, (d) => { clearTimeout(timer); d.error ? no(new Error(`${method}: ${d.error.message}`)) : ok(d.result); });
     ws.send(JSON.stringify({ id: i, method, params }));
   });
   const evaluate = async (fn, ...args) => {

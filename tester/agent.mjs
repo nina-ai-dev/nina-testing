@@ -20,7 +20,8 @@ const SYSTEM = `You test an app by using it as a person would, toward the goal y
 Use the tools, one action at a time. Each click or type returns the screen as it is now, with new control numbers:
 use only numbers from the latest screen. Do not change the layout unless the goal needs it.
 Change nothing the goal does not ask for: no settings, no forms, no examples from hints.
-When the goal is reached, or cannot be, stop calling tools and answer plainly: what you did and what you saw.`;
+A control marked section-folded is a folded section: click it to open it and see what is inside.
+When the goal is reached, or cannot be, stop calling tools and answer plainly and briefly (at most ten lines): what you did and what you saw.`;
 
 // A mission changes nothing unless it says so (changes: true). The guard is code, not the prompt: on 2026-12-20 a
 // look-only mission typed the hint's example town into her weather setup and kept it. Without changes, a click on a
@@ -30,7 +31,7 @@ const CHAT = /^write to (nina|her)/i;
 const controls = (screen) => new Map([...String(screen).matchAll(/^\[(\d+)\] (\S+) "(.*)"$/gm)].map((m) => [Number(m[1]), { kind: m[2], name: m[3] }]));
 
 // TESTER_THINK=1 lets a thinking model think before each step (slower: qwen3.5 spent 300 s on two steps with it)
-export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "http://127.0.0.1:11434", steps = 20, id = "adhoc", changes = false }) {
+export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "http://127.0.0.1:11434", steps = 20, id = "adhoc", changes = false, focus = "", messages = 0 }) {
   const t = target === "pocket" || target.startsWith("pocket:") ? await pocket(target.split(":")[1]) : await chromium(target);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
   mkdirSync("reports/tester", { recursive: true });
@@ -38,8 +39,18 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
   const write = (o) => appendFileSync(log, JSON.stringify({ at: new Date().toISOString(), ...o }) + "\n");
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   let last = new Map(); // the latest screen's controls, for the guard
+  let lastText = "", same = { n: null, times: 0 }; // a click that changes nothing, again and again (2026-12-20: 30 clicks on Settings)
   const screen = async () => { const s = await t.evaluate("__t.snap()"); last = controls(s); return s; };
+  const after = async (prefix, n) => {
+    const s = await screen();
+    const unchanged = s === lastText; lastText = s;
+    // the same control clicked again and again: a toggle (a folded section opened, shut, opened) or a dead button
+    same = n != null && same.n === n ? { n, times: same.times + 1 } : { n, times: n == null ? 0 : 1 };
+    return `${prefix}${unchanged ? "\nNothing on the screen changed." : ""}\n\nNOW:\n${s}`;
+  };
+  let typed = 0; // messages typed so far: a mission may cap them (messages: 1 = say it once, never confirm after)
   const refuse = (n, typing) => {
+    if (typing && messages && typed >= messages) return `refused: this mission allows ${messages} message${messages > 1 ? "s" : ""} to her, and ${typed === 1 ? "it was" : "they were"} sent; read her answer and stop`;
     if (changes) return null;
     const c = last.get(Number(n));
     if (!c) return null; // no such control: the page says so
@@ -49,23 +60,28 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
   };
 
   const tools = [
-    tool(async () => screen(), { name: "look", description: "Read the screen: its text and its numbered controls.", schema: z.object({}) }),
-    tool(async ({ n }) => { const no = refuse(n, false); if (no) { write({ ev: "refused", n, why: no }); return no; } const r = await t.evaluate(`__t.click(${Number(n)})`); await pause(800); return `${r}\n\nNOW:\n${await screen()}`; },
+    tool(async () => { const s = await screen(); lastText = s; return s; }, { name: "look", description: "Read the screen: its text and its numbered controls.", schema: z.object({}) }),
+    tool(async ({ n }) => {
+      const no = refuse(n, false) || (same.n === Number(n) && same.times >= 2 ? `refused: control ${n} was clicked ${same.times} times in a row; do something else, or answer with what you have seen` : null);
+      if (no) { write({ ev: "refused", n, why: no }); return no; }
+      const r = await t.evaluate(`__t.click(${Number(n)})`); await pause(800); return after(r, Number(n)); },
       { name: "click", description: "Click control number n of the latest screen.", schema: z.object({ n: z.number().int() }) }),
-    tool(async ({ n, text }) => { const no = refuse(n, true); if (no) { write({ ev: "refused", n, why: no }); return no; } const r = await t.evaluate(`__t.type(${Number(n)}, ${JSON.stringify(String(text))})`); await pause(4000); return `${r}\n\nNOW:\n${await screen()}`; },
+    tool(async ({ n, text }) => { const no = refuse(n, true); if (no) { write({ ev: "refused", n, why: no }); return no; } typed++; const r = await t.evaluate(`__t.type(${Number(n)}, ${JSON.stringify(String(text))})`); await pause(4000); return after(r, null); },
       { name: "type", description: "Type text into control n of the latest screen and press Enter.", schema: z.object({ n: z.number().int(), text: z.string() }) }),
   ];
-  const llm = new ChatOllama({ model, baseUrl: ollama, temperature: 0, numCtx: 32768, think: process.env.TESTER_THINK === "1" });
+  // numPredict: a reply's length capped (2026-12-20: with none, qwen3.5 wrote its final answer for 261 s)
+  const llm = new ChatOllama({ model, baseUrl: ollama, temperature: 0, numCtx: 32768, numPredict: 1024, think: process.env.TESTER_THINK === "1" });
   // what the model reads each turn: the goal in its instructions (never cut), and only the latest screen in full;
   // an older screen is one line (a Pocket screen is ~10k characters: five of them pushed the goal out of a 16k context,
   // and the model wandered off to chat "hello", 2026-12-20). The log keeps every screen whole.
   const prompt = (state) => {
     const msgs = state.messages;
-    const lastTool = msgs.findLastIndex((m) => m._getType?.() === "tool");
+    // the latest screen, not the latest tool message: a refusal is short, and the screen before it must stay whole
+    const lastTool = msgs.findLastIndex((m) => m._getType?.() === "tool" && String(m.content).length > 300);
     const shown = msgs.map((m, i) => (m._getType?.() === "tool" && i !== lastTool && String(m.content).length > 300
       ? new ToolMessage({ content: String(m.content).split("\n")[0] + " (an older screen, no longer current)", tool_call_id: m.tool_call_id, name: m.name })
       : m));
-    return [new SystemMessage(`${SYSTEM}\n\nYour goal: ${goal}`), ...shown];
+    return [new SystemMessage(`${SYSTEM}\n\nYour goal: ${goal}${focus ? `\n${focus}` : ""}`), ...shown];
   };
   const agent = createReactAgent({ llm, tools, prompt, checkpointSaver: new MemorySaver() });
 

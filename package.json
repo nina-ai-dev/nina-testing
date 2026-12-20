@@ -18,7 +18,9 @@
     "baseline": "bash scripts/baseline.sh",
     "test:plugin": "node scripts/plugins.mjs plugin",
     "test:group": "node scripts/plugins.mjs group",
-    "release-check": "bash scripts/release-check.sh"
+    "release-check": "bash scripts/release-check.sh",
+    "test:tester": "node --test tester/missions.test.mjs && python3 -m unittest tester/test_bus.py",
+    "tester": "node tester/service.mjs"
   },
   "repository": {
     "type": "git",

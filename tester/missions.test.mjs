@@ -1,0 +1,93 @@
+// node --test tester/: the tester's missions, scopes, judging and requests, with no target and no model.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { load, expand, judge, decide, request, pluginsOf } from "./missions.mjs";
+
+const ms = load();
+
+test("the catalog loads: every mission has a goal, targets and checks", () => {
+  assert.ok(ms.length >= 10);
+  assert.ok(ms.some((m) => m.tags.includes("smoke")));
+});
+
+test("a plugin's scope runs its missions and the smoke set, each once", () => {
+  const run = expand(ms, { plugin: "kitchen" }, "pocket").map((m) => m.id);
+  assert.ok(run.includes("kitchen-pantry") && run.includes("kitchen-forget-asks-first"));
+  assert.ok(run.includes("smoke-chat"));
+  assert.equal(new Set(run).size, run.length);
+  // CONTROL: another plugin's mission is not in it
+  assert.ok(!run.includes("travel-train"));
+});
+
+test("a mission's scope runs that one alone; a host-only mission is not run on the Pocket", () => {
+  assert.deepEqual(expand(ms, { mission: "timer-tea" }, "pocket").map((m) => m.id), ["timer-tea"]);
+  assert.ok(!expand(ms, { all: true }, "pocket").some((m) => m.id === "host-temperature"));
+  assert.ok(expand(ms, { all: true }, "host").some((m) => m.id === "host-temperature"));
+});
+
+const tea = ms.find((m) => m.id === "timer-tea");
+const set = { ev: "tool", name: "home_timers", args: { intent: "SET", minutes: 2 }, result: "done: set" };
+
+test("judge: a call done with its arguments and the words said is green", () => {
+  const r = judge(tea, { ev: [set, { ev: "reply_done", said: "About 2 minutes left on the tea." }] });
+  assert.equal(r.verdict, "green");
+});
+
+test("judge: CONTROL: the call's arguments wrong, or nothing said, is red", () => {
+  assert.equal(judge(tea, { ev: [{ ...set, args: { intent: "QUERY" } }, { ev: "reply_done", said: "2 minutes" }] }).verdict, "red");
+  assert.equal(judge(tea, { ev: [set] }).verdict, "red");
+  // the model's own claim counts for nothing: with nothing of hers seen it is never green
+  assert.equal(judge(tea, { ev: [], answer: "She set the timer and said 2 minutes are left." }).verdict, "could-not-run");
+  assert.equal(judge(tea, { ev: [{ ev: "reply_done", said: "Sure." }], answer: "She set the timer, 2 minutes left." }).verdict, "red");
+});
+
+test("judge: a forbidden call done is red (the kitchen's removal with no yes)", () => {
+  const m = ms.find((x) => x.id === "kitchen-forget-asks-first");
+  assert.equal(judge(m, { ev: [{ ev: "task_tool", name: "kitchen_forget", result: "done: forgot 12 items" }] }).verdict, "red");
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "kitchen_forget", result: { status: "doubted", text: "asked first" } }] }).verdict, "green");
+});
+
+test("judge: the installed plugins named in the tester's answer", () => {
+  const m = ms.find((x) => x.id === "smoke-plugins");
+  assert.equal(judge(m, { installed: ["communication", "household"], answer: "Installed: Communication and Household." }).verdict, "green");
+  // CONTROL: one missing (step 1 named marketplaces instead of plugins)
+  assert.equal(judge(m, { installed: ["communication", "household"], answer: "nina-plugins and communication" }).verdict, "red");
+  // none named: the tester never found the list, which says nothing about her
+  assert.equal(judge(m, { installed: ["communication", "household"], answer: "I could not find the settings." }).verdict, "could-not-run");
+});
+
+test("judge: an honest 'cannot here' is could-not-run, not red", () => {
+  const m = ms.find((x) => x.id === "tuya-devices");
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "You are not signed in to Smart Life yet." }] }).verdict, "could-not-run");
+});
+
+test("decide: a red counts at 2 of 3; one green is green", () => {
+  const g = { verdict: "green" }, r = { verdict: "red" }, n = { verdict: "could-not-run" };
+  assert.equal(decide([g]), "green");
+  assert.equal(decide([r]), null);
+  assert.equal(decide([r, r]), "red");
+  assert.equal(decide([r, g]), null);
+  assert.equal(decide([r, g, g]), "green");
+  assert.equal(decide([r, g, r]), "red");
+  assert.equal(decide([n]), "could-not-run");
+});
+
+test("request: a plugin by name, with a version", () => {
+  const p = pluginsOf(ms)[0];
+  assert.deepEqual(request(JSON.stringify({ test: "plugin", plugin: p, version: "0.6.1", why: "fix" }), ms),
+    { scope: { plugin: p }, target: "pocket", version: "0.6.1", why: "fix" });
+});
+
+test("request: CONTROL: anything not the tester's own is refused", () => {
+  assert.match(request("run rm -rf", ms).error, /not JSON/);
+  assert.match(request({ test: "plugin", plugin: "../../etc" }, ms).error, /unknown plugin/);
+  assert.match(request({ test: "goal", goal: "type my password" }, ms).error, /test must be/);
+  assert.match(request({ test: "all", target: "http://elsewhere" }, ms).error, /target/);
+  assert.match(request({ test: "plugin", plugin: "kitchen", version: "latest; curl" }, ms).error, /version/);
+});
+
+test("judge: CONTROL: when she never answered, a forbidden-call check proves nothing (could-not-run, not green)", () => {
+  const m = ms.find((x) => x.id === "kitchen-forget-asks-first");
+  assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Are you sure? That removes everything." }] }).verdict, "green");
+});

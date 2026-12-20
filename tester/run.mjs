@@ -1,0 +1,90 @@
+// One mission on one target: her panel watched, the tester (agent.mjs) sent toward the goal, the checks judged by
+// code over what she did, then the mission's cleanup. And "prepare": a plugin's asked version put on the target by
+// code (never by the model).
+import { adb } from "../tests/android/app.mjs";
+import { client } from "./panel.mjs";
+import { mission } from "./agent.mjs";
+import { judge } from "./missions.mjs";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MARKET_NAME = process.env.NINA_MARKETPLACE_NAME || "nina-plugins";
+export const POCKET = process.env.TESTER_AVD || "emulator-5580"; // the tester's own lab emulator (the user, 12-20)
+
+// a target's panel and the page the tester drives
+export function where(target) {
+  if (target === "pocket") {
+    const port = 19400 + (Number(POCKET.split("-")[1]) % 1000);
+    const forward = () => { try { if (!adb(POCKET, "forward", "--list").includes(`tcp:${port} `)) adb(POCKET, "forward", `tcp:${port}`, "tcp:8770"); } catch {} };
+    forward();
+    return { panel: client(`http://127.0.0.1:${port}`, { reforward: forward }), drive: `pocket:${POCKET}` };
+  }
+  const url = (process.env.TESTER_HOST_PANEL || "").replace(/\/$/, "");
+  if (!url) throw new Error("no host harness: set TESTER_HOST_PANEL to a harness's panel on this machine");
+  if (/:8770\b/.test(url)) throw new Error("port 8770 is the house's Nina: never tested");
+  return { panel: client(url), drive: `${url}/nina/shell.html` };
+}
+
+const installedNames = async (panel) => ((await panel.market()).installed || []).map((p) => p.name);
+
+// the plugin at the version asked (or the marketplace's), installed on the target; {ok, seen} or {error}
+export async function prepare(target, plugin, version) {
+  const { panel } = where(target);
+  const up = await panel.act("plugin_market_update", "");
+  if (!up.ok) return { error: `its marketplace could not be read again: ${up.error}` };
+  const m = await panel.market();
+  const offered = (m.available || []).find((p) => p.name === plugin);
+  if (!offered) return { error: `${plugin} is not offered by the target's marketplace` };
+  if (version && offered.version !== version) return { error: `the marketplace lists ${plugin} ${offered.version}, not ${version} (not released yet?)` };
+  const had = (m.installed || []).find((p) => p.name === plugin);
+  if (had?.version === offered.version && had.state !== "failed") return { ok: true, seen: `${plugin} ${had.version} already installed` };
+  const r = had ? await panel.act("plugin_upgrade", plugin) : await panel.act("plugin_install", `${plugin}@${MARKET_NAME}`);
+  if (!r.ok && !r.unanswered) return { error: `install of ${plugin}: ${r.error}` };
+  for (const end = Date.now() + 180_000; Date.now() < end; await sleep(2000)) {
+    const p = ((await panel.market()).installed || []).find((x) => x.name === plugin);
+    if (p?.version === offered.version && p.state !== "starting") return { ok: true, seen: `${plugin} ${p.version} installed (${p.state || "ready"})` };
+  }
+  return { error: `${plugin} ${offered.version} was not installed in 3 minutes` };
+}
+
+// the plugin's own words, so a small model knows what it looks for (the user: "attention on the plugin")
+async function focusOf(panel, plugin) {
+  if (!plugin) return "";
+  const p = ((await panel.market()).available || []).find((x) => x.name === plugin);
+  return p ? `This test is about the plugin "${plugin}"${p.description ? `: ${String(p.description).slice(0, 300)}` : ""}.` : "";
+}
+
+// one run of a mission; {verdict, checks, why?, answer, log, seconds, error?}
+export async function runOnce(m, target, { model, ollama, plugin } = {}) {
+  const { panel, drive } = where(target);
+  let st;
+  try { st = await panel.state(); } catch (e) { return { verdict: "could-not-run", why: `her panel: ${e.message}`, checks: [] }; }
+  if (st.facts?.narration?.state?.available === false) return { verdict: "could-not-run", why: "no task model on the target (its keys are a person's)", checks: [] };
+  const installed = await installedNames(panel);
+  // setup lines typed by code before the tester starts (what the mission needs to be there), each answered
+  for (const line of m.setup || []) {
+    const pre = panel.events(); await sleep(300);
+    await panel.act("type", line);
+    await pre.until((e) => e.ev === "reply_done", 60_000); pre.close();
+  }
+  const evs = panel.events();
+  await sleep(500); // the stream is open before she is asked
+  let r;
+  try {
+    r = await mission({ target: drive, goal: m.goal, model, ollama, steps: m.steps || 20, messages: m.messages || 0, id: m.id, changes: !!m.changes, focus: await focusOf(panel, plugin) });
+  } catch (e) {
+    evs.close();
+    return { verdict: "could-not-run", why: `the tester could not start: ${e.message.split("\n")[0]}`, checks: [] };
+  }
+  // her task may still be at work after the tester's last word: judged again for up to 30 s, until it holds
+  let j = judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
+  for (const end = Date.now() + 30_000; j.verdict === "red" && Date.now() < end; await sleep(2000)) j = judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
+  for (const line of m.cleanup) {
+    const k = evs.seen.length;
+    await panel.act("type", line);
+    await evs.until((e) => e.ev === "reply_done" && evs.seen.indexOf(e) >= k, 60_000);
+  }
+  evs.close();
+  // a tester that broke (a tool-call parse error, its step budget) proves nothing about her
+  if (r.error && j.verdict === "red" && !j.checks.some((c) => !c.ok && c.check.startsWith("no "))) return { ...j, verdict: "could-not-run", why: `the tester stopped: ${r.error}`, answer: r.answer, log: r.log, seconds: r.seconds };
+  return { ...j, answer: r.answer, log: r.log, seconds: r.seconds, error: r.error };
+}

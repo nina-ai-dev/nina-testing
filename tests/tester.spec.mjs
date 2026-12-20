@@ -36,3 +36,15 @@ test("what is folded in a closed <details> is not seen; its summary is", async (
   // CONTROL: the browser itself lays the folded content out (innerText of the closed details' children is there)
   expect(await page.evaluate(() => document.querySelector("details b").textContent)).toBe("personality");
 });
+
+test("a folded section's title is a control the tester can open, marked folded or open", async ({ page }) => {
+  await page.setContent(`<details><summary>Skills 2 of 5 in use</summary><b>kitchen</b></details>`);
+  const s = await snap(page);
+  const n = Number(s.match(/^\[(\d+)\] section-folded "Skills 2 of 5 in use"$/m)?.[1]);
+  expect(n).toBeGreaterThan(0);
+  expect(s).not.toContain("kitchen");
+  await page.evaluate(`__t.click(${n})`);
+  const after = await snap(page);
+  expect(after).toContain("kitchen");
+  expect(after).toMatch(/section-open "Skills 2 of 5 in use"/);
+});

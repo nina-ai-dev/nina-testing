@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { writeSunnyFinding } from "./findings.mjs";
 import { lastAsked } from "../plugins/sunny/_model.mjs";
+import { client as panelClient } from "../tester/panel.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = "live.nina.pocket";
@@ -85,58 +86,8 @@ function reforward() {
   try { const port = 19400 + Number(avd.split("-")[1]) % 1000; if (!adb("forward", "--list").includes(`tcp:${port} `)) adb("forward", `tcp:${port}`, "tcp:8770"); } catch {}
 }
 
-// a tool event's result as one string, "status: text", whichever form her voice gave it ({status, text}, {done: ...}
-// with "nothing: ..." when the call did not happen, or already a string); the object kept as raw
-function flat(e) {
-  if (e?.ev !== "tool" || !e.result || typeof e.result !== "object") return e;
-  const r = e.result, text = String(r.text ?? r.done ?? r.error ?? r.result ?? JSON.stringify(r));
-  const status = r.status || (r.done !== undefined ? (/^nothing\b/.test(String(r.done)) ? "not done" : "done") : r.error ? "error" : "");
-  return { ...e, raw: r, result: status ? `${status}: ${text}` : text };
-}
-
-function client(url) {
-  // her state; she may be starting again (an install or an uninstall ends her where her service starts her again):
-  // waited for, two minutes at most
-  const state = async () => {
-    const end = Date.now() + 120_000; let err;
-    while (Date.now() < end) {
-      try { const r = await fetch(`${url}/api/state`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) return await r.json(); err = new Error(`HTTP ${r.status}`); }
-      catch (e) { err = e; }
-      reforward(); // another agent's emulator start restarts the adb server, and its forwards go with it
-      await sleep(2000);
-    }
-    throw new Error(`her panel did not answer for two minutes (${err?.message})`);
-  };
-  const market = async () => (await state()).facts?.settings?.market || {};
-  const act = async (action, arg = "") => {
-    await state(); // she is there before she is asked
-    let r;
-    try { r = await fetch(`${url}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, arg }), signal: AbortSignal.timeout(180_000) }); }
-    catch (e) { return { ok: false, unanswered: true, error: `no answer (${e.message}): she may be starting again`, body: {} }; }
-    const body = await r.json().catch(() => ({}));
-    return { ok: r.ok && !body.error, error: body.error || (r.ok ? "" : `HTTP ${r.status}`), body };
-  };
-  // her events from now on: until(pred, ms) resolves with the first event matching, or null
-  const events = () => {
-    const seen = []; const ctl = new AbortController();
-    (async () => {
-      try {
-        const r = await fetch(`${url}/api/events`, { signal: ctl.signal });
-        const dec = new TextDecoder(); let buf = "";
-        for await (const chunk of r.body) {
-          buf += dec.decode(chunk, { stream: true }); let i;
-          while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-            if (l.startsWith("data:")) { try { seen.push(flat(JSON.parse(l.slice(5)))); } catch {} } }
-        }
-      } catch {}
-    })();
-    const until = async (pred, ms) => { const end = Date.now() + ms; let k = 0;
-      while (Date.now() < end) { for (; k < seen.length; k++) if (pred(seen[k])) return seen[k]; await sleep(100); } return null; };
-    return { seen, until, close: () => ctl.abort() };
-  };
-  return { url, state, market, act, events };
-}
+// her panel's client (tester/panel.mjs, shared with the tester), with this run's forward
+const client = (url) => panelClient(url, { reforward });
 
 // K8 (plugins/SKILLS-TEST-DESIGN.md): a plugin with no process (rules, data, a persona) is turned off and on again from
 // her store: never "restart her" asked of the person; she starts again by herself at most once each way, her panel
