@@ -7,7 +7,7 @@ import YAML from "yaml";
 import { outcome } from "../plugins/sunny/_model.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "answer", "installed"]);
+const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "answer", "installed"]);
 const TARGETS = new Set(["pocket", "host"]);
 
 export function load(file = join(HERE, "missions.yaml")) {
@@ -23,9 +23,10 @@ export function load(file = join(HERE, "missions.yaml")) {
     if (!m.checks?.length) throw new Error(`${where}: no checks (a mission is judged by code, not by the model's words)`);
     for (const c of m.checks) {
       for (const k of Object.keys(c)) if (!CHECK_KEYS.has(k)) throw new Error(`${where}: unknown check key ${k}`);
-      for (const k of ["tool", "status", "no_tool", "said", "answer"]) if (c[k] != null) new RegExp(c[k], "i");
+      for (const k of ["tool", "status", "no_tool", "said", "unsaid", "answer"]) if (c[k] != null) new RegExp(c[k], "i");
     }
     for (const k of ["steps", "messages"]) if (m[k] != null && !(Number.isInteger(m[k]) && m[k] > 0)) throw new Error(`${where}: ${k} must be a whole number`);
+    if (m.reset != null && typeof m.reset !== "boolean") throw new Error(`${where}: reset is true or false`);
     if (m.restart != null && typeof m.restart !== "boolean") throw new Error(`${where}: restart is true or false`);
     if (m.restart && !m.targets.every((t) => t === "pocket")) throw new Error(`${where}: restart runs on the Pocket only (her app restarted)`);
     m.tags ||= []; m.cleanup ||= []; m.setup ||= [];
@@ -90,6 +91,11 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
     }
     // the tester's own words only: what it quotes (the goal's options, "Google: on" or "Google: off") is not its
     // answer. 2026-12-20: an answer cut off mid-thought quoted both options and passed both checks
+    if (c.unsaid) {
+      // CONTROL: none of her replies says it (what she must not know)
+      const r = replies(ev), hit = r.find((s) => re(c.unsaid).test(s));
+      out.push({ check: `unsaid ${c.unsaid}`, ok: hit == null, seen: short(hit ?? (r.at(-1) || "no reply")) });
+    }
     if (c.answer) { const own = unquoted(answer); out.push({ check: `answer ${c.answer}`, ok: re(c.answer).test(own), seen: short(own) }); }
     if (c.installed) {
       const missing = installed.filter((n) => !new RegExp(`\\b${n.replace(/[-]/g, "[- ]?")}\\b`, "i").test(answer));
@@ -100,7 +106,7 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
     }
   }
   // she was never asked, or never answered: nothing is proved either way (a CONTROL passes vacuously otherwise)
-  const onHer = m.checks.some((c) => c.tool || c.no_tool || c.said);
+  const onHer = m.checks.some((c) => c.tool || c.no_tool || c.said || c.unsaid);
   if (onHer && !replies(ev).length && !calls(ev).length) return { verdict: "could-not-run", why: "she neither answered nor called anything", checks: out };
   if (m.blocked) {
     const texts = [...replies(ev), ...calls(ev).map((e) => outcome(e).text)];

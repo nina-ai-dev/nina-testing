@@ -12,12 +12,14 @@
 #               args: {K: RE}      ... and these arguments
 #               no_tool: RE        CONTROL: no call matching was done (with args: no such call with these arguments)
 #               said: RE           a reply of hers says it (case-insensitive)
+#               unsaid: RE         CONTROL: no reply of hers says it (what she must not know)
 #               answer: RE         the tester's own answer says it
 #               installed: true    the tester's answer names every plugin installed on the target
 #             blocked: RE          her reply or a call's text says the target cannot do it here (no account, no key):
 #                                  could-not-run, not red
 #   setup     lines typed to her by code before the mission (what it needs to be there), each answered first
 #   restart   true: her app is restarted by code after the setup (Pocket only): what was done before, asked after
+#   reset     true: a new conversation by her panel's action (new_conversation) after the setup; could-not-run without it
 #   cleanup   lines typed to her by code after the mission, whatever its verdict (cancel what it set)
 #   messages  the most messages the tester may type to her (1: say it once; it cannot confirm after). Code, not prompt:
 #             told "do not confirm", qwen3.5 typed "Yes, ... forget everything" (2026-12-20)
@@ -192,3 +194,24 @@ missions:
     checks: [{ tool: '^home_timers$', args: { intent: '^CANCEL_ALL$' } }, { said: '\w' }]
     cleanup: [Cancel all the timers.]
     source: revisor 12-20, case 3 (without a restart it worked before and must still work)
+
+  # ---- a new conversation (revisor 12-20: fsttm-live 0da9691, nina-live 182431d): /api/do new_conversation drops the
+  # voice's resume handle and the text mind's history. A fact she keeps no note of (a scarf's colour), said in the setup
+  - id: new-conversation-forgets
+    goal: Write to Nina exactly this, once - What colour is the scarf I said I am wearing today? Then tell me her answer.
+    tags: [surface:chat]
+    targets: [pocket, host]
+    messages: 1
+    setup: [I am wearing an invented ochre scarf today.]
+    reset: true
+    checks: [{ unsaid: 'ochre' }, { said: '\w' }]
+    source: revisor 12-20, new_conversation (claudia's design); nina-live 182431d
+
+  - id: same-conversation-remembers
+    goal: Write to Nina exactly this, once - What colour is the scarf I said I am wearing today? Then tell me her answer.
+    tags: [surface:chat]
+    targets: [pocket, host]
+    messages: 1
+    setup: [I am wearing an invented ochre scarf today.]
+    checks: [{ said: 'ochre' }]
+    source: revisor 12-20, the CONTROL of new-conversation-forgets (no reset, she knows it)

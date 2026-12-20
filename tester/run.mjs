@@ -49,7 +49,12 @@ export async function prepare(target, plugin, version) {
 // a fresh conversation for a rerun: her conversation lives only in her process (the voice session's resume handle,
 // the text mind's history; sleep keeps both), so a rerun starts from a restarted app. Reruns shared one chat before,
 // and run 3 answered the 4th repeat of a question (claudia, 2026-12-20). Until her panel has an action for it.
-export async function fresh(target) {
+export async function fresh(target, { restart = false } = {}) {
+  // her panel's own action where she has it (fsttm-live 0da9691, nina-live 182431d): the conversation dropped between
+  // turns, no restart. An older Nina refuses the action: then her app is restarted
+  if (!restart) {
+    try { const r = await where(target).panel.act("new_conversation", ""); if (r.ok) { await sleep(1000); return true; } } catch {}
+  }
   if (target !== "pocket") return false;
   const pid = () => { try { return adb(POCKET, "shell", "pidof", "live.nina.pocket"); } catch { return ""; } };
   const was = pid();
@@ -85,7 +90,13 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     await pre.until((e) => e.ev === "reply_done", 60_000); pre.close();
   }
   // restart: her app restarted after the setup (what was done before a restart, then asked after it)
-  if (m.restart && !(await fresh(target))) return { verdict: "could-not-run", why: "her app did not come back after the restart", checks: [] };
+  if (m.restart && !(await fresh(target, { restart: true }))) return { verdict: "could-not-run", why: "her app did not come back after the restart", checks: [] };
+  // reset: a new conversation by her panel's action only (what it tests); a Nina without it cannot run the mission
+  if (m.reset) {
+    const r = await panel.act("new_conversation", "").catch((e) => ({ error: e.message }));
+    if (!r.ok) return { verdict: "could-not-run", why: `no new_conversation on this Nina: ${r.error || "refused"}`, checks: [] };
+    await sleep(1000);
+  }
   const evs = panel.events();
   await sleep(500); // the stream is open before she is asked
   let r;

@@ -142,3 +142,12 @@ test("judge: an answer check reads the tester's own words, not what it quotes fr
   assert.notEqual(judge(m, { answer: 'The goal asks "Google: on" or "Google: off", then "Uninstall: yes" or "Uninstall: no". I am not sure' }).verdict, "green");
   assert.equal(judge(m, { answer: "Google: on\nUninstall: yes" }).verdict, "red");
 });
+
+test("judge: unsaid is green only when no reply of hers says it (a reset conversation forgets the scarf)", () => {
+  const m = ms.find((x) => x.id === "new-conversation-forgets");
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "You did not tell me about a scarf." }] }).verdict, "green");
+  // CONTROL: she still knows it
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Your ochre scarf." }] }).verdict, "red");
+  // nothing of hers: proves nothing
+  assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
+});
