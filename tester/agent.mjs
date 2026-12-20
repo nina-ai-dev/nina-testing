@@ -52,6 +52,7 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
     same = n != null && same.n === n ? { n, times: same.times + 1 } : { n, times: n == null ? 0 : 1 };
     return `${prefix}${unchanged ? "\nNothing on the screen changed." : ""}\n\nNOW:\n${s}`;
   };
+  const sent = new Set(); // what was written to her, so the same words are never sent twice
   let typed = 0; // messages typed so far: a mission may cap them (messages: 1 = say it once, never confirm after)
   const refuse = (n, typing) => {
     if (typing && messages && typed >= messages) return `refused: this mission allows ${messages} message${messages > 1 ? "s" : ""} to her, and ${typed === 1 ? "it was" : "they were"} sent; read her answer and stop`;
@@ -72,6 +73,15 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
       { name: "click", description: "Click control number n of the latest screen.", schema: z.object({ n: z.number().int() }) }),
     tool(async ({ n, text }) => {
       const no = refuse(n, true); if (no) { write({ ev: "refused", n, why: no }); return no; }
+      // the same words to her again: refused by code (2026-12-20: told not to, qwen3.5 sent one search request 15 times
+      // while she answered each time that the search had failed). And a mission with no cap of its own gets 4 messages
+      const said = String(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (CHAT.test(last.get(Number(n))?.name || "")) {
+        const why = sent.has(said) ? "refused: you already wrote exactly this to her; read her answer on the screen and answer me with it"
+          : !messages && typed >= 4 ? "refused: four messages to her are enough for one mission; answer me with what she said" : null;
+        if (why) { write({ ev: "refused", n, why }); return why; }
+        sent.add(said);
+      }
       typed++;
       // into her chat, with her events at hand (reply): her answer to this message, waited for and put first. Without
       // it the tester answered 2-4 s after typing, before she had, and quoted an older reply from the transcript
