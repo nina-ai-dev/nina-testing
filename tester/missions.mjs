@@ -26,6 +26,8 @@ export function load(file = join(HERE, "missions.yaml")) {
       for (const k of ["tool", "status", "no_tool", "said", "answer"]) if (c[k] != null) new RegExp(c[k], "i");
     }
     for (const k of ["steps", "messages"]) if (m[k] != null && !(Number.isInteger(m[k]) && m[k] > 0)) throw new Error(`${where}: ${k} must be a whole number`);
+    if (m.restart != null && typeof m.restart !== "boolean") throw new Error(`${where}: restart is true or false`);
+    if (m.restart && !m.targets.every((t) => t === "pocket")) throw new Error(`${where}: restart runs on the Pocket only (her app restarted)`);
     m.tags ||= []; m.cleanup ||= []; m.setup ||= [];
   }
   return ms;
@@ -64,6 +66,7 @@ const replies = (ev) => {
   const spoken = ev.filter((e) => e.ev === "said").map((e) => String(e.text || "")).join("").trim();
   return spoken ? [...done, spoken] : done;
 };
+const e_args = (e) => e.args || e.raw?.args || {};
 const argsMatch = (e, want) => Object.entries(want || {}).every(([k, v]) => re(v).test(String((e.args || e.raw?.args || {})[k] ?? "")));
 
 export function judge(m, { ev = [], installed = [], answer = "" }) {
@@ -76,8 +79,9 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
         seen: hit ? `${hit.name}: ${outcome(hit).status}` : named.length ? named.map((e) => `${e.name}: ${outcome(e).status} ${short(JSON.stringify(e.args || {}), 60)}`).join("; ") : `her calls: ${calls(ev).map((e) => e.name).join(", ") || "none"}` });
     }
     if (c.no_tool) {
-      const hit = calls(ev).find((e) => re(c.no_tool).test(e.name || "") && outcome(e).status === "done");
-      out.push({ check: `no ${c.no_tool}`, ok: !hit, seen: hit ? `${hit.name}: done ${short(outcome(hit).text)}` : "not done" });
+      // with args: only a call with these arguments is forbidden (a question about the timers may read them)
+      const hit = calls(ev).find((e) => re(c.no_tool).test(e.name || "") && outcome(e).status === "done" && argsMatch(e, c.args));
+      out.push({ check: `no ${c.no_tool}${c.args ? " " + JSON.stringify(c.args) : ""}`, ok: !hit, seen: hit ? `${hit.name}: done ${short(JSON.stringify(e_args(hit)), 60)} ${short(outcome(hit).text)}` : "not done" });
     }
     if (c.said) {
       const r = replies(ev), hit = r.find((s) => re(c.said).test(s));

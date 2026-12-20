@@ -2,6 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { load, expand, judge, decide, request, pluginsOf } from "./missions.mjs";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 const ms = load();
 
@@ -115,4 +118,19 @@ test("judge: communication-contacts reads the WhatsApp book, not a contact named
   assert.equal(judge(m, { ev: [{ ev: "tool", name: "contacts", args: { from: "whatsapp" }, result: "done: Ana, Ben" }, said] }).verdict, "green");
   // CONTROL: the book's name read as a contact's (Pocket 193, 2026-12-20) is red
   assert.equal(judge(m, { ev: [{ ev: "tool", name: "contacts", args: { name: "WhatsApp" }, result: "done: No contact named WhatsApp" }, said] }).verdict, "red");
+});
+
+test("judge: no_tool with args forbids only that call (a question may read the timers; a cancel is red)", () => {
+  const m = ms.find((x) => x.id === "timers-question-cancels-nothing");
+  const said = { ev: "reply_done", said: "Do you want me to cancel both timers?" };
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "home_timers", args: { intent: "QUERY" }, result: "done: 2 timers" }, said] }).verdict, "green");
+  // CONTROL: the cancel itself, done, is red
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "home_timers", args: { intent: "CANCEL_ALL" }, result: "done: cancelled" }, said] }).verdict, "red");
+});
+
+test("load: restart is the Pocket's only (a mission that restarts on the host is refused)", () => {
+  assert.ok(ms.find((x) => x.id === "timers-cancel-after-restart").restart);
+  const bad = join(tmpdir(), "bad-missions.yaml");
+  writeFileSync(bad, "missions:\n  - id: r\n    goal: g\n    targets: [host]\n    restart: true\n    checks: [{ said: x }]\n");
+  assert.throws(() => load(bad), /Pocket only/);
 });

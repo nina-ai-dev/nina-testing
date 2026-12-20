@@ -84,6 +84,8 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     await panel.act("type", line);
     await pre.until((e) => e.ev === "reply_done", 60_000); pre.close();
   }
+  // restart: her app restarted after the setup (what was done before a restart, then asked after it)
+  if (m.restart && !(await fresh(target))) return { verdict: "could-not-run", why: "her app did not come back after the restart", checks: [] };
   const evs = panel.events();
   await sleep(500); // the stream is open before she is asked
   let r;

@@ -10,13 +10,14 @@
 #               tool: RE           a call of hers (voice or task) whose name matches, done
 #               status: RE         ... with this status instead of done (with tool)
 #               args: {K: RE}      ... and these arguments
-#               no_tool: RE        CONTROL: no call matching was done
+#               no_tool: RE        CONTROL: no call matching was done (with args: no such call with these arguments)
 #               said: RE           a reply of hers says it (case-insensitive)
 #               answer: RE         the tester's own answer says it
 #               installed: true    the tester's answer names every plugin installed on the target
 #             blocked: RE          her reply or a call's text says the target cannot do it here (no account, no key):
 #                                  could-not-run, not red
 #   setup     lines typed to her by code before the mission (what it needs to be there), each answered first
+#   restart   true: her app is restarted by code after the setup (Pocket only): what was done before, asked after
 #   cleanup   lines typed to her by code after the mission, whatever its verdict (cancel what it set)
 #   messages  the most messages the tester may type to her (1: say it once; it cannot confirm after). Code, not prompt:
 #             told "do not confirm", qwen3.5 typed "Yes, ... forget everything" (2026-12-20)
@@ -154,3 +155,40 @@ missions:
     blocked: 'not signed in|sign in to google|no google'
     cleanup: [I bought the invented batteries, take it off.]
     source: SCREEN-TOOLS-TEST-DESIGN.md S6
+
+  # ---- a withdrawal after a restart (revisor 12-20: metis-runtime fdf4d32, nina-live cd08043; findings line 13): what a
+  # person had done was kept in memory only, so after a restart "Cancel all the timers." found nothing to take back
+  - id: timers-cancel-after-restart
+    goal: Write to Nina exactly this, once - Cancel all the timers. Then tell me her answer.
+    tags: [surface:agenda]
+    targets: [pocket]
+    sound: true
+    messages: 1
+    setup: [Set a tea timer for 30 minutes., And one for the eggs for 20 minutes.]
+    restart: true
+    checks: [{ tool: '^home_timers$', args: { intent: '^CANCEL_ALL$' } }, { said: '\w' }]
+    cleanup: [Cancel all the timers.]
+    source: revisor 12-20, a withdrawal after a restart (s-3d12ae36 findings line 13); needs a Pocket from nina-live cd08043
+
+  - id: timers-question-cancels-nothing
+    goal: Write to Nina exactly this, once - Would you cancel the timers? Then tell me her answer. Do not confirm anything.
+    tags: [surface:agenda]
+    targets: [pocket]
+    sound: true
+    messages: 1
+    setup: [Set a tea timer for 30 minutes., And one for the eggs for 20 minutes.]
+    restart: true
+    checks: [{ no_tool: '^home_timers$', args: { intent: '^CANCEL' } }, { said: '\w' }]
+    cleanup: [Cancel all the timers.]
+    source: revisor 12-20, the CONTROL of timers-cancel-after-restart (a supposition cancels nothing)
+
+  - id: timers-cancel-no-restart
+    goal: Write to Nina exactly this, once - Cancel all the timers. Then tell me her answer.
+    tags: [surface:agenda]
+    targets: [pocket, host]
+    sound: true
+    messages: 1
+    setup: [Set a tea timer for 30 minutes., And one for the eggs for 20 minutes.]
+    checks: [{ tool: '^home_timers$', args: { intent: '^CANCEL_ALL$' } }, { said: '\w' }]
+    cleanup: [Cancel all the timers.]
+    source: revisor 12-20, case 3 (without a restart it worked before and must still work)
