@@ -1,7 +1,7 @@
 // One mission on one target: her panel watched, the tester (agent.mjs) sent toward the goal, the checks judged by
 // code over what she did, then the mission's cleanup. And "prepare": a plugin's asked version put on the target by
 // code (never by the model).
-import { adb } from "../tests/android/app.mjs";
+import { adb, adbPath } from "../tests/android/app.mjs";
 import { client } from "./panel.mjs";
 import { mission } from "./agent.mjs";
 import { judge } from "./missions.mjs";
@@ -99,6 +99,8 @@ async function deviceSide() {
 // 204/205, 12-20: "no ^voice_connected$" while her log had resumed:false). The Pocket's log is copied by adb (run-as,
 // a debuggable build); a host harness's is TESTER_HOST_DB. [] when unread (the check then says no such event)
 export async function herLog(target, t0, kinds) {
+  // adb by its full path and SQLite in node (node:sqlite): the service's PATH has neither adb nor a system sqlite3
+  // (12-20: the first version read nothing under systemd, and the check said "no voice_connected" again)
   const { execFileSync } = await import("node:child_process");
   const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
@@ -108,13 +110,16 @@ export async function herLog(target, t0, kinds) {
     if (target === "pocket") {
       db = join(dir, "nina.db");
       for (const ext of ["", "-wal"]) {
-        try { writeFileSync(db + ext, execFileSync("adb", ["-s", POCKET, "exec-out", "run-as", "live.nina.pocket", "cat", `files/.local/share/nina/nina.db${ext}`], { maxBuffer: 1 << 30 })); } catch { if (!ext) return []; }
+        try { writeFileSync(db + ext, execFileSync(adbPath, ["-s", POCKET, "exec-out", "run-as", "live.nina.pocket", "cat", `files/.local/share/nina/nina.db${ext}`], { maxBuffer: 1 << 30 })); } catch { if (!ext) return []; }
       }
     }
     if (!db) return [];
-    const out = execFileSync("sqlite3", ["-readonly", "-json", db, `select kind, data from events where at >= ${Math.floor(t0)} order by seq limit 20000`], { encoding: "utf8", maxBuffer: 1 << 28 });
-    return (out.trim() ? JSON.parse(out) : []).filter((r) => kinds.some((k) => k.test(r.kind)))
-      .map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch {} return { ...d, ev: r.kind, from: "log" }; });
+    const { DatabaseSync } = await import("node:sqlite");
+    const d = new DatabaseSync(db, { readOnly: target !== "pocket" }); // the copy's WAL is merged on open
+    const rows = d.prepare("select kind, data from events where at >= ? order by seq limit 20000").all(Math.floor(t0));
+    d.close();
+    return rows.filter((r) => kinds.some((k) => k.test(r.kind)))
+      .map((r) => { let x = {}; try { x = JSON.parse(r.data); } catch {} return { ...x, ev: r.kind, from: "log" }; });
   } catch { return []; } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

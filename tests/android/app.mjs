@@ -12,7 +12,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 
 const PKG = "live.nina.pocket";
-const adbPath = [process.env.ANDROID_HOME && `${process.env.ANDROID_HOME}/platform-tools/adb`, `${homedir()}/Android/Sdk/platform-tools/adb`]
+export const adbPath = [process.env.ANDROID_HOME && `${process.env.ANDROID_HOME}/platform-tools/adb`, `${homedir()}/Android/Sdk/platform-tools/adb`]
   .find((p) => p && existsSync(p)) || "adb";
 
 export function emulator() {
