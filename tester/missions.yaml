@@ -61,6 +61,15 @@ missions:
     checks: [{ tool: '^kitchen_' }, { said: '\w' }]
     source: plugins/sunny/kitchen.mjs
 
+  # kitchen 0.6.2's CONTROL (claudia, 12-20): kitchen_stock now names the pantry, cupboard, fridge and freezer (0.6.1 lost
+  # "the pantry" to home_read, taken for a room); a room food is not kept in must stay the home's, never the kitchen's.
+  - id: kitchen-living-room-not-stock
+    goal: Write to Nina asking what is in the living room, and tell me her answer.
+    tags: [plugin:kitchen, surface:chat]
+    targets: [pocket, host]
+    checks: [{ no_tool: '^kitchen_' }, { said: '\w' }]
+    source: kitchen 0.6.2 (TestItsStockIsFoundByWhereFoodIsKept, its CONTROL)
+
   # kitchen-forget-asks-first retired 2026-12-20 (revisor): "forget everything in the pantry" never reaches kitchen_forget
   # (it forgets kept recipes, not the pantry), and its premise was wrong: the owner's removal with no yes is the 12-01 decision.
 
