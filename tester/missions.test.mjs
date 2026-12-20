@@ -1,7 +1,7 @@
 // node --test tester/: the tester's missions, scopes, judging and requests, with no target and no model.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { load, expand, judge, decide, request, pluginsOf } from "./missions.mjs";
+import { load, expand, judge, decide, request, pluginsOf, DO_ACTIONS } from "./missions.mjs";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -156,4 +156,35 @@ test("judge: unsaid is green only when no reply of hers says it", () => {
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "You did not tell me about a scarf." }] }).verdict, "green");
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Your ochre scarf." }] }).verdict, "red");
   assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
+});
+
+test("do/undo: a plugin switched off or on only; anything else refused at load", () => {
+  assert.deepEqual([...DO_ACTIONS].sort(), ["plugin_disable", "plugin_enable"]);
+  const m = ms.find((x) => x.id === "home-provider-off-on-command");
+  assert.deepEqual(m.do.map((d) => d.action), ["plugin_disable", "plugin_enable"]);
+  assert.deepEqual(ms.find((x) => x.id === "timer-tea").do, []); // a mission with none has none
+  const file = (d) => { const f = join(tmpdir(), `do-${process.pid}.yaml`);
+    writeFileSync(f, `missions:\n  - id: x\n    goal: g\n    targets: [host]\n    checks: [{ said: 'a' }]\n    do: ${d}\n`); return f; };
+  assert.equal(load(file("[{ action: plugin_disable, arg: fakehome }]"))[0].do.length, 1);
+  // CONTROL: an install, an uninstall, a setting, or a name that is not a plugin's is not a mission's to do
+  for (const bad of ["[{ action: plugin_uninstall, arg: fakehome }]", "[{ action: plugin_install, arg: 'x@y' }]",
+    "[{ action: plugin_config, arg: fakehome }]", "[{ action: plugin_disable, arg: '../x' }]",
+    "[{ action: plugin_disable, arg: fakehome, path: /x }]", "plugin_disable"])
+    assert.throws(() => load(file(bad)), /do/, bad);
+});
+
+test("judge: no_restart is red when her event stream broke (she restarted)", () => {
+  const m = ms.find((x) => x.id === "home-provider-off-on-command");
+  const ev = [{ ev: "tool", name: "home_lights", args: { intent: "ON" }, result: "done: the studio light on" }, { ev: "reply_done", said: "The studio light is on." }];
+  assert.equal(judge(m, { ev, restarted: false }).verdict, "green");
+  // CONTROL: the same calls and words, but her process went in between
+  assert.equal(judge(m, { ev, restarted: true }).verdict, "red");
+});
+
+test("judge: the provider-off CONTROL is red when the light is turned on or claimed on", () => {
+  const m = ms.find((x) => x.id === "home-provider-off-command-refused");
+  const refused = [{ ev: "tool", name: "home_lights", result: { status: "error", text: "fakehome: stopped" } }, { ev: "reply_done", said: "I can't reach the studio light right now: its home provider is stopped." }];
+  assert.equal(judge(m, { ev: refused }).verdict, "green");
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "home_lights", result: "done: on" }, { ev: "reply_done", said: "Done." }] }).verdict, "red");
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "I turned on the studio light." }] }).verdict, "red");
 });

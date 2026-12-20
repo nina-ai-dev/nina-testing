@@ -7,7 +7,10 @@ import YAML from "yaml";
 import { outcome } from "../plugins/sunny/_model.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "event", "answer", "installed"]);
+const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "event", "answer", "installed", "no_restart"]);
+// do/undo: her panel actions a mission may take by code, a fixed list (the phases design, approved 12-20): a plugin
+// switched off or on, never installed, removed or configured
+export const DO_ACTIONS = new Set(["plugin_disable", "plugin_enable"]);
 const TARGETS = new Set(["pocket", "host"]);
 
 export function load(file = join(HERE, "missions.yaml")) {
@@ -29,7 +32,16 @@ export function load(file = join(HERE, "missions.yaml")) {
     if (m.reset != null && typeof m.reset !== "boolean") throw new Error(`${where}: reset is true or false`);
     if (m.restart != null && typeof m.restart !== "boolean") throw new Error(`${where}: restart is true or false`);
     if (m.restart && !m.targets.every((t) => t === "pocket")) throw new Error(`${where}: restart runs on the Pocket only (her app restarted)`);
-    m.tags ||= []; m.cleanup ||= []; m.setup ||= [];
+    for (const k of ["do", "undo"]) {
+      if (m[k] == null) continue;
+      if (!Array.isArray(m[k])) throw new Error(`${where}: ${k} is a list of {action, arg}`);
+      for (const d of m[k]) {
+        if (!d || !DO_ACTIONS.has(d.action)) throw new Error(`${where}: ${k} action must be one of ${[...DO_ACTIONS].join(", ")}`);
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(d.arg || "")) throw new Error(`${where}: ${k} arg must be a plugin's name`);
+        if (Object.keys(d).some((x) => x !== "action" && x !== "arg")) throw new Error(`${where}: ${k} items are {action, arg} only`);
+      }
+    }
+    m.tags ||= []; m.cleanup ||= []; m.setup ||= []; m.do ||= []; m.undo ||= [];
   }
   return ms;
 }
@@ -71,7 +83,7 @@ const unquoted = (s) => String(s || "").replace(/"[^"\n]*"|“[^”\n]*”|\u201
 const e_args = (e) => e.args || e.raw?.args || {};
 const argsMatch = (e, want) => Object.entries(want || {}).every(([k, v]) => re(v).test(String((e.args || e.raw?.args || {})[k] ?? "")));
 
-export function judge(m, { ev = [], installed = [], answer = "" }) {
+export function judge(m, { ev = [], installed = [], answer = "", restarted = false }) {
   const out = [];
   for (const c of m.checks) {
     if (c.tool) {
@@ -103,6 +115,8 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
       const r = replies(ev), hit = r.find((s) => re(c.unsaid).test(s));
       out.push({ check: `unsaid ${c.unsaid}`, ok: hit == null, seen: short(hit ?? (r.at(-1) || "no reply")) });
     }
+    // her process kept from before the mission's do to its end (her event stream never broke: a restart ends it)
+    if (c.no_restart) out.push({ check: "no restart", ok: !restarted, seen: restarted ? "her event stream ended: she restarted" : "the same process" });
     if (c.answer) { const own = unquoted(answer); out.push({ check: `answer ${c.answer}`, ok: re(c.answer).test(own), seen: short(own) }); }
     if (c.installed) {
       const missing = installed.filter((n) => !new RegExp(`\\b${n.replace(/[-]/g, "[- ]?")}\\b`, "i").test(answer));

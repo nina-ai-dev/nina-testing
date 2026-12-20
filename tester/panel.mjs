@@ -39,7 +39,7 @@ export function client(url, { reforward = () => {} } = {}) {
   };
   // her events from now on: until(pred, ms) resolves with the first event matching, or null
   const events = () => {
-    const seen = []; const ctl = new AbortController();
+    const seen = []; const ctl = new AbortController(); const st = { ended: false };
     (async () => {
       try {
         const r = await fetch(`${url}/api/events`, { signal: ctl.signal });
@@ -50,10 +50,11 @@ export function client(url, { reforward = () => {} } = {}) {
             if (l.startsWith("data:")) { try { seen.push(flat(JSON.parse(l.slice(5)))); } catch {} } }
         }
       } catch {}
+      if (!ctl.signal.aborted) st.ended = true; // the stream ended by itself: her process went (a restart)
     })();
     const until = async (pred, ms) => { const end = Date.now() + ms; let k = 0;
       while (Date.now() < end) { for (; k < seen.length; k++) if (pred(seen[k])) return seen[k]; await sleep(100); } return null; };
-    return { seen, until, close: () => ctl.abort() };
+    return { seen, until, close: () => ctl.abort(), get ended() { return st.ended; } };
   };
   return { url, state, market, act, events };
 }

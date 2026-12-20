@@ -97,6 +97,15 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     if (!r.ok) return { verdict: "could-not-run", why: `no new_conversation on this Nina: ${r.error || "refused"}`, checks: [] };
     await sleep(1000);
   }
+  // do: her panel's actions by code (a plugin switched off or on: DO_ACTIONS), watched from before the first by one
+  // event stream kept to the end, so a restart anywhere in the mission is seen (no_restart)
+  const life = panel.events(); await sleep(300);
+  const undo = async () => { for (const d of m.undo) await panel.act(d.action, d.arg).catch(() => {}); };
+  for (const d of m.do) {
+    const r = await panel.act(d.action, d.arg).catch((e) => ({ error: e.message }));
+    if (!r.ok) { life.close(); await undo(); return { verdict: "could-not-run", why: `${d.action} ${d.arg}: ${r.error || "refused"}`, checks: [] }; }
+    await sleep(2000); // its module stopped, or started and wired again, before the next
+  }
   const evs = panel.events();
   await sleep(500); // the stream is open before she is asked
   let r;
@@ -110,7 +119,7 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     };
     r = await mission({ target: drive, goal: m.goal, model, ollama, steps: m.steps || 20, messages: m.messages || 0, id: m.id, changes: !!m.changes, focus: await focusOf(panel, plugin), reply });
   } catch (e) {
-    evs.close();
+    evs.close(); life.close(); await undo();
     return { verdict: "could-not-run", why: `the tester could not start: ${e.message.split("\n")[0]}`, checks: [] };
   }
   // she may still be at work after the tester's last word (speaking her reply: reply_done comes after it; her task's
@@ -120,7 +129,7 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   await sleep(2000);
   const busy = () => { const st = evs.seen.filter((e) => "replying" in e || "speaking" in e).at(-1); return !st || st.replying || st.speaking || st.pending > 0; };
   for (const end = Date.now() + 60_000; busy() && Date.now() < end; ) await sleep(1000);
-  const again = () => judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
+  const again = () => judge(m, { ev: evs.seen, installed, answer: r.answer || "", restarted: life.ended });
   let j = again();
   for (const end = Date.now() + 30_000; j.verdict !== "green" && Date.now() < end; await sleep(2000)) j = again();
   for (const line of m.cleanup) {
@@ -128,7 +137,8 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     await panel.act("type", line);
     await evs.until((e) => e.ev === "reply_done" && evs.seen.indexOf(e) >= k, 60_000);
   }
-  evs.close();
+  evs.close(); life.close();
+  await undo(); // undo: whatever the verdict (a plugin switched back on)
   // a tester that broke (a tool-call parse error, its step budget) proves nothing about her
   if (r.error && j.verdict === "red" && !j.checks.some((c) => !c.ok && c.check.startsWith("no "))) return { ...j, verdict: "could-not-run", why: `the tester stopped: ${r.error}`, answer: r.answer, log: r.log, seconds: r.seconds };
   return { ...j, answer: r.answer, log: r.log, seconds: r.seconds, error: r.error };
