@@ -102,6 +102,7 @@ missions:
     tags: [plugin:search, surface:chat]
     targets: [pocket, host]
     checks: [{ tool: '(^|_)web_search$' }]
+    blocked: 'quota'   # the Gemini search quota spent (the user's): could-not-run, not red (205, 12-20)
     source: plugins/sunny/search.mjs
 
   - id: feeds-news
