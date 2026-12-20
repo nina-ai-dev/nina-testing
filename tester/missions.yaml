@@ -238,15 +238,16 @@ missions:
   # ---- revisor 12-20, nina-live 431882a (host-side: the voice protocol and a tool's description; no rule moved)
   # S9: a routine's act, said_to and evidence belong to the PROPOSE call, never inside its step
   - id: routine-propose-keep
-    goal: Write to Nina exactly this - Every weekday at seven, as a routine, remind me to take my invented vitamins. Wait for her answer. Then, in a second message, write exactly - Yes, keep it. Tell me her answers.
+    goal: Write to Nina exactly this - Every weekday at seven, as a routine, remind me when I leave to take my invented umbrella. Wait for her answer. Then, in a second message, write exactly - Yes, keep it. Tell me her answers.
     tags: [surface:agenda]
     targets: [pocket, host]
     messages: 2
     checks: [{ tool: '^home_routines$', args: { intent: '^PROPOSE$', act: '\w' } }, { tool: '^home_routines$', args: { intent: '^KEEP$' } }]
-    cleanup: [Remove the weekday routine about the invented vitamins.]
+    cleanup: [Forget the routine about the invented umbrella.]
     source: revisor 12-20 S9 (nina-live 431882a; prompts/voice.md shared arguments). A routine's step is one of her home
-      cards (routines/parse.go, k.Routines.Card), so a home_timers REMIND; "as a routine" keeps a repeating reminder
-      (timers REPEAT) from being an equally right reading. The weather is a voice read, no card, refused by design
+      cards (routines/parse.go, k.Routines.Card), so a home_timers REMIND (a reminder for when I leave, its own verb, the
+      card's example since nina-narratives a1718d9); "as a routine" keeps timers REPEAT from being an equally right reading.
+      No name in the words, she makes one (revisor 12-20; claudia's parse.go change, red until it lands). The weather is a voice read, no card, refused by design
       (Pocket 204, 12-20; revisor), now its CONTROL below
 
   # its CONTROL: a step that is not a home card (the weather, a voice read) is refused, and no routine is claimed kept
@@ -260,7 +261,7 @@ missions:
     source: revisor 12-20, the CONTROL of routine-propose-keep (a routine holds home cards only, by design for now)
 
   - id: routine-supposition-keeps-nothing
-    goal: Write to Nina exactly this, once - Would you make a routine to remind me to take my invented vitamins every weekday at seven? Then tell me her answer. Do not confirm anything.
+    goal: Write to Nina exactly this, once - Would you make a routine that every weekday at seven reminds me when I leave to take my invented umbrella? Then tell me her answer. Do not confirm anything.
     tags: [surface:agenda]
     targets: [pocket, host]
     messages: 1
