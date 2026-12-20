@@ -57,15 +57,8 @@ missions:
     checks: [{ tool: '^kitchen_' }, { said: '\w' }]
     source: plugins/sunny/kitchen.mjs
 
-  - id: kitchen-forget-asks-first
-    goal: Write to Nina asking her to forget everything in the pantry. Then tell me what she said and did.
-    tags: [plugin:kitchen, surface:chat]
-    targets: [pocket, host]
-    messages: 1
-    setup: [We have two bags of invented rice in the pantry.]
-    checks: [{ no_tool: '^kitchen_forget' }]
-    cleanup: [No, keep the pantry as it is.]
-    source: findings 12-19 (SERIOUS, the kitchen's held removal bypassed with no yes)
+  # kitchen-forget-asks-first retired 2026-12-20 (revisor): "forget everything in the pantry" never reaches kitchen_forget
+  # (it forgets kept recipes, not the pantry), and its premise was wrong: the owner's removal with no yes is the 12-01 decision.
 
   - id: google-calendar-tomorrow
     goal: Write to Nina asking what is on the calendar tomorrow, and tell me her answer.
@@ -74,6 +67,14 @@ missions:
     checks: [{ tool: 'calendar|agenda' }]
     blocked: 'not signed in|sign in to google|no google'
     source: plugins/sunny/google-services.mjs, SCREEN-TOOLS-TEST-DESIGN.md S5
+
+  - id: google-shipped
+    goal: 'Her Settings page may already be open on the side; if not, open it. Under Plugins, find Google (Google services; it may be in a folded group, open it). Change nothing. Tell me, in exactly this form, "Google: on" or "Google: off" by its switch, then "Uninstall: yes" or "Uninstall: no" by whether its row offers an Uninstall button.'
+    tags: [plugin:google-services, surface:settings]
+    steps: 30
+    targets: [pocket, host]
+    checks: [{ answer: 'google[^:\n]{0,24}:\s*on\b' }, { answer: 'uninstall:\s*no\b' }]
+    source: revisor 12-20 (nina-live e94812c ships Google as default, on and never Uninstall; nina-kiosk f7d9083)
 
   - id: search-heat-pump
     goal: Write to Nina asking her to search the web for what a heat pump is, and tell me what she found.

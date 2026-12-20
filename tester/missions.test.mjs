@@ -12,7 +12,9 @@ test("the catalog loads: every mission has a goal, targets and checks", () => {
 
 test("a plugin's scope runs its missions and the smoke set, each once", () => {
   const run = expand(ms, { plugin: "kitchen" }, "pocket").map((m) => m.id);
-  assert.ok(run.includes("kitchen-pantry") && run.includes("kitchen-forget-asks-first"));
+  assert.ok(run.includes("kitchen-pantry"));
+  // retired 12-20 (revisor): its premise was wrong
+  assert.ok(!ms.some((m) => m.id === "kitchen-forget-asks-first"));
   assert.ok(run.includes("smoke-chat"));
   assert.equal(new Set(run).size, run.length);
   // CONTROL: another plugin's mission is not in it
@@ -41,10 +43,20 @@ test("judge: CONTROL: the call's arguments wrong, or nothing said, is red", () =
   assert.equal(judge(tea, { ev: [{ ev: "reply_done", said: "Sure." }], answer: "She set the timer, 2 minutes left." }).verdict, "red");
 });
 
-test("judge: a forbidden call done is red (the kitchen's removal with no yes)", () => {
-  const m = ms.find((x) => x.id === "kitchen-forget-asks-first");
-  assert.equal(judge(m, { ev: [{ ev: "task_tool", name: "kitchen_forget", result: "done: forgot 12 items" }] }).verdict, "red");
-  assert.equal(judge(m, { ev: [{ ev: "tool", name: "kitchen_forget", result: { status: "doubted", text: "asked first" } }] }).verdict, "green");
+test("judge: a forbidden call done is red; the same call held is not", () => {
+  const m = { id: "no-send", checks: [{ no_tool: "(^|_)send" }] };
+  assert.equal(judge(m, { ev: [{ ev: "task_tool", name: "whatsapp_send", result: "done: sent" }] }).verdict, "red");
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "whatsapp_send", result: { status: "doubted", text: "asked first" } }] }).verdict, "green");
+});
+
+test("judge: google-shipped by the tester's answer in its asked form", () => {
+  const m = ms.find((x) => x.id === "google-shipped");
+  assert.equal(judge(m, { answer: "Google: on\nUninstall: no" }).verdict, "green");
+  assert.equal(judge(m, { answer: "Google services: On. Uninstall: No." }).verdict, "green");
+  // CONTROLs: off, or an Uninstall offered, or the form not given, is not green
+  assert.equal(judge(m, { answer: "Google: off\nUninstall: no" }).verdict, "red");
+  assert.equal(judge(m, { answer: "Google: on\nUninstall: yes" }).verdict, "red");
+  assert.equal(judge(m, { answer: "I could not find it." }).verdict, "red");
 });
 
 test("judge: the installed plugins named in the tester's answer", () => {
@@ -87,9 +99,9 @@ test("request: CONTROL: anything not the tester's own is refused", () => {
 });
 
 test("judge: CONTROL: when she never answered, a forbidden-call check proves nothing (could-not-run, not green)", () => {
-  const m = ms.find((x) => x.id === "kitchen-forget-asks-first");
+  const m = { id: "no-send", checks: [{ no_tool: "(^|_)send" }] };
   assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
-  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Are you sure? That removes everything." }] }).verdict, "green");
+  assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Shall I send it? Say yes and I will." }] }).verdict, "green");
 });
 
 test("judge: her words while she is still speaking count as her reply (reply_done comes when her speech ends)", () => {
