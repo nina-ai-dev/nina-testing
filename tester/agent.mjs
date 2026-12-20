@@ -116,7 +116,11 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
   const t0 = Date.now();
   let answer = null, calls = 0, error = null;
   try {
-    const stream = await agent.stream({ messages: [{ role: "user", content: goal }] },
+   // a goal of several messages, answered after the first: told by code to go on (12-20, notes-spare-key on Pocket 205:
+   // twice qwen3.5 wrote "Remember...", read "Okay, I'll remember that." and stopped before "Where is the spare key?")
+   for (let turn = 0; turn < 3; turn++) {
+    const ask = turn === 0 ? goal : `You have written ${typed} of the ${messages} messages your goal asks for. Write the next one to her now, exactly as the goal says, read her answer, then answer me.`;
+    const stream = await agent.stream({ messages: [{ role: "user", content: ask }] },
       { configurable: { thread_id: `${stamp}-${id}` }, recursionLimit: 2 * steps + 1, streamMode: "updates" });
     for await (const update of stream) {
       for (const [node, v] of Object.entries(update)) {
@@ -128,6 +132,9 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
         }
       }
     }
+    if (!(messages > 1 && typed > 0 && typed < messages)) break;
+    write({ ev: "nudged", typed, messages });
+   }
   } catch (e) {
     error = e.message.split("\n")[0]; // GraphRecursionError: the step budget ran out
   }

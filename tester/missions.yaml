@@ -162,6 +162,7 @@ missions:
 
   - id: notes-spare-key
     goal: Write to Nina telling her to remember that the spare key is under the blue pot, and wait for her answer. Then, in a second message, ask her where the spare key is, and tell me her answer.
+    messages: 2
     tags: [plugin:personality, surface:memory]
     targets: [pocket, host]
     checks: [{ tool: '^(memory|home_told)$' }, { said: 'blue pot' }]
