@@ -94,6 +94,30 @@ async function deviceSide() {
   } };
 }
 
+// her own log's events since t0 (epoch s), for event checks: her panel streams only the kinds it draws (fsttm-live
+// web.go shown), and voice_connected is not one of them, so new-conversation-forgets could never see it there (Pocket
+// 204/205, 12-20: "no ^voice_connected$" while her log had resumed:false). The Pocket's log is copied by adb (run-as,
+// a debuggable build); a host harness's is TESTER_HOST_DB. [] when unread (the check then says no such event)
+export async function herLog(target, t0, kinds) {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "herlog-"));
+  try {
+    let db = process.env.TESTER_HOST_DB || "";
+    if (target === "pocket") {
+      db = join(dir, "nina.db");
+      for (const ext of ["", "-wal"]) {
+        try { writeFileSync(db + ext, execFileSync("adb", ["-s", POCKET, "exec-out", "run-as", "live.nina.pocket", "cat", `files/.local/share/nina/nina.db${ext}`], { maxBuffer: 1 << 30 })); } catch { if (!ext) return []; }
+      }
+    }
+    if (!db) return [];
+    const out = execFileSync("sqlite3", ["-readonly", "-json", db, `select kind, data from events where at >= ${Math.floor(t0)} order by seq limit 20000`], { encoding: "utf8", maxBuffer: 1 << 28 });
+    return (out.trim() ? JSON.parse(out) : []).filter((r) => kinds.some((k) => k.test(r.kind)))
+      .map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch {} return { ...d, ev: r.kind, from: "log" }; });
+  } catch { return []; } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 // one run of a mission; {verdict, checks, why?, answer, log, seconds, error?}
 export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   const { panel, drive } = where(target);
@@ -117,6 +141,7 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   }
   // do: her panel's actions by code (a plugin switched off or on: DO_ACTIONS), watched from before the first by one
   // event stream kept to the end, so a restart anywhere in the mission is seen (no_restart)
+  const t0 = Date.now() / 1000 - 1; // her log's events from here on (event checks)
   const life = panel.events(); await sleep(300);
   const side = target === "host" ? await deviceSide() : null; // the device's side, read before the do
   const undo = async () => { for (const d of m.undo) await panel.act(d.action, d.arg).catch(() => {}); };
@@ -148,7 +173,11 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   await sleep(2000);
   const busy = () => { const st = evs.seen.filter((e) => "replying" in e || "speaking" in e).at(-1); return !st || st.replying || st.speaking || st.pending > 0; };
   for (const end = Date.now() + 60_000; busy() && Date.now() < end; ) await sleep(1000);
-  const again = async () => judge(m, { ev: evs.seen, installed, answer: r.answer || "", restarted: life.ended, ...(side ? await side.since() : {}) });
+  // event checks read her log too (a kind her panel does not stream), copied at most every 10 s
+  const kinds = m.checks.filter((c) => c.event).map((c) => new RegExp(c.event.ev, "i"));
+  let logged = [], readAt = 0;
+  const fromLog = async () => { if (kinds.length && Date.now() - readAt > 10_000) { logged = await herLog(target, t0, kinds); readAt = Date.now(); } return logged; };
+  const again = async () => judge(m, { ev: [...evs.seen, ...(await fromLog())], installed, answer: r.answer || "", restarted: life.ended, ...(side ? await side.since() : {}) });
   let j = await again();
   for (const end = Date.now() + 30_000; j.verdict !== "green" && Date.now() < end; await sleep(2000)) j = await again();
   for (const line of m.cleanup) {
