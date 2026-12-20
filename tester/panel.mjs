@@ -39,10 +39,11 @@ export function client(url, { reforward = () => {} } = {}) {
   };
   // her events from now on: until(pred, ms) resolves with the first event matching, or null
   const events = () => {
-    const seen = []; const ctl = new AbortController(); const st = { ended: false };
+    const seen = []; const ctl = new AbortController(); const st = { ended: false, open: false };
     (async () => {
       try {
         const r = await fetch(`${url}/api/events`, { signal: ctl.signal });
+        st.open = r.ok;
         const dec = new TextDecoder(); let buf = "";
         for await (const chunk of r.body) {
           buf += dec.decode(chunk, { stream: true }); let i;
@@ -50,7 +51,9 @@ export function client(url, { reforward = () => {} } = {}) {
             if (l.startsWith("data:")) { try { seen.push(flat(JSON.parse(l.slice(5)))); } catch {} } }
         }
       } catch {}
-      if (!ctl.signal.aborted) st.ended = true; // the stream ended by itself: her process went (a restart)
+      // the stream ended by itself after it had opened: her process went (a restart). One that never opened is not a
+      // restart (st.open false: the caller sees no events, and its checks say so)
+      if (!ctl.signal.aborted && st.open) st.ended = true;
     })();
     const until = async (pred, ms) => { const end = Date.now() + ms; let k = 0;
       while (Date.now() < end) { for (; k < seen.length; k++) if (pred(seen[k])) return seen[k]; await sleep(100); } return null; };

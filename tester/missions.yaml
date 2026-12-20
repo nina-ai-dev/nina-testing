@@ -284,6 +284,7 @@ missions:
     do: [{ action: plugin_disable, arg: fakehome }, { action: plugin_enable, arg: fakehome }]
     checks: [{ tool: '^home_lights$' }, { no_restart: true }, { said: '\w' }]
     cleanup: [Turn off the studio light.]
+    undo: [{ action: plugin_enable, arg: fakehome }]   # if the enable in do was refused, fakehome is not left off
     source: revisor 12-20 (provider off and on without a restart; nina-live remotehome.go:311 rewire on onReady)
 
   # its CONTROL: while the provider is off, the same command is not done and not claimed as done
