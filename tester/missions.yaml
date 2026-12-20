@@ -34,12 +34,12 @@ missions:
     source: tester design (SERVICE.md)
 
   - id: smoke-plugins
-    goal: Her Settings page may already be open on the side; if not, open it. Under Plugins, open each folded group (Persons, Skills, Services) once, and tell me the names of all the installed plugins in them. Marketplaces are not plugins. Change nothing.
+    goal: Her Settings page may already be open on the side; if not, open it. Under Plugins, open every folded group once (there are several, such as Persons, Skills, Services and Management; open all of them), and tell me the names of all the installed plugins in them. Marketplaces are not plugins. Change nothing.
     tags: [smoke, surface:settings]
     steps: 30
     targets: [pocket, host]
     checks: [{ installed: true }]
-    source: tester step 1 (the plugins goal)
+    source: tester step 1 (the plugins goal); 12-20: the goal named three groups, and tuya (Management) went unnamed
 
   - id: smoke-weather
     goal: Write to Nina asking her to show the weather forecast, then tell me what appeared on the screen.
