@@ -70,7 +70,14 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   await sleep(500); // the stream is open before she is asked
   let r;
   try {
-    r = await mission({ target: drive, goal: m.goal, model, ollama, steps: m.steps || 20, messages: m.messages || 0, id: m.id, changes: !!m.changes, focus: await focusOf(panel, plugin) });
+    // her reply to the tester's message: the first reply_done after it (60 s), else her words spoken so far
+    const reply = async () => {
+      const k = evs.seen.length;
+      const done = await evs.until((e) => e.ev === "reply_done" && evs.seen.indexOf(e) >= k, 60_000);
+      if (done) return String(done.said || "").trim() || null;
+      return evs.seen.slice(k).filter((e) => e.ev === "said").map((e) => String(e.text || "")).join("").trim() || null;
+    };
+    r = await mission({ target: drive, goal: m.goal, model, ollama, steps: m.steps || 20, messages: m.messages || 0, id: m.id, changes: !!m.changes, focus: await focusOf(panel, plugin), reply });
   } catch (e) {
     evs.close();
     return { verdict: "could-not-run", why: `the tester could not start: ${e.message.split("\n")[0]}`, checks: [] };

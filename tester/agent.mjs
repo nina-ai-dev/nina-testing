@@ -35,7 +35,7 @@ const CHAT = /^write to (nina|her)/i;
 const controls = (screen) => new Map([...String(screen).matchAll(/^\[(\d+)\] (\S+) "(.*)"$/gm)].map((m) => [Number(m[1]), { kind: m[2], name: m[3] }]));
 
 // TESTER_THINK=1 lets a thinking model think before each step (slower: qwen3.5 spent 300 s on two steps with it)
-export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "http://127.0.0.1:11434", steps = 20, id = "adhoc", changes = false, focus = "", messages = 0 }) {
+export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "http://127.0.0.1:11434", steps = 20, id = "adhoc", changes = false, focus = "", messages = 0, reply = null }) {
   const t = target === "pocket" || target.startsWith("pocket:") ? await pocket(target.split(":")[1]) : await chromium(target);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
   mkdirSync("reports/tester", { recursive: true });
@@ -70,7 +70,20 @@ export async function mission({ target, goal, model = "qwen3.5:9b", ollama = "ht
       if (no) { write({ ev: "refused", n, why: no }); return no; }
       const r = await t.evaluate(`__t.click(${Number(n)})`); await pause(800); return after(r, Number(n)); },
       { name: "click", description: "Click control number n of the latest screen.", schema: z.object({ n: z.number().int() }) }),
-    tool(async ({ n, text }) => { const no = refuse(n, true); if (no) { write({ ev: "refused", n, why: no }); return no; } typed++; const r = await t.evaluate(`__t.type(${Number(n)}, ${JSON.stringify(String(text))})`); await pause(4000); return after(r, null); },
+    tool(async ({ n, text }) => {
+      const no = refuse(n, true); if (no) { write({ ev: "refused", n, why: no }); return no; }
+      typed++;
+      // into her chat, with her events at hand (reply): her answer to this message, waited for and put first. Without
+      // it the tester answered 2-4 s after typing, before she had, and quoted an older reply from the transcript
+      // (claudia, 2026-12-20, kitchen-pantry runs 2 and 3)
+      const toHer = reply && CHAT.test(last.get(Number(n))?.name || "");
+      const wait = toHer ? reply() : null;
+      const r = await t.evaluate(`__t.type(${Number(n)}, ${JSON.stringify(String(text))})`);
+      if (!toHer) { await pause(4000); return after(r, null); }
+      const heard = await wait;
+      write({ ev: "heard", text: heard });
+      return after(`${r}\n${heard ? `HER ANSWER to your message: "${heard}"` : "She has not answered your message (60 s)."}`, null);
+    },
       { name: "type", description: "Type text into control n of the latest screen and press Enter.", schema: z.object({ n: z.number().int(), text: z.string() }) }),
   ];
   // numPredict: a reply's length capped (2026-12-20: with none, qwen3.5 wrote its final answer for 261 s)
