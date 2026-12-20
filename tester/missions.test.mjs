@@ -108,3 +108,11 @@ test("judge: her words while she is still speaking count as her reply (reply_don
   const m = ms.find((x) => x.id === "smoke-chat");
   assert.equal(judge(m, { ev: [{ ev: "said", text: "I keep" }, { ev: "said", text: " you company." }] }).verdict, "green");
 });
+
+test("judge: communication-contacts reads the WhatsApp book, not a contact named WhatsApp (nina-live fcd3616)", () => {
+  const m = ms.find((x) => x.id === "communication-contacts");
+  const said = { ev: "reply_done", said: "Two people in your WhatsApp contacts." };
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "contacts", args: { from: "whatsapp" }, result: "done: Ana, Ben" }, said] }).verdict, "green");
+  // CONTROL: the book's name read as a contact's (Pocket 193, 2026-12-20) is red
+  assert.equal(judge(m, { ev: [{ ev: "tool", name: "contacts", args: { name: "WhatsApp" }, result: "done: No contact named WhatsApp" }, said] }).verdict, "red");
+});
