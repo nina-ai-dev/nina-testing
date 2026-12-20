@@ -7,7 +7,7 @@ import YAML from "yaml";
 import { outcome } from "../plugins/sunny/_model.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "event", "answer", "installed", "no_restart"]);
+const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "event", "answer", "installed", "no_restart", "host_log", "no_host_log", "fake_log"]);
 // do/undo: her panel actions a mission may take by code, a fixed list (the phases design, approved 12-20): a plugin
 // switched off or on, never installed, removed or configured
 export const DO_ACTIONS = new Set(["plugin_disable", "plugin_enable"]);
@@ -26,7 +26,9 @@ export function load(file = join(HERE, "missions.yaml")) {
     if (!m.checks?.length) throw new Error(`${where}: no checks (a mission is judged by code, not by the model's words)`);
     for (const c of m.checks) {
       for (const k of Object.keys(c)) if (!CHECK_KEYS.has(k)) throw new Error(`${where}: unknown check key ${k}`);
-      for (const k of ["tool", "status", "no_tool", "said", "unsaid", "answer"]) if (c[k] != null) new RegExp(c[k], "i");
+      for (const k of ["tool", "status", "no_tool", "said", "unsaid", "answer", "host_log", "no_host_log"]) if (c[k] != null) new RegExp(c[k], "i");
+      if (c.fake_log != null && typeof c.fake_log !== "boolean") throw new Error(`${where}: fake_log is true or false`);
+      if ((c.host_log || c.no_host_log || c.fake_log != null) && !m.targets.every((t) => t === "host")) throw new Error(`${where}: host_log and fake_log read a harness on this machine: target host only`);
     }
     for (const k of ["steps", "messages"]) if (m[k] != null && !(Number.isInteger(m[k]) && m[k] > 0)) throw new Error(`${where}: ${k} must be a whole number`);
     if (m.reset != null && typeof m.reset !== "boolean") throw new Error(`${where}: reset is true or false`);
@@ -83,7 +85,9 @@ const unquoted = (s) => String(s || "").replace(/"[^"\n]*"|“[^”\n]*”|\u201
 const e_args = (e) => e.args || e.raw?.args || {};
 const argsMatch = (e, want) => Object.entries(want || {}).every(([k, v]) => re(v).test(String((e.args || e.raw?.args || {})[k] ?? "")));
 
-export function judge(m, { ev = [], installed = [], answer = "", restarted = false }) {
+// hostLog: the lines her harness log (TESTER_HOST_LOG) gained since before the mission's do (null: unreadable);
+// fakeLog: how many commands the invented unit (TESTER_FAKE_UNIT's /fake/log) gained (null: unreachable)
+export function judge(m, { ev = [], installed = [], answer = "", restarted = false, hostLog = null, fakeLog = null }) {
   const out = [];
   for (const c of m.checks) {
     if (c.tool) {
@@ -117,6 +121,17 @@ export function judge(m, { ev = [], installed = [], answer = "", restarted = fal
     }
     // her process kept from before the mission's do to its end (her event stream never broke: a restart ends it)
     if (c.no_restart) out.push({ check: "no restart", ok: !restarted, seen: restarted ? "her event stream ended: she restarted" : "the same process" });
+    // the device's own side (revisor 12-20: fakehome logs "her rules turned <entity> on" through her host log; the
+    // invented unit keeps every command at /fake/log): unread is the tester's failure, not hers
+    if (c.host_log || c.no_host_log) {
+      const want = c.host_log || c.no_host_log, hit = hostLog?.find((l) => re(want).test(l));
+      if (hostLog == null) out.push({ check: `${c.host_log ? "" : "no "}log ${want}`, ok: false, seen: "her harness log unread (TESTER_HOST_LOG)", tester: true });
+      else out.push({ check: `${c.host_log ? "" : "no "}log ${want}`, ok: c.host_log ? !!hit : !hit, seen: short(hit ?? `${hostLog.length} new lines, none matching`) });
+    }
+    if (c.fake_log != null) {
+      if (fakeLog == null) out.push({ check: `fake unit ${c.fake_log ? "commanded" : "not commanded"}`, ok: false, seen: "its /fake/log unreachable (TESTER_FAKE_UNIT)", tester: true });
+      else out.push({ check: `fake unit ${c.fake_log ? "commanded" : "not commanded"}`, ok: c.fake_log ? fakeLog > 0 : fakeLog === 0, seen: `${fakeLog} new commands` });
+    }
     if (c.answer) { const own = unquoted(answer); out.push({ check: `answer ${c.answer}`, ok: re(c.answer).test(own), seen: short(own) }); }
     if (c.installed) {
       const missing = installed.filter((n) => !new RegExp(`\\b${n.replace(/[-]/g, "[- ]?")}\\b`, "i").test(answer));

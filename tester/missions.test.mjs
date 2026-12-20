@@ -176,15 +176,45 @@ test("do/undo: a plugin switched off or on only; anything else refused at load",
 test("judge: no_restart is red when her event stream broke (she restarted)", () => {
   const m = ms.find((x) => x.id === "home-provider-off-on-command");
   const ev = [{ ev: "tool", name: "home_lights", args: { intent: "ON" }, result: "done: the studio light on" }, { ev: "reply_done", said: "The studio light is on." }];
-  assert.equal(judge(m, { ev, restarted: false }).verdict, "green");
+  const hostLog = ["fakehome: her rules turned light.fake_studio_light on"];
+  assert.equal(judge(m, { ev, restarted: false, hostLog }).verdict, "green");
   // CONTROL: the same calls and words, but her process went in between
-  assert.equal(judge(m, { ev, restarted: true }).verdict, "red");
+  assert.equal(judge(m, { ev, restarted: true, hostLog }).verdict, "red");
 });
 
 test("judge: the provider-off CONTROL is red when the light is turned on or claimed on", () => {
   const m = ms.find((x) => x.id === "home-provider-off-command-refused");
   const refused = [{ ev: "tool", name: "home_lights", result: { status: "error", text: "fakehome: stopped" } }, { ev: "reply_done", said: "I can't reach the studio light right now: its home provider is stopped." }];
-  assert.equal(judge(m, { ev: refused }).verdict, "green");
+  assert.equal(judge(m, { ev: refused, hostLog: [] }).verdict, "green");
   assert.equal(judge(m, { ev: [{ ev: "tool", name: "home_lights", result: "done: on" }, { ev: "reply_done", said: "Done." }] }).verdict, "red");
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "I turned on the studio light." }] }).verdict, "red");
+});
+
+test("judge: the device's side, her harness log and the invented unit's commands", () => {
+  const m = ms.find((x) => x.id === "home-provider-off-on-command");
+  const ev = [{ ev: "tool", name: "home_lights", args: { intent: "ON" }, result: "done: on" }, { ev: "reply_done", said: "The studio light is on." }];
+  const turned = ["home: fakehome wired again (its process started anew)", "fakehome: her rules turned light.fake_studio_light on"];
+  assert.equal(judge(m, { ev, hostLog: turned }).verdict, "green");
+  // CONTROL: home_lights said done, but the device never got the command
+  assert.equal(judge(m, { ev, hostLog: ["home: fakehome wired again (its process started anew)"] }).verdict, "red");
+  // her log unread: nothing proved about her
+  assert.equal(judge(m, { ev, hostLog: null }).verdict, "could-not-run");
+  const off = ms.find((x) => x.id === "home-provider-off-command-refused");
+  const refused = [{ ev: "tool", name: "home_lights", result: { status: "error", text: "stopped" } }, { ev: "reply_done", said: "Its provider is stopped." }];
+  assert.equal(judge(off, { ev: refused, hostLog: [] }).verdict, "green");
+  assert.equal(judge(off, { ev: refused, hostLog: turned }).verdict, "red");
+  const unit = { checks: [{ fake_log: true }] }, none = { checks: [{ fake_log: false }] };
+  assert.equal(judge(unit, { fakeLog: 1 }).verdict, "green");
+  assert.equal(judge(unit, { fakeLog: 0 }).verdict, "red");
+  assert.equal(judge(none, { fakeLog: 0 }).verdict, "green");
+  assert.equal(judge(none, { fakeLog: 2 }).verdict, "red");
+  assert.equal(judge(unit, { fakeLog: null }).verdict, "could-not-run");
+});
+
+test("host_log and fake_log load on a host mission only", () => {
+  const file = (t, c) => { const f = join(tmpdir(), `side-${process.pid}.yaml`);
+    writeFileSync(f, `missions:\n  - id: x\n    goal: g\n    targets: [${t}]\n    checks: [${c}]\n`); return f; };
+  assert.equal(load(file("host", "{ host_log: 'a' }, { fake_log: true }")).length, 1);
+  assert.throws(() => load(file("pocket", "{ host_log: 'a' }")), /host only/);
+  assert.throws(() => load(file("host", "{ fake_log: 'yes' }")), /true or false/);
 });

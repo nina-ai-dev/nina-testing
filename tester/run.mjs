@@ -76,6 +76,24 @@ async function focusOf(panel, plugin) {
   return p ? `This test is about the plugin "${plugin}"${p.description ? `: ${String(p.description).slice(0, 300)}` : ""}.` : "";
 }
 
+// the device's side on the host harness, before and after (revisor 12-20): her log's new lines (TESTER_HOST_LOG, the
+// harness's nina.log) and the invented unit's new commands (TESTER_FAKE_UNIT, a 127.0.0.1 address only: its /fake/log)
+async function deviceSide() {
+  const { statSync, openSync, readSync, closeSync } = await import("node:fs");
+  const file = process.env.TESTER_HOST_LOG || "", unit = (process.env.TESTER_FAKE_UNIT || "").replace(/\/$/, "");
+  const size = () => { try { return statSync(file).size; } catch { return null; } };
+  const local = /^http:\/\/127\.0\.0\.1:\d+$/.test(unit);
+  const count = async () => { if (!local) return null; try { const r = await fetch(`${unit}/fake/log`, { signal: AbortSignal.timeout(5000) }); return r.ok ? (await r.text()).split("\n").filter(Boolean).length : null; } catch { return null; } };
+  const at = file ? size() : null, n0 = await count();
+  return { since: async () => {
+    let hostLog = null;
+    const now = at == null ? null : size();
+    if (now != null && now >= at) { const fd = openSync(file, "r"), b = Buffer.alloc(Math.min(now - at, 4 << 20)); readSync(fd, b, 0, b.length, at); closeSync(fd); hostLog = b.toString("utf8").split("\n").filter(Boolean); }
+    const n1 = n0 == null ? null : await count();
+    return { hostLog, fakeLog: n1 == null ? null : n1 - n0 };
+  } };
+}
+
 // one run of a mission; {verdict, checks, why?, answer, log, seconds, error?}
 export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   const { panel, drive } = where(target);
@@ -100,6 +118,7 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   // do: her panel's actions by code (a plugin switched off or on: DO_ACTIONS), watched from before the first by one
   // event stream kept to the end, so a restart anywhere in the mission is seen (no_restart)
   const life = panel.events(); await sleep(300);
+  const side = target === "host" ? await deviceSide() : null; // the device's side, read before the do
   const undo = async () => { for (const d of m.undo) await panel.act(d.action, d.arg).catch(() => {}); };
   for (const d of m.do) {
     const r = await panel.act(d.action, d.arg).catch((e) => ({ error: e.message }));
@@ -129,9 +148,9 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
   await sleep(2000);
   const busy = () => { const st = evs.seen.filter((e) => "replying" in e || "speaking" in e).at(-1); return !st || st.replying || st.speaking || st.pending > 0; };
   for (const end = Date.now() + 60_000; busy() && Date.now() < end; ) await sleep(1000);
-  const again = () => judge(m, { ev: evs.seen, installed, answer: r.answer || "", restarted: life.ended });
-  let j = again();
-  for (const end = Date.now() + 30_000; j.verdict !== "green" && Date.now() < end; await sleep(2000)) j = again();
+  const again = async () => judge(m, { ev: evs.seen, installed, answer: r.answer || "", restarted: life.ended, ...(side ? await side.since() : {}) });
+  let j = await again();
+  for (const end = Date.now() + 30_000; j.verdict !== "green" && Date.now() < end; await sleep(2000)) j = await again();
   for (const line of m.cleanup) {
     const k = evs.seen.length;
     await panel.act("type", line);

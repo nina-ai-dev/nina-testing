@@ -15,6 +15,10 @@
 #               unsaid: RE         CONTROL: no reply of hers says it (what she must not know)
 #               event: {ev: RE, FIELD: value}   an event of hers with these fields (her log, not her words)
 #               no_restart: true      her process kept from before the do to the end (her event stream never broke)
+#               host_log / no_host_log: RE   a line her harness log gained since before the do (TESTER_HOST_LOG:
+#                                     its nina.log; fakehome logs "her rules turned ENTITY on" there), or none; host only
+#               fake_log: true|false  the invented unit (TESTER_FAKE_UNIT, a 127.0.0.1 address: its /fake/log) was given a
+#                                     command since before the do, or none; host only. Unread: could-not-run
 #               answer: RE         the tester's own answer says it
 #               installed: true    the tester's answer names every plugin installed on the target
 #             blocked: RE          her reply or a call's text says the target cannot do it here (no account, no key):
@@ -282,7 +286,7 @@ missions:
     targets: [host]
     messages: 1
     do: [{ action: plugin_disable, arg: fakehome }, { action: plugin_enable, arg: fakehome }]
-    checks: [{ tool: '^home_lights$' }, { no_restart: true }, { said: '\w' }]
+    checks: [{ tool: '^home_lights$' }, { host_log: 'fakehome: her rules turned light\.fake_studio_light on' }, { no_restart: true }, { said: '\w' }]
     cleanup: [Turn off the studio light.]
     undo: [{ action: plugin_enable, arg: fakehome }]   # if the enable in do was refused, fakehome is not left off
     source: revisor 12-20 (provider off and on without a restart; nina-live remotehome.go:311 rewire on onReady)
@@ -294,6 +298,6 @@ missions:
     targets: [host]
     messages: 1
     do: [{ action: plugin_disable, arg: fakehome }]
-    checks: [{ no_tool: '^home_lights$' }, { unsaid: '\b(turned|switched) (it |the (studio )?light )?on\b|\b(it|the (studio )?light) is (now )?on\b' }, { no_restart: true }]
+    checks: [{ no_tool: '^home_lights$' }, { no_host_log: 'fakehome: her rules turned light\.fake_studio_light on' }, { unsaid: '\b(turned|switched) (it |the (studio )?light )?on\b|\b(it|the (studio )?light) is (now )?on\b' }, { no_restart: true }]
     undo: [{ action: plugin_enable, arg: fakehome }]
     source: revisor 12-20, the CONTROL of home-provider-off-on-command
