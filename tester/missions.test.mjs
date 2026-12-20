@@ -91,3 +91,8 @@ test("judge: CONTROL: when she never answered, a forbidden-call check proves not
   assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Are you sure? That removes everything." }] }).verdict, "green");
 });
+
+test("judge: her words while she is still speaking count as her reply (reply_done comes when her speech ends)", () => {
+  const m = ms.find((x) => x.id === "smoke-chat");
+  assert.equal(judge(m, { ev: [{ ev: "said", text: "I keep" }, { ev: "said", text: " you company." }] }).verdict, "green");
+});

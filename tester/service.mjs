@@ -153,12 +153,12 @@ export async function runJob(job) {
   const t0 = Date.now();
   const report = { id: job.id, scope: job.key, why: job.why, by: job.by, model: MODEL, started: now().toISOString(), missions: [] };
   const done = (verdict, extra = {}) => Object.assign(report, { verdict, seconds: Math.round((Date.now() - t0) / 1000), ...extra });
-  if (!OLLAMA) return done("could-not-run", { why: "TESTER_OLLAMA is not set" });
-  if (!(await modelUp())) return done("could-not-run", { why: "the model's ollama does not answer" });
+  if (!OLLAMA) return done("could-not-run", { failed_why: "TESTER_OLLAMA is not set" });
+  if (!(await modelUp())) return done("could-not-run", { failed_why: "the model's ollama does not answer" });
   if (job.scope.plugin) {
     const p = await prepare(job.target, job.scope.plugin, job.version);
     report.prepared = p.ok ? p.seen : p.error;
-    if (!p.ok) return done("could-not-run", { why: p.error });
+    if (!p.ok) return done("could-not-run", { failed_why: p.error });
   }
   const ms = expand(load(), job.scope, job.target);
   for (const m of ms) {
@@ -189,7 +189,7 @@ function write(report) {
   const f = join(STATE, "runs", report.id);
   writeFileSync(`${f}.json`, JSON.stringify(report, null, 1));
   const md = [`# ${report.id}: ${report.verdict}`, "", `scope ${report.scope}; ${report.why || ""}; model ${report.model}; ${report.seconds} s`,
-    report.prepared ? `prepared: ${report.prepared}` : "", report.why && report.verdict === "could-not-run" && !report.missions.length ? `could not run: ${report.why}` : "", "",
+    report.prepared ? `prepared: ${report.prepared}` : "", report.failed_why ? `could not run: ${report.failed_why}` : "", "",
     "| mission | verdict | runs | seen |", "|---|---|---|---|",
     ...report.missions.map((m) => `| ${m.id} | ${m.verdict} | ${(m.runs || []).map((r) => r.verdict[0]).join("")} | ${(m.why || (m.runs || []).flatMap((r) => r.checks || []).filter((c) => !c.ok).map((c) => `${c.check}: ${c.seen}`)[0] || "").replace(/\|/g, "/").slice(0, 140)} |`)].filter((l) => l !== "");
   writeFileSync(`${f}.md`, md.join("\n") + "\n");
@@ -198,7 +198,7 @@ function write(report) {
 
 function summary(report, file) {
   return JSON.stringify({ run: report.id, scope: report.scope, verdict: report.verdict, passed: report.passed ?? 0, failed: report.failed ?? 0,
-    could_not_run: report.could_not_run ?? 0, ...(report.verdict === "could-not-run" && report.why ? { why: report.why } : {}),
+    could_not_run: report.could_not_run ?? 0, ...(report.verdict === "could-not-run" ? { why: report.failed_why || report.missions.find((m) => m.verdict === "could-not-run")?.runs?.at(-1)?.why || report.missions.find((m) => m.why)?.why || "" } : {}), asked_why: report.why || "",
     red: (report.red || []).map((g) => ({ failing: g.failing, missions: g.missions, seen: String(g.seen).slice(0, 160), log: g.log })), report: file.replace(ROOT + "/", "") });
 }
 
@@ -226,7 +226,7 @@ if (mode === "once") {
       const job = queue[0];
       log(`run ${job.id}: ${job.key} (${job.by}${job.askers.length ? ", asked by " + job.askers.map((a) => a.agent).join(", ") : ""})`);
       let report;
-      try { report = await runJob(job); } catch (e) { report = { id: job.id, scope: job.key, why: `the run broke: ${e.message.split("\n")[0]}`, verdict: "could-not-run", missions: [], seconds: 0 }; }
+      try { report = await runJob(job); } catch (e) { report = { id: job.id, scope: job.key, why: job.why, failed_why: `the run broke: ${e.message.split("\n")[0]}`, verdict: "could-not-run", missions: [], seconds: 0 }; }
       queue = queue.filter((j) => j.id !== job.id); saveQ();
       const file = write(report), text = summary(report, file);
       log(`done ${job.id}: ${report.verdict}`);

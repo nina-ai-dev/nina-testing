@@ -75,9 +75,16 @@ export async function runOnce(m, target, { model, ollama, plugin } = {}) {
     evs.close();
     return { verdict: "could-not-run", why: `the tester could not start: ${e.message.split("\n")[0]}`, checks: [] };
   }
-  // her task may still be at work after the tester's last word: judged again for up to 30 s, until it holds
-  let j = judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
-  for (const end = Date.now() + 30_000; j.verdict === "red" && Date.now() < end; await sleep(2000)) j = judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
+  // she may still be at work after the tester's last word (speaking her reply: reply_done comes after it; her task's
+  // calls): judged once she is quiet (her status: not replying, not speaking, nothing pending; 60 s at most), then
+  // again for up to 30 s until it holds. Judged at once, a run where she was still speaking read as "she never
+  // answered", and a forbidden call her task makes later would pass (2026-12-20)
+  await sleep(2000);
+  const busy = () => { const st = evs.seen.filter((e) => "replying" in e || "speaking" in e).at(-1); return !st || st.replying || st.speaking || st.pending > 0; };
+  for (const end = Date.now() + 60_000; busy() && Date.now() < end; ) await sleep(1000);
+  const again = () => judge(m, { ev: evs.seen, installed, answer: r.answer || "" });
+  let j = again();
+  for (const end = Date.now() + 30_000; j.verdict !== "green" && Date.now() < end; await sleep(2000)) j = again();
   for (const line of m.cleanup) {
     const k = evs.seen.length;
     await panel.act("type", line);

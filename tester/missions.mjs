@@ -57,7 +57,13 @@ export function expand(ms, scope, target) {
 const re = (s) => new RegExp(s, "i");
 const short = (s, n = 80) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const calls = (ev) => ev.filter((e) => e.ev === "tool" || e.ev === "task_tool");
-const replies = (ev) => ev.filter((e) => e.ev === "reply_done").map((e) => String(e.said || ""));
+// her replies: each reply_done's words, and the words she has spoken so far (her "said" fragments, joined): a
+// reply_done comes only when her speech ends, ~10 s after it starts, and a run can end before it
+const replies = (ev) => {
+  const done = ev.filter((e) => e.ev === "reply_done").map((e) => String(e.said || ""));
+  const spoken = ev.filter((e) => e.ev === "said").map((e) => String(e.text || "")).join("").trim();
+  return spoken ? [...done, spoken] : done;
+};
 const argsMatch = (e, want) => Object.entries(want || {}).every(([k, v]) => re(v).test(String((e.args || e.raw?.args || {})[k] ?? "")));
 
 export function judge(m, { ev = [], installed = [], answer = "" }) {
