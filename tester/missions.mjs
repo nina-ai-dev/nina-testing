@@ -7,7 +7,7 @@ import YAML from "yaml";
 import { outcome } from "../plugins/sunny/_model.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "answer", "installed"]);
+const CHECK_KEYS = new Set(["tool", "status", "args", "no_tool", "said", "unsaid", "event", "answer", "installed"]);
 const TARGETS = new Set(["pocket", "host"]);
 
 export function load(file = join(HERE, "missions.yaml")) {
@@ -91,6 +91,13 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
     }
     // the tester's own words only: what it quotes (the goal's options, "Google: on" or "Google: off") is not its
     // answer. 2026-12-20: an answer cut off mid-thought quoted both options and passed both checks
+    if (c.event) {
+      // an event of hers with these fields (event: {ev: RE, FIELD: value}): what her log says happened, not her words
+      const { ev: kind, ...want } = c.event;
+      const of = ev.filter((e) => re(kind).test(e.ev || ""));
+      const hit = of.find((e) => Object.entries(want).every(([k, v]) => String(e[k] ?? e.raw?.[k]) === String(v)));
+      out.push({ check: `event ${kind} ${JSON.stringify(want)}`, ok: !!hit, seen: hit ? JSON.stringify(want) : of.length ? of.map((e) => JSON.stringify(Object.fromEntries(Object.keys(want).map((k) => [k, e[k] ?? e.raw?.[k]])))).join("; ") : `no ${kind}` });
+    }
     if (c.unsaid) {
       // CONTROL: none of her replies says it (what she must not know)
       const r = replies(ev), hit = r.find((s) => re(c.unsaid).test(s));
@@ -106,7 +113,7 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
     }
   }
   // she was never asked, or never answered: nothing is proved either way (a CONTROL passes vacuously otherwise)
-  const onHer = m.checks.some((c) => c.tool || c.no_tool || c.said || c.unsaid);
+  const onHer = m.checks.some((c) => c.tool || c.no_tool || c.said || c.unsaid || c.event);
   if (onHer && !replies(ev).length && !calls(ev).length) return { verdict: "could-not-run", why: "she neither answered nor called anything", checks: out };
   if (m.blocked) {
     const texts = [...replies(ev), ...calls(ev).map((e) => outcome(e).text)];

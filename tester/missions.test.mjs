@@ -143,11 +143,17 @@ test("judge: an answer check reads the tester's own words, not what it quotes fr
   assert.equal(judge(m, { answer: "Google: on\nUninstall: yes" }).verdict, "red");
 });
 
-test("judge: unsaid is green only when no reply of hers says it (a reset conversation forgets the scarf)", () => {
+test("judge: an event check reads her log (a reset's next connect is resumed:false), not her words", () => {
   const m = ms.find((x) => x.id === "new-conversation-forgets");
+  const said = { ev: "reply_done", said: "You said you are wearing an ochre scarf." };
+  assert.equal(judge(m, { ev: [{ ev: "voice_connected", resumed: false }, said] }).verdict, "green");
+  // CONTROL: the connect after the reset resumed the old conversation (Pocket 204, 12-20)
+  assert.equal(judge(m, { ev: [{ ev: "voice_connected", resumed: true }, said] }).verdict, "red");
+});
+
+test("judge: unsaid is green only when no reply of hers says it", () => {
+  const m = { checks: [{ unsaid: "ochre" }] };
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "You did not tell me about a scarf." }] }).verdict, "green");
-  // CONTROL: she still knows it
   assert.equal(judge(m, { ev: [{ ev: "reply_done", said: "Your ochre scarf." }] }).verdict, "red");
-  // nothing of hers: proves nothing
   assert.equal(judge(m, { ev: [] }).verdict, "could-not-run");
 });
