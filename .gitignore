@@ -10,3 +10,4 @@ lab/whatsapp/runs/
 # the release check's stage output (local)
 reports/release/*.log
 reports/.harness-*.log
+reports/tester/

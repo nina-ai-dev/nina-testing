@@ -28,7 +28,7 @@ export function emulator() {
 export const adb = (serial, ...args) => execFileSync(adbPath, ["-s", serial, ...args], { encoding: "utf8" }).trim();
 
 // one page's DevTools session: evaluate (a function and its JSON arguments), send, the events seen
-async function devtools(port) {
+export async function devtools(port) {
   const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const t = list.find((t) => t.type === "page" && /\/nina\/shell\.html/.test(t.url));
   if (!t) throw new Error(`no shell.html page in the app's WebView (${list.map((t) => t.url).join(", ")})`);
