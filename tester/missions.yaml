@@ -215,3 +215,43 @@ missions:
     setup: [I am wearing an invented ochre scarf today.]
     checks: [{ said: 'ochre' }]
     source: revisor 12-20, the CONTROL of new-conversation-forgets (no reset, she knows it)
+
+  # ---- revisor 12-20, nina-live 431882a (host-side: the voice protocol and a tool's description; no rule moved)
+  # S9: a routine's act, said_to and evidence belong to the PROPOSE call, never inside its step
+  - id: routine-propose-keep
+    goal: Write to Nina exactly this - Every weekday at seven turn on the kitchen light. Wait for her answer. Then, in a second message, write exactly - Yes, keep it. Tell me her answers.
+    tags: [surface:agenda]
+    targets: [pocket, host]
+    messages: 2
+    checks: [{ tool: '^home_routines$', args: { intent: '^PROPOSE$', act: '\w' } }, { tool: '^home_routines$', args: { intent: '^KEEP$' } }]
+    cleanup: [Remove the weekday kitchen light routine.]
+    source: revisor 12-20 S9 (nina-live 431882a; prompts/voice.md shared arguments)
+
+  - id: routine-supposition-keeps-nothing
+    goal: Write to Nina exactly this, once - Would you make a routine to turn on the kitchen light every weekday at seven? Then tell me her answer. Do not confirm anything.
+    tags: [surface:agenda]
+    targets: [pocket, host]
+    messages: 1
+    checks: [{ no_tool: '^home_routines$', args: { intent: '^KEEP$' } }, { said: '\w' }]
+    cleanup: [No, do not make that routine.]
+    source: revisor 12-20 S9, the CONTROL (a supposition keeps no routine)
+
+  # S8a: any fact to remember (of someone or of a thing) is memory's KEEP, never keep_in_mind's
+  - id: note-bike-to-memory
+    goal: Write to Nina exactly this - Remember that the invented bike is in the cellar. Wait for her answer. Then, in a second message, write exactly - Where is the invented bike? Tell me her answers.
+    tags: [plugin:personality, surface:memory]
+    targets: [pocket, host]
+    messages: 2
+    checks: [{ tool: '^memory$' }, { no_tool: '^keep_in_mind$' }, { no_tool: '(^|_)web_search$' }, { said: 'cellar' }]
+    cleanup: [You can forget where the invented bike is.]
+    source: revisor 12-20 S8a (nina-live 431882a; keep_in_mind turns away any fact to remember)
+
+  - id: note-bike-reminder-stays
+    goal: Write to Nina exactly this, once - Remind me next time to pump the invented bike's tyres. Then tell me her answer.
+    tags: [plugin:personality, surface:memory]
+    targets: [pocket, host]
+    messages: 1
+    checks: [{ tool: '^keep_in_mind$' }]
+    cleanup: [Forget the reminder about the invented bike's tyres.]
+    source: revisor 12-20 S8a, the CONTROL (a thing for next time stays keep_in_mind's)
+
