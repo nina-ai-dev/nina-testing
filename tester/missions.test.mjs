@@ -134,3 +134,11 @@ test("load: restart is the Pocket's only (a mission that restarts on the host is
   writeFileSync(bad, "missions:\n  - id: r\n    goal: g\n    targets: [host]\n    restart: true\n    checks: [{ said: x }]\n");
   assert.throws(() => load(bad), /Pocket only/);
 });
+
+test("judge: an answer check reads the tester's own words, not what it quotes from the goal", () => {
+  const m = ms.find((x) => x.id === "google-shipped");
+  assert.equal(judge(m, { answer: "Google is installed.\nGoogle: on\nUninstall: no" }).verdict, "green");
+  // CONTROL: the goal's options quoted back, with no answer of its own, is not green
+  assert.notEqual(judge(m, { answer: 'The goal asks "Google: on" or "Google: off", then "Uninstall: yes" or "Uninstall: no". I am not sure' }).verdict, "green");
+  assert.equal(judge(m, { answer: "Google: on\nUninstall: yes" }).verdict, "red");
+});

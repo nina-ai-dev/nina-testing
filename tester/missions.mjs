@@ -66,6 +66,7 @@ const replies = (ev) => {
   const spoken = ev.filter((e) => e.ev === "said").map((e) => String(e.text || "")).join("").trim();
   return spoken ? [...done, spoken] : done;
 };
+const unquoted = (s) => String(s || "").replace(/"[^"\n]*"|“[^”\n]*”|\u2018[^\u2019\n]*\u2019/g, " ");
 const e_args = (e) => e.args || e.raw?.args || {};
 const argsMatch = (e, want) => Object.entries(want || {}).every(([k, v]) => re(v).test(String((e.args || e.raw?.args || {})[k] ?? "")));
 
@@ -87,7 +88,9 @@ export function judge(m, { ev = [], installed = [], answer = "" }) {
       const r = replies(ev), hit = r.find((s) => re(c.said).test(s));
       out.push({ check: `said ${c.said}`, ok: hit != null, seen: short(hit ?? (r.at(-1) || "no reply")) });
     }
-    if (c.answer) out.push({ check: `answer ${c.answer}`, ok: re(c.answer).test(answer), seen: short(answer) });
+    // the tester's own words only: what it quotes (the goal's options, "Google: on" or "Google: off") is not its
+    // answer. 2026-12-20: an answer cut off mid-thought quoted both options and passed both checks
+    if (c.answer) { const own = unquoted(answer); out.push({ check: `answer ${c.answer}`, ok: re(c.answer).test(own), seen: short(own) }); }
     if (c.installed) {
       const missing = installed.filter((n) => !new RegExp(`\\b${n.replace(/[-]/g, "[- ]?")}\\b`, "i").test(answer));
       // none named: the tester never found the list (its failure, not hers); some missing: her list may lack them
