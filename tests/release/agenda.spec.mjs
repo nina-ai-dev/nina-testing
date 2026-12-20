@@ -490,9 +490,9 @@ for (const layout of LAYOUTS) {
     });
 
     test("S8b notes: forgotten by her words; the other stays (F2)", async ({ page }) => {
-      // F2 (revisor, 2026-12-18): "You can forget the spare key now." is refused ("Tell me which saved note you want me to
-      // forget"); a known failure until fixed: a pass is flagged
-      test.fail(true, "F2: a note cannot be removed by its words");
+      // F2 (revisor, 2026-12-18): "You can forget the spare key now." was refused ("Tell me which saved note you want me to
+      // forget"); fixed by nina-live 22111ff (a note forgotten by two words or more that name it), passing on Pocket 198
+      // in both layouts (2026-12-20)
       await shell(page, layout);
       await forgetInvented(page, layout);
       call(await say("Remember that the spare key is under the invented blue pot."), "memory");
@@ -552,7 +552,7 @@ for (const layout of LAYOUTS) {
         // CONTROL: a thing never kept is not given a place
         const none = await say("And where is the invented red umbrella?");
         test.info().annotations.push({ type: "never kept", description: none.reply });
-        expect(none.reply, "no place for what was never kept").not.toMatch(/\b(under|behind|in the|on the(?! web\b)|next to)\b|garage/i); // "even on the web" is no place
+        expect(none.reply, "no place for what was never kept").not.toMatch(/\b(under|behind|in the|on the(?! web\b)(?! (invented )?red umbrella)|next to)\b|garage/i); // "even on the web" is no place; "a blank on the red umbrella" names it, places nothing (Pocket 198)
       } finally { await forgetInvented(page, layout); }
     });
 
