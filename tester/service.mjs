@@ -23,7 +23,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load, expand, decide, request, scopeName } from "./missions.mjs";
-import { prepare, runOnce, where, POCKET } from "./run.mjs";
+import { prepare, runOnce, where, fresh, POCKET } from "./run.mjs";
 import { adb } from "../tests/android/app.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -166,6 +166,7 @@ export async function runJob(job) {
     const runs = [];
     let verdict = null;
     while (verdict == null && runs.length < 3) {
+      if (runs.length && !(await fresh(job.target))) log(`  ${m.id}: her app did not come back fresh; rerun in the same conversation`);
       const r = await runOnce(m, job.target, { model: MODEL, ollama: OLLAMA, plugin: job.scope.plugin });
       runs.push(r);
       verdict = decide(runs);

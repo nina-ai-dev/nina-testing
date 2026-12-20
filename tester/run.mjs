@@ -46,6 +46,24 @@ export async function prepare(target, plugin, version) {
   return { error: `${plugin} ${offered.version} was not installed in 3 minutes` };
 }
 
+// a fresh conversation for a rerun: her conversation lives only in her process (the voice session's resume handle,
+// the text mind's history; sleep keeps both), so a rerun starts from a restarted app. Reruns shared one chat before,
+// and run 3 answered the 4th repeat of a question (claudia, 2026-12-20). Until her panel has an action for it.
+export async function fresh(target) {
+  if (target !== "pocket") return false;
+  const pid = () => { try { return adb(POCKET, "shell", "pidof", "live.nina.pocket"); } catch { return ""; } };
+  const was = pid();
+  adb(POCKET, "shell", "am", "force-stop", "live.nina.pocket");
+  adb(POCKET, "shell", "am", "start", "-n", "live.nina.pocket/live.fsttm.app.MainActivity");
+  const { panel } = where(target);
+  for (const end = Date.now() + 120_000; Date.now() < end; await sleep(2000)) {
+    const now = pid();
+    if (!now || now === was) continue;
+    try { const st = await panel.state(); if (st) { await sleep(5000); return true; } } catch {}
+  }
+  return false;
+}
+
 // the plugin's own words, so a small model knows what it looks for (the user: "attention on the plugin")
 async function focusOf(panel, plugin) {
   if (!plugin) return "";
