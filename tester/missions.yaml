@@ -39,7 +39,7 @@ missions:
     steps: 30
     targets: [pocket, host]
     checks: [{ installed: true }]
-    source: tester step 1 (the plugins goal); 12-20: the goal named three groups, and tuya (Management) went unnamed
+    source: tester step 1 (the plugins goal); 12-20, the goal named three groups, and tuya (Management) went unnamed
 
   - id: smoke-weather
     goal: Write to Nina asking her to show the weather forecast, then tell me what appeared on the screen.
