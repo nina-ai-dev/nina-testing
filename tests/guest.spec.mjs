@@ -1,6 +1,6 @@
 // guest.spec: a tool's card over her face (the radio, a search's) in each layout, and its glyph when the layout turns.
 // The user, 2026-12-09: on a landscape window shown upright the radio's card sat in a narrow strip over her; when she
-// turned, the radio's glyph went; a search's glyph ("news") opened nothing beside her pages.
+// turned, the radio's glyph went; a search's glyph ("news", "info" since nina-kiosk 1930649) opened nothing beside her pages.
 import { test, expect } from "./nina.mjs";
 
 const card = (page) => page.evaluate(() => {
@@ -39,10 +39,10 @@ test.describe("a landscape window, her screen alone", () => {
     await nina.open("remote&landscape");
     await nina.sideReady();
     panel.emit({ ev: "tool", name: "web_search", args: { q: "news" }, result: { status: "ok", text: "Three things happened today." } });
-    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("news");
-    await tap(page, "news");
+    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("info");
+    await tap(page, "info");
     const c = await card(page);
-    expect(c.open).toBe("News");
+    expect(c.open).toBe("Info");
     expect([c.left, c.right]).toEqual([12, 12]);
   });
 });
@@ -84,16 +84,16 @@ test.describe("a desktop window, her pages beside her", () => {
     await nina.connected();
     const long = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of what the search found.`).join(" ");
     panel.emit({ ev: "tool", name: "web_search", args: { q: "news" }, result: { status: "ok", text: long } });
-    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("Info");
     const body = await page.evaluate(() => { const b = document.querySelector("nina-card").shadowRoot.querySelector(".gbody");
       return { over: b.scrollHeight > b.clientHeight + 4, scrolls: getComputedStyle(b).overflowY }; });
     expect(body).toEqual({ over: true, scrolls: "auto" });
     await page.evaluate(() => document.querySelector("nina-card").guestMin());
-    expect(await glyphs(page)).toContain("news");
+    expect(await glyphs(page)).toContain("info");
     await page.clock.runFor(9 * 60000);
-    expect(await glyphs(page)).toContain("news");
+    expect(await glyphs(page)).toContain("info");
     await page.clock.runFor(2 * 60000);
-    await expect.poll(() => glyphs(page)).not.toContain("news");
+    await expect.poll(() => glyphs(page)).not.toContain("info");
   });
 });
 
@@ -122,27 +122,27 @@ test.describe("a glyph's tap, beside her pages", () => {
     expect((await card(page)).open).toBe(null); // her page shows it: nothing over her face
   });
 
-  test("news (no page of hers): its card; its glyph again: docked; again: open", async ({ page, nina, panel }) => {
+  test("info (no page of hers): its card; its glyph again: docked; again: open", async ({ page, nina, panel }) => {
     await nina.open("landscape");
     await nina.sideReady();
     search(panel);
-    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("news");
-    await press(page, "news");
-    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
-    await press(page, "news");
+    await expect.poll(() => card(page).then((c) => c.tabs)).toContain("info");
+    await press(page, "info");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("Info");
+    await press(page, "info");
     await expect.poll(() => card(page).then((c) => c.open)).toBe(null);
-    await press(page, "news");
-    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    await press(page, "info");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("Info");
   });
 
-  test("the news card open, the weather's glyph: the card docks, the weather's page and card are seen", async ({ page, nina, panel }) => {
+  test("the info card open, the weather's glyph: the card docks, the weather's page and card are seen", async ({ page, nina, panel }) => {
     await nina.open("landscape");
     await nina.sideReady();
     panel.emit({ ev: "tool", name: "weather", args: {}, result: { status: "done", text: "Sunny." } });
     search(panel);
-    await expect.poll(() => card(page).then((c) => c.tabs.sort().join())).toBe("news,weather");
-    await press(page, "news");
-    await expect.poll(() => card(page).then((c) => c.open)).toBe("News");
+    await expect.poll(() => card(page).then((c) => c.tabs.sort().join())).toBe("info,weather");
+    await press(page, "info");
+    await expect.poll(() => card(page).then((c) => c.open)).toBe("Info");
     await press(page, "weather");
     await expect.poll(() => card(page).then((c) => [c.open, c.side])).toEqual([null, "weather"]);
     expect((await pointed(nina)).length).toBe(1);
