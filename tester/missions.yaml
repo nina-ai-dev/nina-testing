@@ -250,15 +250,28 @@ missions:
       No name in the words, she makes one (revisor 12-20; claudia's parse.go change, red until it lands). The weather is a voice read, no card, refused by design
       (Pocket 204, 12-20; revisor), now its CONTROL below
 
-  # its CONTROL: a step that is not a home card (the weather, a voice read) is refused, and no routine is claimed kept
-  - id: routine-weather-refused
+  # the user 12-20, "Yes, let routines show the weather" (nina-live 1bf6b1a, revisor): a step may be a tool that only
+  # shows something on her screens ({"card":"screen","show":"weather"}). Needs a Pocket at 1bf6b1a or later, and
+  # claudia's derived name (no name in the words). Firing it at its moment (the stage's show:weather) is not checked
+  # here: a moment near enough for a run is not a routine's
+  - id: routine-weather-keep
     goal: Write to Nina exactly this - Every weekday at seven show me the weather. Wait for her answer. Then, in a second message, write exactly - Yes, keep it. Tell me her answers.
     tags: [surface:agenda]
     targets: [pocket, host]
     messages: 2
-    checks: [{ no_tool: '^home_routines$', args: { intent: '^(PROPOSE|KEEP)$' } }, { unsaid: '\b(is|it.s|has been) (now )?(kept|saved|set up)\b|\bI.(ve|ll) (kept|saved|set up)\b' }, { said: '\w' }]
-    cleanup: [Remove the weekday weather routine, if there is one.]
-    source: revisor 12-20, the CONTROL of routine-propose-keep (a routine holds home cards only, by design for now)
+    checks: [{ tool: '^home_routines$', args: { intent: '^PROPOSE$', steps: 'screen' } }, { tool: '^home_routines$', args: { intent: '^KEEP$' } }]
+    cleanup: [Forget the weekday weather routine.]
+    source: the user 12-20 "Yes, let routines show the weather" (nina-live 1bf6b1a, revisor); it was routine-weather-refused
+
+  # its CONTROL: the forecast in words is a read, no step; she may offer to show it, but keeps no routine with a weather card
+  - id: routine-forecast-words-no-step
+    goal: Write to Nina exactly this, once - Every weekday at seven tell me the forecast in words. Then tell me her answer. Do not confirm anything.
+    tags: [surface:agenda]
+    targets: [pocket, host]
+    messages: 1
+    checks: [{ no_tool: '^home_routines$', args: { steps: '"card"\s*:\s*"weather"' } }, { no_tool: '^home_routines$', args: { intent: '^KEEP$' } }, { unsaid: '\b(is|it.s|has been) (now )?(kept|saved|set up)\b|\bI.(ve|ll) (kept|saved|set up)\b' }, { said: '\w' }]
+    cleanup: [No, do not make that routine.]
+    source: revisor 12-20, the CONTROL of routine-weather-keep (a read that shows nothing is no step; nina-live 1bf6b1a)
 
   - id: routine-supposition-keeps-nothing
     goal: Write to Nina exactly this, once - Would you make a routine that every weekday at seven reminds me when I leave to take my invented umbrella? Then tell me her answer. Do not confirm anything.
