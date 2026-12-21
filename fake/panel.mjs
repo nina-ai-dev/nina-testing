@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { paths, pluginWeb } from "./paths.mjs";
+import { maker } from "./guests.mjs";
 import { WebSocketServer } from "ws";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -96,6 +97,7 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
     const g = web && path.join(web, "..", "plugin", "testdata", "card.golden.json");
     if (g && fs.existsSync(g)) panel.emit({ ev: "plugin", plugin: c.plugin, event: "ui_card", ...JSON.parse(fs.readFileSync(g, "utf8")) });
   };
+  const cards = maker((f) => setTimeout(() => panel.screenSet(f), 0));
   const panel = {
     url: "", state: st, calls, conversation, dirs, audio,
     // her event (the "ev" stream): kept as her panel keeps it, then sent to every screen
@@ -105,7 +107,9 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
       if (CONVO.has(k)) conversation.push({ at: Math.floor(Date.now() / 1000), ...e });
       if (RECENT.has(k)) recent.push({ at: Math.floor(Date.now() / 1000), ...e });
       for (const c of clients) send(c, "ev", e);
+      if (panel.core) cards.observe(e); // her core's tools' cards (step 5b), after the event as her core's own write comes
     },
+    core: true, // her core's part (guests.mjs): a test of a page alone sets false
     // her status changed (awake, hearing, speaking…): sent as her panel does on its next tick
     status(patch) {
       Object.assign(st.status, patch);
@@ -117,9 +121,16 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
       const cur = st.facts.screen?.rev || 0;
       if ("rev" in v && v.rev !== cur) return { stale: st.facts.screen || { rev: 0 } };
       const { from: _, ...was } = st.facts.screen || {}; // who wrote: that write's alone
-      const rec = { ...was, ...v, rev: cur + 1, at: Math.floor(Date.now() / 1000), epoch };
+      const { put, drop, openWas, ...set } = v; // put and drop: guests by key against the record as it is (fsttm-live putDrop)
+      if ("openWas" in v && (was.openGuest || null) !== (openWas || null)) delete set.openGuest; // the open card changed since: kept
+      const rec = { ...was, ...set, rev: cur + 1, at: Math.floor(Date.now() / 1000), epoch };
+      if (put || drop) {
+        rec.guests = { ...(rec.guests || {}), ...(put || {}) };
+        for (const k of drop || []) { delete rec.guests[k]; if (rec.openGuest === k) rec.openGuest = null; }
+      }
       st.facts.screen = rec;
       for (const c of clients) send(c, "ev", { ev: "screen", ...rec });
+      if (panel.core) cards.observe({ ev: "screen", ...rec }); // what her stage shows: her core follows it
       return { rec };
     },
     screenSet(v) { const { rev, ...rest } = v; return panel.writeScreen(rest).rec; },
