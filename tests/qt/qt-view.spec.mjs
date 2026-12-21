@@ -34,6 +34,16 @@ test.describe("her Qt view", () => {
   // "dialog is inverted, everything on the left part and upside down"; a long line of the person's not seen whole):
   // the newest at the bottom, the person's on the right and hers on the left, each line whole, all of it below her
   // face's middle; the oldest let go past 20. CONTROL: before anything is said, no chat
+  // her sign-in after the window read her state (her setup's end): her account comes with her settings event, and
+  // her setup moves to her settings as "Set her up again" (the user, 2026-12-21: "after first setup, this button
+  // should migrate in the settings"). CONTROL: before it, "Set her up"
+  test("signed in after start: her account known, her setup again in her settings", async ({ panel, qt }) => {
+    await qt.click("page-settings");
+    await expect.poll(() => qt.find("panel-setup").then((i) => i?.text), { message: "CONTROL: not yet set up" }).toBe("Set her up");
+    panel.emit({ ev: "settings", account: "someone@example.org", plugins: panel.state.facts?.settings?.plugins || [] });
+    await expect.poll(() => qt.find("panel-setup").then((i) => i?.text), { message: "her setup, again" }).toBe("Set her up again");
+  });
+
   // her reply grows in her line while she speaks it (the user, 2026-12-21: "in the web interface it appears gradually
   // while she speaks"): her "said" pieces, typed over gRPC, one line from the first piece; reply_done, the whole, in
   // the same line. CONTROL: the person's next turn starts her next reply's line anew
