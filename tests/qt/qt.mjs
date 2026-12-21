@@ -82,7 +82,7 @@ export const test = base.extend({
     await b.stop();
   },
   // her Qt view on that gRPC, offscreen, its probe: the test's handle on it
-  qt: async ({ grpc }, use, info) => {
+  qt: async ({ grpc, panel }, use, info) => {
     const port = await freePort();
     const app = started(APP, ["--panel", grpc, "--size", SIZE], {
       QT_QPA_PLATFORM: "offscreen", QT_QUICK_BACKEND: "software", NINA_GRPC: grpc, NINA_QT_PROBE: `127.0.0.1:${port}`,
@@ -96,6 +96,8 @@ export const test = base.extend({
       return j;
     };
     await expect.poll(() => call("GET", "/items").then(() => true, () => false), { message: "its probe", timeout: 20000 }).toBe(true);
+    // its stream of her events open (through the bridge): an event sent before would reach no view
+    await expect.poll(() => panel.screens, { message: "its event stream", timeout: 20000 }).toBeGreaterThanOrEqual(1);
     const q = {
       app, url: base,
       items: () => call("GET", "/items"),

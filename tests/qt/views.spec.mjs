@@ -20,7 +20,7 @@ test.describe("two views, one presenter", () => {
 
   test("a tool's card her core puts: on the web page and the Qt view at once", async ({ page, nina, panel, qt }) => {
     await nina.open("portrait");
-    await nina.connected(2); // the page and the bridge's stream (the Qt view's)
+    await nina.connected(2); // the page and the Qt view's stream (through the bridge)
     search(panel);
     await expect.poll(() => over(page).then((c) => c.open)).toBe("Info");
     await expect.poll(() => openOnQt(qt), { message: "the Qt view shows her core's card" }).toBe("Info");
@@ -54,6 +54,7 @@ test.describe("two views, one presenter", () => {
     pl.splice(pl.findIndex((p) => p.name === "host"), 1, { name: "host", title: cards.title, web: "/plugins/host/", cards });
     await qt.click("page-settings");
     await expect.poll(() => qt.text("card-host"), { message: "its card, asked with /ui/card and drawn from ui_card" }).toBe("This machine");
+    await expect.poll(() => qt.find("host.limit").then((i) => !!i), { message: "its elements, from ui_card" }).toBe(true);
     await qt.fill("host.limit", "70");
     await qt.click("host.button.Save");
     const calls = () => panel.did("plugin_call").map((c) => JSON.parse(c.arg)).filter((a) => a.plugin === "host");

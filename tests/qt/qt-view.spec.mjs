@@ -34,6 +34,7 @@ test.describe("her Qt view", () => {
     test.skip(!pluginWeb("host"), "the host plugin's checkout is not here");
     await qt.click("page-settings");
     await expect.poll(() => qt.text("card-host")).toBe("This machine");
+    await expect.poll(() => qt.find("host.supervise").then((i) => !!i), { message: "its elements, from ui_card" }).toBe(true); // after its title
     const it = Object.fromEntries((await qt.items()).map((i) => [i.name, i]));
     expect(it["host.supervise"]?.checked, "a toggle, on").toBe(true);
     expect(it["host.limit"]?.text, "a number field").toBe("75");
