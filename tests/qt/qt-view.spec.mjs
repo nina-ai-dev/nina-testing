@@ -1,0 +1,127 @@
+// qt-view.spec: her Qt view by itself (nina-kiosk qt/, its probe: qt.mjs), on her panel's gRPC before the fake panel:
+// her catalog's elements in a plugin's card from its data, her settings, her tools' cards at the car's size (1280×400),
+// and her cards and controls reached with Tab and Return (a rotary binding moves as Tab does). Her two views on one
+// presenter: views.spec.mjs.
+import fs from "node:fs";
+import path from "node:path";
+import { test, expect, absent } from "./qt.mjs";
+import { pluginWeb } from "../../fake/paths.mjs";
+
+const W = 1280, H = 400; // the car's screen (qt.mjs NINA_QT_SIZE's default)
+const search = (panel) => panel.emit({ ev: "tool", name: "web_search", args: { q: "news" }, result: { status: "ok", text: "Three things happened today." } });
+const timer = (panel) => panel.emit({ ev: "tool", name: "timer", args: { minutes: 5, label: "tea" }, result: { status: "ok", text: "tea, 5 minutes" } });
+const shown = (i) => !!i && i.visible;
+const inside = (i) => i.x >= 0 && i.y >= 0 && i.x + i.w <= W + 0.5 && i.y + i.h <= H + 0.5;
+const hostCalls = (panel) => panel.did("plugin_call").map((c) => JSON.parse(c.arg)).filter((a) => a.plugin === "host");
+// focused: the objectName of the item that has her focus (the innermost: the last in the probe's order)
+const focused = async (qt) => (await qt.items()).filter((i) => i.focus).map((i) => i.name).at(-1) ?? null;
+// tabTo: Tab until NAME has the focus (at most n presses); the names passed on the way
+async function tabTo(qt, name, n = 60) {
+  const seen = [];
+  for (let i = 0; i < n; i++) {
+    const f = await focused(qt);
+    if (f === name) return seen;
+    seen.push(f);
+    await qt.key("Tab");
+  }
+  throw new Error(`Tab never reached ${name}: ${seen.join(" → ")}`);
+}
+
+test.describe("her Qt view", () => {
+  test.skip(!!absent, absent);
+
+  test("a plugin's card from its data: each element of hers by its name, its values the card's", async ({ panel, qt }) => {
+    test.skip(!pluginWeb("host"), "the host plugin's checkout is not here");
+    await qt.click("page-settings");
+    await expect.poll(() => qt.text("card-host")).toBe("This machine");
+    const it = Object.fromEntries((await qt.items()).map((i) => [i.name, i]));
+    expect(it["host.supervise"]?.checked, "a toggle, on").toBe(true);
+    expect(it["host.limit"]?.text, "a number field").toBe("75");
+    expect(it["host.every"]?.text).toBe("30");
+    expect(it["host.zone"]?.text, "a select: its option's words").toBe("the warmest");
+    expect(it["host.name"], "a text field").toBeTruthy();
+    expect(it["host.button.Save"], "a button").toBeTruthy();
+    expect(it["host.button.Read now"], "a ghost button").toBeTruthy();
+    expect(it["heading:Its sensors"], "a heading").toBeTruthy();
+    expect(Object.keys(it).filter((n) => n.startsWith("host.button.Remove.")), "a list item's own button").toHaveLength(1);
+    expect(it["code:host_pairing"]?.visible, "a code: none before its event").toBe(false);
+  });
+
+  test("a plugin's card: what is typed stays through its redraw; an act's args over its values; its code from its own event", async ({ panel, qt }) => {
+    test.skip(!pluginWeb("host"), "the host plugin's checkout is not here");
+    await qt.click("page-settings");
+    await expect.poll(() => qt.text("card-host")).toBe("This machine");
+    await qt.fill("host.limit", "70");
+    const golden = JSON.parse(fs.readFileSync(path.join(pluginWeb("host"), "..", "plugin", "testdata", "card.golden.json"), "utf8"));
+    panel.emit({ ev: "plugin", plugin: "host", event: "ui_card", ...golden, sub: "a new reading" }); // its reading, 30 s later
+    await expect.poll(() => qt.items().then((is) => is.some((i) => i.name === "sub" && i.visible && i.text === "a new reading")),
+      { message: "its card redrawn" }).toBe(true);
+    expect(await qt.text("host.limit"), "what the person typed, kept").toBe("70");
+    const remove = (await qt.names("host.button.Remove."))[0];
+    await qt.click(remove);
+    await expect.poll(() => hostCalls(panel).at(-1)?.path).toBe("/ui/unpair");
+    const item = remove.slice("host.button.Remove.".length);
+    expect(hostCalls(panel).at(-1).body, "the act's args over the card's values").toMatchObject({ name: item, limit: "70" });
+    panel.emit({ ev: "plugin", plugin: "host", event: "host_pairing", qr: "data:image/png;base64,iVBORw0KGgo=", text: "pair:abc" });
+    await expect.poll(() => qt.find("code:host_pairing").then((i) => i?.visible), { message: "the code, from its own event" }).toBe(true);
+    expect(await qt.text("code-text")).toBe("pair:abc");
+  });
+
+  test("her settings: her preferences as her state's choices say, each set over SetPrefs", async ({ panel, qt }) => {
+    await qt.click("page-settings");
+    await expect.poll(() => qt.text("pref-narration")).toBe("important");
+    expect((await qt.find("pref-mic"))?.checked).toBe(false);
+    expect((await qt.find("pref-voice"))?.checked).toBe(true);
+    expect(await qt.text("pref-voice_name")).toBe("Zephyr");
+    expect(await qt.find("pref-wake_word"), "no wake word on this device (her choices: none)").toBeNull();
+    await qt.click("pref-mic");
+    await expect.poll(() => panel.state.prefs.mic, { message: "SetPrefs {mic: true}" }).toBe(true);
+    await expect.poll(() => qt.find("pref-mic").then((i) => i?.checked)).toBe(true);
+    panel.state.prefs.narration = "info";
+    panel.emit({ ev: "prefs", prefs: panel.state.prefs }); // another screen's change: told to every screen
+    await expect.poll(() => qt.text("pref-narration"), { message: "her prefs event" }).toBe("info");
+  });
+
+  test("her tools' cards at 1280×400: the open one and the glyphs inside the screen; a glyph opens, ↘ docks, × closes", async ({ panel, qt }) => {
+    search(panel);
+    await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text)).toBe("Info");
+    timer(panel);
+    await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text), { message: "her core opened the timer's" }).toBe("Timer");
+    for (const n of ["guest-open", "glyph-info", "glyph-timers", "guest-dock", "guest-close"]) {
+      const i = await qt.find(n);
+      expect(shown(i), `${n} shown`).toBe(true);
+      expect(inside(i), `${n} inside ${W}×${H}: ${JSON.stringify(i)}`).toBe(true);
+    }
+    await qt.click("glyph-info");
+    await expect.poll(() => panel.state.facts.screen.openGuest, { message: "a glyph's tap: its card open" }).toBe("info");
+    await expect.poll(() => qt.text("guest-open")).toBe("Info");
+    await qt.click("guest-dock");
+    await expect.poll(() => panel.state.facts.screen.openGuest ?? null, { message: "↘: docked" }).toBe(null);
+    await expect.poll(() => qt.find("guest-open").then(shown)).toBe(false);
+    expect(shown(await qt.find("glyph-info")), "its glyph stays").toBe(true);
+    await qt.click("glyph-info");
+    await expect.poll(() => qt.text("guest-open")).toBe("Info");
+    await qt.click("guest-close");
+    await expect.poll(() => Object.keys(panel.state.facts.screen.guests || {}).includes("info"), { message: "×: dropped" }).toBe(false);
+    await expect.poll(() => qt.find("glyph-info").then(shown)).toBe(false);
+    expect(shown(await qt.find("glyph-timers")), "the other card stays").toBe(true);
+  });
+
+  test("Tab moves through her pages, her cards' controls and the glyphs; Return acts", async ({ panel, qt }) => {
+    search(panel);
+    await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text)).toBe("Info");
+    expect(await focused(qt), "her focus starts on her pages").toBe("page-home");
+    const passed = await tabTo(qt, "glyph-info");
+    for (const n of ["page-settings", "home-mic", "guest-dock"]) expect(passed, `Tab passes ${n}`).toContain(n);
+    await qt.key("Return"); // the open card's glyph: docked
+    await expect.poll(() => panel.state.facts.screen.openGuest ?? null, { message: "Return on a glyph" }).toBe(null);
+    await tabTo(qt, "page-settings");
+    await qt.key("Return");
+    await expect.poll(() => qt.find("view-settings").then(shown), { message: "Return on a page's button" }).toBe(true);
+    test.skip(!pluginWeb("host"), "the host plugin's checkout is not here");
+    await expect.poll(() => qt.text("card-host")).toBe("This machine");
+    await tabTo(qt, "host.button.Save");
+    await qt.key("Return");
+    await expect.poll(() => hostCalls(panel).at(-1)?.path, { message: "Return on a card's button" }).toBe("/ui/settings");
+  });
+});
