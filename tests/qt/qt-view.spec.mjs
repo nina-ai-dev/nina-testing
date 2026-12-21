@@ -1,13 +1,13 @@
 // qt-view.spec: her Qt view by itself (nina-kiosk qt/, its probe: qt.mjs), on her panel's gRPC before the fake panel:
-// her catalog's elements in a plugin's card from its data, her settings, her tools' cards at the car's size (1280×400),
-// and her cards and controls reached with Tab and Return (a rotary binding moves as Tab does). Her two views on one
-// presenter: views.spec.mjs.
+// her catalog's elements in a plugin's card from its data, her settings, her one panel (her face's: Home and Settings
+// over it, the user 2026-12-21) with her tools' cards over her face, and her cards and controls reached with Tab and
+// Return (a rotary binding moves as Tab does). Her two views on one presenter: views.spec.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, absent } from "./qt.mjs";
 import { pluginWeb } from "../../fake/paths.mjs";
 
-const W = 1280, H = 400; // the car's screen (qt.mjs NINA_QT_SIZE's default)
+const [W, H] = (process.env.NINA_QT_SIZE || "450x800").split("x").map(Number); // her panel (qt.mjs NINA_QT_SIZE)
 const search = (panel) => panel.emit({ ev: "tool", name: "web_search", args: { q: "news" }, result: { status: "ok", text: "Three things happened today." } });
 const timer = (panel) => panel.emit({ ev: "tool", name: "timer", args: { minutes: 5, label: "tea" }, result: { status: "ok", text: "tea, 5 minutes" } });
 const shown = (i) => !!i && i.visible;
@@ -83,7 +83,36 @@ test.describe("her Qt view", () => {
     await expect.poll(() => qt.text("pref-narration"), { message: "her prefs event" }).toBe("info");
   });
 
-  test("her tools' cards at 1280×400: the open one and the glyphs inside the screen; a glyph opens, ↘ docks, × closes", async ({ panel, qt }) => {
+  test("one panel, her face's: ⌂ lays her home page over her face, the gear her settings, her name her face again", async ({ panel, qt }) => {
+    await expect.poll(() => qt.find("view-nina").then(shown), { message: "her face first" }).toBe(true);
+    for (const n of ["page-home", "page-settings", "face-mic", "face-voice", "say"]) {
+      const i = await qt.find(n);
+      expect(shown(i) && inside(i), `${n} shown inside ${W}×${H}: ${JSON.stringify(i)}`).toBe(true);
+    }
+    search(panel);
+    await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text), { message: "a tool's card over her face" }).toBe("Info");
+    const card = await qt.find("guest-open");
+    expect(inside(card) && card.y + card.h > H / 2, `over her lower half: ${JSON.stringify(card)}`).toBe(true);
+    await qt.click("page-home");
+    await expect.poll(() => qt.find("view-home").then(shown), { message: "⌂: her home page" }).toBe(true);
+    expect(shown(await qt.find("view-nina")), "in her space: her face gone under it").toBe(false);
+    expect(shown(await qt.find("clock")), "her home page's clock").toBe(true);
+    expect(shown(await qt.find("page-nina")), "her name, to come back").toBe(true);
+    await qt.click("page-settings");
+    await expect.poll(() => qt.find("view-settings").then(shown), { message: "the gear: her settings" }).toBe(true);
+    expect(shown(await qt.find("view-home"))).toBe(false);
+    expect(shown(await qt.find("pref-voice")), "her prefs on it").toBe(true);
+    await qt.click("page-nina");
+    await expect.poll(() => qt.find("view-nina").then(shown), { message: "her name: her face again" }).toBe(true);
+    expect(shown(await qt.find("view-settings"))).toBe(false);
+    expect(await qt.text("guest-open"), "her card still over her face").toBe("Info");
+    await qt.click("page-home");
+    await expect.poll(() => qt.find("view-home").then(shown)).toBe(true);
+    await qt.click("page-home"); // ⌂ again: her face
+    await expect.poll(() => qt.find("view-nina").then(shown), { message: "⌂ again: her face" }).toBe(true);
+  });
+
+  test("her tools' cards over her face: the open one and the glyphs inside her panel; a glyph opens, ↘ docks, × closes", async ({ panel, qt }) => {
     search(panel);
     await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text)).toBe("Info");
     timer(panel);
@@ -113,7 +142,7 @@ test.describe("her Qt view", () => {
     await expect.poll(() => qt.find("guest-open").then((i) => shown(i) && i.text)).toBe("Info");
     expect(await focused(qt), "her focus starts on her pages").toBe("page-home");
     const passed = await tabTo(qt, "glyph-info");
-    for (const n of ["page-settings", "home-mic", "guest-dock"]) expect(passed, `Tab passes ${n}`).toContain(n);
+    for (const n of ["page-settings", "face-mic", "guest-dock"]) expect(passed, `Tab passes ${n}`).toContain(n);
     await qt.key("Return"); // the open card's glyph: docked
     await expect.poll(() => panel.state.facts.screen.openGuest ?? null, { message: "Return on a glyph" }).toBe(null);
     await expect.poll(() => qt.find("glyph-info").then((i) => shown(i) && !!i.focus), { message: "the glyph, drawn anew, keeps her focus" }).toBe(true);
