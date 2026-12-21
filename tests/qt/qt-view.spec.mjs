@@ -116,6 +116,9 @@ test.describe("her Qt view", () => {
     for (const n of ["page-settings", "home-mic", "guest-dock"]) expect(passed, `Tab passes ${n}`).toContain(n);
     await qt.key("Return"); // the open card's glyph: docked
     await expect.poll(() => panel.state.facts.screen.openGuest ?? null, { message: "Return on a glyph" }).toBe(null);
+    await expect.poll(() => qt.find("glyph-info").then((i) => shown(i) && !!i.focus), { message: "the glyph, drawn anew, keeps her focus" }).toBe(true);
+    await new Promise((r) => setTimeout(r, 300)); // its redraw settled
+    expect(await focused(qt), "her focus, after the redraw: Tab goes on from the glyph").toBe("glyph-info");
     await tabTo(qt, "page-settings");
     await qt.key("Return");
     await expect.poll(() => qt.find("view-settings").then(shown), { message: "Return on a page's button" }).toBe(true);

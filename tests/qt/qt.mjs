@@ -5,7 +5,8 @@
 //
 //   NINA_QT_APP    the Qt view's binary (default: ../nina-kiosk/qt/build/nina-qt); none: the qt tests skip, saying so
 //   NINA_FSTTM     an fsttm-live checkout with cmd/panel-bridge (default: ../fsttm-live); built once with -tags grpc
-//   NINA_QT_SIZE   its window, WxH (default 1280x400: the car's screen)
+//   NINA_QT_SIZE   its window, WxH (default 450x800: her app is one upright panel, her face's; Home and Settings take
+//                  her space, as her upright web view does. 1280x400 is the later infotainment port)
 //
 // The probe (the Qt view's, on only with NINA_QT_PROBE=127.0.0.1:PORT; nina-kiosk qt/): HTTP JSON
 //   GET  /items              [{name, type, text, visible, enabled, checked, value, x, y, w, h}] every item with an objectName
@@ -36,7 +37,7 @@ export { expect };
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..");
 const APP = process.env.NINA_QT_APP || path.resolve(repo, "..", "nina-kiosk", "qt", "build", "nina-qt");
 const FSTTM = process.env.NINA_FSTTM || path.resolve(repo, "..", "fsttm-live");
-const SIZE = process.env.NINA_QT_SIZE || "1280x400";
+const SIZE = process.env.NINA_QT_SIZE || "450x800"; // one upright panel, her face's (the user, 2026-12-21); 1280x400 is the later car port
 
 export const absent = !fs.existsSync(APP) ? `her Qt view is not built (no ${APP}; NINA_QT_APP)`
   : !fs.existsSync(path.join(FSTTM, "cmd", "panel-bridge")) ? `no panel-bridge (no ${FSTTM}/cmd/panel-bridge; NINA_FSTTM)` : "";
