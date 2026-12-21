@@ -60,6 +60,7 @@ const body = (req) => new Promise((ok, bad) => { let b = ""; req.on("data", (c) 
 // race her screens' tests must not lose, status.spec.mjs)
 export async function startPanel({ port = 0, state = fixture(), dirs = paths(), slowState = 0 } = {}) {
   const st = structuredClone(state);
+  const epoch = Date.now(); // this panel's run: the screen's revisions are its own (fsttm-live web.go)
   const conversation = [], recent = [], calls = [], clients = new Set();
   const send = (res, kind, v) => res.write(`event: ${kind}\ndata: ${JSON.stringify(v)}\n\n`);
 
@@ -105,7 +106,7 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
       const cur = st.facts.screen?.rev || 0;
       if ("rev" in v && v.rev !== cur) return { stale: st.facts.screen || { rev: 0 } };
       const { from: _, ...was } = st.facts.screen || {}; // who wrote: that write's alone
-      const rec = { ...was, ...v, rev: cur + 1, at: Math.floor(Date.now() / 1000) };
+      const rec = { ...was, ...v, rev: cur + 1, at: Math.floor(Date.now() / 1000), epoch };
       st.facts.screen = rec;
       for (const c of clients) send(c, "ev", { ev: "screen", ...rec });
       return { rec };
