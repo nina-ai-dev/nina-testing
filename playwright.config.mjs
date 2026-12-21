@@ -27,9 +27,11 @@ export default defineConfig({
     timezoneId: "Europe/Berlin",
   },
   projects: [
-    { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /device\//, /release\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: "fake", testIgnore: [/live\//, /qt\//, /phone\//, /android\//, /device\//, /release\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "voice", testMatch: /^(?!.*live\/).*voice\.spec\.mjs$/, dependencies: ["fake"], fullyParallel: false, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     // her screen in Nina Pocket: the Pixel 7's size and touch, the app's bridge faked (tests/nina.mjs phone), its plugins
+    // her Qt view (tests/qt/qt.mjs): the Qt/QML app on her panel's gRPC (a bridge before the fake panel), offscreen
+    { name: "qt", testMatch: /qt\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "phone", testMatch: /phone\/.*\.spec\.mjs/, use: { ...devices["Pixel 7"], phone: true } },
     // the real app on an emulator (tests/android/app.mjs: one page over the DevTools protocol, no browser of Playwright's)
     { name: "android", testMatch: /android\/.*\.spec\.mjs/, fullyParallel: false, timeout: 60_000 },
