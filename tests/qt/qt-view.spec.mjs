@@ -34,6 +34,25 @@ test.describe("her Qt view", () => {
   // "dialog is inverted, everything on the left part and upside down"; a long line of the person's not seen whole):
   // the newest at the bottom, the person's on the right and hers on the left, each line whole, all of it below her
   // face's middle; the oldest let go past 20. CONTROL: before anything is said, no chat
+  // her reply grows in her line while she speaks it (the user, 2026-12-21: "in the web interface it appears gradually
+  // while she speaks"): her "said" pieces, typed over gRPC, one line from the first piece; reply_done, the whole, in
+  // the same line. CONTROL: the person's next turn starts her next reply's line anew
+  test("her reply grows in the chat as she speaks it, one line", async ({ panel, qt }) => {
+    await expect.poll(() => qt.find("view-nina").then(shown)).toBe(true);
+    panel.emit({ ev: "turn", text: "what time is it" });
+    await expect.poll(() => qt.find("you:0").then((i) => i?.text)).toBe("what time is it");
+    panel.emit({ ev: "said", text: "It is " });
+    await expect.poll(() => qt.find("nina:1").then((i) => i?.text), { message: "her first piece, shown" }).toBe("It is");
+    panel.emit({ ev: "said", text: "nine in the evening." });
+    await expect.poll(() => qt.find("nina:1").then((i) => i?.text), { message: "grown" }).toBe("It is nine in the evening.");
+    panel.emit({ ev: "reply_done", said: "It is nine in the evening.", audio: true });
+    panel.emit({ ev: "turn", text: "thanks" });
+    await expect.poll(() => qt.find("you:2").then((i) => i?.text), { message: "her reply one line: the next is the person's" }).toBe("thanks");
+    panel.emit({ ev: "said", text: "You're welcome." });
+    await expect.poll(() => qt.find("nina:3").then((i) => i?.text), { message: "CONTROL: her next reply, a new line" }).toBe("You're welcome.");
+    expect(await qt.find("nina:1").then((i) => i?.text)).toBe("It is nine in the evening.");
+  });
+
   test("her conversation: in her lower part, the newest at the bottom, the person's right and hers left, whole", async ({ panel, qt }) => {
     await expect.poll(() => qt.find("view-nina").then(shown)).toBe(true);
     expect(shown(await qt.find("chat")), "CONTROL: nothing said yet, no chat").toBe(false);
