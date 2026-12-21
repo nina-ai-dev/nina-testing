@@ -17,6 +17,13 @@ if (process.env.NINA_STANDIN_FAIL) { console.error("standin: " + process.env.NIN
 const panel = await startPanel({ state: fixture() });
 // her account (NINA_STANDIN_ACCOUNT: as her settings event says it once her setup's sign-in is done)
 if (process.env.NINA_STANDIN_ACCOUNT) panel.state.facts.settings = { ...(panel.state.facts.settings || {}), account: process.env.NINA_STANDIN_ACCOUNT };
+// aside (another window of hers in front: the Qt app's topmost profile) told to her: each one, with this core's home, to
+// $NINA_STANDIN_LOG.aside (JSON lines {home, aside})
+const told = panel.status.bind(panel);
+panel.status = (patch) => {
+  if (process.env.NINA_STANDIN_LOG && "aside" in patch) fs.appendFileSync(process.env.NINA_STANDIN_LOG + ".aside", JSON.stringify({ home: given.home, aside: patch.aside }) + "\n");
+  return told(patch);
+};
 panel.state.facts.panel = { web: panel.url.replace("http://", ""), grpc: "unix://" + given.grpc.replace(/^unix:(\/\/)?/, "") };
 // its bridge's words to a file, not the app's pipe: a write there once the app is gone would end it (SIGPIPE), and the
 // core with it, and the spec could not tell that from the app's PR_SET_PDEATHSIG

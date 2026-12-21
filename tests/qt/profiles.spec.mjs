@@ -2,9 +2,10 @@
 // setup i link app to account. account create new data profile. when starting we create profiles launch in gnome.
 // like right now i have few chrome profiles"). With the stand-in core (standin-core.mjs, here her nina-local -home
 // DIR), in an XDG data and runtime home of the test's own: a picker and Add, a folder each (her core's home), her setup
-// opened, her account naming the profile and its GNOME launcher, a second window attached to the profile's core, two
-// profiles two cores, a prepare that fails.
+// opened, her account naming the profile and its GNOME launcher, one window per profile (a second launch brings it to the
+// front), the profile in front hears (the other aside), two profiles two cores, a prepare that fails.
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -105,22 +106,66 @@ test.describe("her Qt app's profiles", () => {
     await p.app.stop();
   });
 
-  test("a second window of a profile: attached to its core, none started; the first closed: the second says so", async () => {
+  // the user (2026-12-21): "no second window. bring front first": a launch of a profile already open (its launcher, or
+  // the picker) brings that window to the front and exits; no second core, no second window
+  test("a profile already open: a second launch brings its window to the front and exits, no second core", async () => {
     const a = await launch();
     await a.click("add-profile");
     await expect.poll(() => cores().length, { timeout: 20000 }).toBe(1);
     const [id] = profiles();
     await expect.poll(() => a.find("view-nina").then(shown)).toBe(true);
-    const b = await launch(["--profile", id]);
-    await expect.poll(() => b.find("view-nina").then(shown)).toBe(true);
-    await b.click("page-settings");
-    await expect.poll(() => b.find("panel-grpc").then((i) => i?.text || ""), { message: "the second window on the profile's socket" }).toBe("unix://" + path.join(run, "nina-qt", `${id}.sock`));
+    // its launcher again: a process that asks the open window and ends at once (no probe of its own)
+    const second = spawnSync(APP, ["--profile", id, "--core", STANDIN, "--prepare", prepare], {
+      env: { ...process.env, QT_QPA_PLATFORM: "offscreen", QT_QUICK_BACKEND: "software", XDG_RUNTIME_DIR: run, XDG_DATA_HOME: data,
+        XDG_ACTIVATION_TOKEN: "token-of-the-launch", NINA_BRIDGE: bridgeBin(), NINA_STANDIN_LOG: path.join(home, "cores.log"),
+        NINA_QT_PROBE: "", NINA_CORE: "", NINA_CONFIG: "", NINA_GRPC: "" },
+      encoding: "utf8", timeout: 15000,
+    });
+    expect(second.status, `the second launch ended by itself, well: ${second.stderr}`).toBe(0);
+    expect(second.stderr).toContain("brought to the front");
+    await expect.poll(() => a.find("raised").then((i) => i?.text || ""), { message: "the open window brought to the front" }).toBe("1");
+    // the picker choosing it: the same, the picker ends
+    const p = await launch();
+    await expect.poll(() => p.find(`profile-${id}`).then(shown)).toBe(true);
+    await p.click(`profile-${id}`).catch(() => {}); // the picker may end before it answers
+    await expect.poll(() => p.app.p.exitCode, { message: "the picker ended", timeout: 10000 }).toBe(0);
+    await expect.poll(() => a.find("raised").then((i) => i?.text || "")).toBe("2");
     expect(cores(), "no second core").toHaveLength(1);
+    expect(shown(await a.find("view-nina")), "the open window still hers").toBe(true);
     const [c] = cores();
-    await a.app.stop(); // the window that started her: her core goes with it (the limit written in the README)
-    await expect.poll(() => alive(c.pid), { message: "her core stopped with its first window" }).toBe(false);
-    await expect.poll(() => b.find("core-fault").then((i) => (shown(i) ? i.text : "")), { timeout: 10000 }).toContain("her core stopped");
-    await b.app.stop();
+    await a.app.stop();
+    await expect.poll(() => alive(c.pid), { message: "her core stopped with its window" }).toBe(false);
+    expect(fs.existsSync(path.join(run, "nina-qt", `${id}.app`)), "its window's socket removed").toBe(false);
+  });
+
+  // the user (2026-12-21): "with two profiles one profile at a time from topmost window": the window activated last
+  // hears and speaks, the other is aside (her core told; her face says it). CONTROL: back in front, it hears again
+  test("two profiles: the one in front hears, the other aside; in front again, it hears", async () => {
+    const front = path.join(run, "nina-qt", "front");
+    const asides = () => { const f = path.join(home, "cores.log.aside"); return fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []; };
+    const last = (id) => asides().filter((x) => x.home.endsWith(id)).map((x) => x.aside).pop();
+    const a = await launch(); await a.click("add-profile");
+    await expect.poll(() => profiles().length, { timeout: 20000 }).toBe(1);
+    const [ida] = profiles();
+    await expect.poll(() => fs.existsSync(front) && fs.readFileSync(front, "utf8").trim(), { message: "A in front" }).toBe(ida);
+    await expect.poll(() => a.find("view-nina").then(shown)).toBe(true);
+    expect(shown(await a.find("aside")), "alone, A hears").toBe(false);
+    const b = await launch(); await b.click("add-profile");
+    await expect.poll(() => profiles().length, { timeout: 20000 }).toBe(2);
+    const idb = profiles().find((x) => x !== ida);
+    await expect.poll(() => fs.readFileSync(front, "utf8").trim(), { message: "B activated last: in front", timeout: 15000 }).toBe(idb);
+    await expect.poll(() => last(ida), { message: "A's core told aside" }).toBe(true);
+    await expect.poll(() => a.find("aside").then((i) => (shown(i) ? i.text : "")), { message: "A's face says it" }).toContain("microphone");
+    expect(last(idb) ?? false, "B's core never aside").toBe(false);
+    expect(shown(await b.find("aside")), "B hears").toBe(false);
+    // A activated again (as its window does on activation: the front file, written whole)
+    fs.writeFileSync(front + ".new", ida); fs.renameSync(front + ".new", front);
+    await expect.poll(() => last(idb), { message: "B told aside" }).toBe(true);
+    await expect.poll(() => last(ida), { message: "CONTROL: A hears again" }).toBe(false);
+    await expect.poll(() => a.find("aside").then(shown), { message: "A's face: no aside" }).toBe(false);
+    await expect.poll(() => b.find("aside").then(shown)).toBe(true);
+    await a.app.stop(); await b.app.stop();
+    expect(fs.readFileSync(front, "utf8").trim(), "closing leaves the front file").toBe(ida);
   });
 
   test("two profiles: two cores, two homes, two sockets", async () => {
