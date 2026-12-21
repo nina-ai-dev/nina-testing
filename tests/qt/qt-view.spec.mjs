@@ -85,6 +85,8 @@ test.describe("her Qt view", () => {
 
   test("one panel, her face's: ⌂ lays her home page over her face, the gear her settings, her name her face again", async ({ panel, qt }) => {
     await expect.poll(() => qt.find("view-nina").then(shown), { message: "her face first" }).toBe(true);
+    const pagesHidden = async (when) => { for (const n of ["view-home", "view-settings", "page-nina"]) expect(shown(await qt.find(n)), `${n} over her face ${when}`).toBe(false); };
+    await pagesHidden("at her start");
     for (const n of ["page-home", "page-settings", "face-mic", "face-voice", "say"]) {
       const i = await qt.find(n);
       expect(shown(i) && inside(i), `${n} shown inside ${W}×${H}: ${JSON.stringify(i)}`).toBe(true);
@@ -104,7 +106,7 @@ test.describe("her Qt view", () => {
     expect(shown(await qt.find("pref-voice")), "her prefs on it").toBe(true);
     await qt.click("page-nina");
     await expect.poll(() => qt.find("view-nina").then(shown), { message: "her name: her face again" }).toBe(true);
-    expect(shown(await qt.find("view-settings"))).toBe(false);
+    await pagesHidden("after her name");
     expect(await qt.text("guest-open"), "her card still over her face").toBe("Info");
     await qt.click("page-home");
     await expect.poll(() => qt.find("view-home").then(shown)).toBe(true);
