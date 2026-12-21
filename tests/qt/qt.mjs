@@ -55,9 +55,18 @@ const dirty = () => execFileSync("git", ["-C", FSTTM, "status", "--porcelain", "
 
 const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); s.on("error", no); });
 
+// children: every process a test started, killed when this worker ends however it ends (a test timed out, a worker
+// torn down: its fixtures' own stop never ran, and 60 Qt apps once outlived their tests)
+const children = new Set();
+const killAll = () => { for (const p of children) try { p.kill("SIGKILL"); } catch {} };
+process.on("exit", killAll);
+for (const sg of ["SIGTERM", "SIGINT", "SIGHUP"]) process.once(sg, () => { killAll(); process.exit(1); });
+
 // started: a child process, its stdout's lines read, stopped at the test's end
 function started(cmd, args, env, label) {
   const p = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  children.add(p);
+  p.on("exit", () => children.delete(p));
   const lines = [], waiting = [];
   const take = (l) => { lines.push(l); for (const w of [...waiting]) if (w.re.test(l)) { waiting.splice(waiting.indexOf(w), 1); w.ok(l); } };
   readline.createInterface({ input: p.stdout }).on("line", take);
@@ -70,17 +79,23 @@ function started(cmd, args, env, label) {
       const w = { re, ok, no }; waiting.push(w);
       setTimeout(() => no(new Error(`${label}: no ${re} in ${ms} ms:\n${lines.slice(-20).join("\n")}`)), ms);
     }),
-    stop: () => new Promise((ok) => { if (p.exitCode !== null) return ok(); p.once("exit", ok); p.kill("SIGTERM"); setTimeout(() => p.kill("SIGKILL"), 3000); }),
+    // stopped: SIGTERM, then SIGKILL after 8 s (her Qt app waits up to 5 s for the core it started, then kills it)
+    stop: () => new Promise((ok) => { if (p.exitCode !== null) return ok(); p.once("exit", ok); p.kill("SIGTERM"); setTimeout(() => p.kill("SIGKILL"), 8000); }),
   };
 }
+
+export { APP, started, bridgeBin, freePort };
 
 export const test = base.extend({
   // her panel's gRPC in front of the test's fake panel: its address
   grpc: async ({ panel }, use) => {
-    const b = started(bridgeBin(), ["-panel", panel.url, "-grpc", "127.0.0.1:0"], {}, "panel-bridge");
+    // on a Unix socket of the test's own, as her Qt app's own core is (no port seen from outside; the user, 2026-12-21)
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nq")), sock = path.join(dir, "panel.sock");
+    const b = started(bridgeBin(), ["-panel", panel.url, "-grpc", "unix:" + sock], {}, "panel-bridge");
     const addr = JSON.parse(await b.wait(/"grpc"/)).grpc;
-    await use(addr);
+    await use(addr); // unix:///…/panel.sock
     await b.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
   },
   // her Qt view on that gRPC, offscreen, its probe: the test's handle on it
   qt: async ({ grpc, panel }, use, info) => {
