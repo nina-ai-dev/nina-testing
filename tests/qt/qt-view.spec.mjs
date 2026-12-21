@@ -30,6 +30,35 @@ async function tabTo(qt, name, n = 60) {
 test.describe("her Qt view", () => {
   test.skip(!!absent, absent);
 
+  // her conversation in her lower part (the user, 2026-12-21: "we use only lower part to show the dialog progress";
+  // "dialog is inverted, everything on the left part and upside down"; a long line of the person's not seen whole):
+  // the newest at the bottom, the person's on the right and hers on the left, each line whole, all of it below her
+  // face's middle; the oldest let go past 20. CONTROL: before anything is said, no chat
+  test("her conversation: in her lower part, the newest at the bottom, the person's right and hers left, whole", async ({ panel, qt }) => {
+    await expect.poll(() => qt.find("view-nina").then(shown)).toBe(true);
+    expect(shown(await qt.find("chat")), "CONTROL: nothing said yet, no chat").toBe(false);
+    const long = "So the idea was always to have parts of the system in plugins that we can iterate on faster, and test them one by one";
+    for (let i = 0; i < 12; i++) {
+      panel.emit({ ev: "turn", text: i === 11 ? long : `question ${i}` });
+      panel.emit({ ev: "reply_done", said: `answer ${i}`, audio: true });
+    }
+    panel.emit({ ev: "turn", text: long });
+    await expect.poll(() => qt.find("you:19").then((i) => i?.text), { message: "the last line, the 20th kept" }).toBe(long);
+    const chat = await qt.find("chat"), you = await qt.find("you:19"), her = await qt.find("nina:18");
+    expect(chat.y, "below her face's middle").toBeGreaterThanOrEqual(H * 0.5);
+    expect(you.y + you.h, "the newest at the bottom of the chat").toBeGreaterThan(chat.y + chat.h - 4);
+    expect(you.y + you.h, "the newest whole in it, not cut at its bottom").toBeLessThanOrEqual(chat.y + chat.h + 1);
+    expect(her.y + her.h, "hers, before it, above it").toBeLessThanOrEqual(you.y + 1);
+    const yours = await qt.find("you:19"), bubbles = (await qt.items()).filter((i) => i.name === "text" && i.visible);
+    const last = bubbles.reduce((a, b) => (b.y > a.y ? b : a));
+    expect(last.x + last.w, "the person's on the right").toBeGreaterThan(chat.x + chat.w * 0.7);
+    expect(last.h, "the long line whole: wrapped, not cut").toBeGreaterThan(30);
+    const hers = bubbles.filter((b) => b.y < last.y).reduce((a, b) => (b.y > a.y ? b : a));
+    expect(hers.x, "hers on the left").toBeLessThan(chat.x + chat.w * 0.2);
+    expect(yours.text).toBe(long);
+    expect(await qt.find("you:0").then((i) => i?.text), "the oldest let go past 20").not.toBe("question 0");
+  });
+
   test("a plugin's card from its data: each element of hers by its name, its values the card's", async ({ panel, qt }) => {
     test.skip(!pluginWeb("host"), "the host plugin's checkout is not here");
     await qt.click("page-settings");
