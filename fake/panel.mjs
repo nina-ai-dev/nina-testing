@@ -7,7 +7,7 @@
 //   GET  /api/conversation   the conversation's events so far (turn, reply_done, explanation), oldest first
 //   GET  /api/recent         the recent events (tool, persona, presence, surprises, ui)
 //   GET  /api/events         SSE: "status" (her status, at once and on each change) and "ev" (her events)
-//   POST /api/do             {action, arg}: recorded (panel.calls), answered with her status
+//   POST /api/do             {action, arg}: recorded (panel.calls), answered with her status; aside on|off sets status.aside
 //   POST /api/prefs          a patch of her preferences: merged, answered, and told as a prefs event
 //   POST /api/screen         what a screen shows: the fields it names replaced, the next revision, kept (facts.screen)
 //                            and told to every screen ("screen" event); made from an older revision ("rev"): 409, the
@@ -162,6 +162,12 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
         const a = await body(req);
         calls.push({ action: a.action, arg: a.arg ?? "" });
         if (a.action === "plugin_call") setTimeout(() => cardOf(a.arg), 0);
+        // aside (fsttm-live dialogue, qt/front): another window of hers in front, she neither hears nor speaks here;
+        // runtime only, her prefs unchanged; told in her status (aside), as her panel's next tick
+        if (a.action === "aside") {
+          if (a.arg !== "on" && a.arg !== "off") return json(res, { error: `aside: on or off, not "${a.arg}"` }, 400);
+          panel.status({ aside: a.arg === "on" });
+        }
         return json(res, st.status);
       }
       if (req.method === "POST" && p === "/api/prefs") {
