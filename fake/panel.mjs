@@ -196,6 +196,8 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
   });
   await new Promise((ok) => server.listen(port, "127.0.0.1", ok));
   panel.url = `http://127.0.0.1:${server.address().port}`;
+  // where her panel is reached, as bound (fsttm-live: her facts' panel; her settings show it): this fake's own port
+  st.facts.panel = { web: `127.0.0.1:${server.address().port}`, ...(st.facts.panel?.grpc ? { grpc: st.facts.panel.grpc } : {}) };
   return panel;
 }
 
