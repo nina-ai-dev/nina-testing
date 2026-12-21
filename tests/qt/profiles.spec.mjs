@@ -75,7 +75,7 @@ test.describe("her Qt app's profiles", () => {
     expect(c.grpc.replace(/^unix:(\/\/)?/, ""), "the profile's own socket").toBe(path.join(run, "nina-qt", `${id}.sock`));
     expect(c.web).toBe("127.0.0.1:0");
     await expect.poll(() => w.find("view-nina").then(shown), { message: "the profile's window: her face" }).toBe(true);
-    await expect.poll(() => w.find("opened").then((i) => i?.text || ""), { message: "her setup opened once by itself" }).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/nina\/setup\.html$/);
+    await expect.poll(() => w.find("opened").then((i) => i?.text || ""), { message: "her setup opened once by itself" }).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/nina\/setup\.html\?app=qt$/);
     expect(shown(await w.find("setup-open")), "her setup at hand while no account").toBe(true);
     const d = desktop(id);
     expect(d.Name).toBe("Nina — new");
