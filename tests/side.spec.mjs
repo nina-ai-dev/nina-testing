@@ -30,7 +30,7 @@ for (const path of TABS.filter(Boolean)) {
   });
 }
 
-const PLUGIN_SETTINGS = { "home-assistant": "nina-home-control-card", host: "nina-host-card", prana: "nina-prana-card",
+const PLUGIN_SETTINGS = { "home-assistant": "nina-home-control-card", host: "nina-plugin-card", prana: "nina-prana-card",
   tuya: "nina-tuya-card", communication: "nina-whatsapp-card" };
 
 // a plugin's card is drawn from its own web folder (its checkout beside this one, else this machine's installed copy:
@@ -50,10 +50,10 @@ test("her plugins' settings cards come after her own, the backups last", async (
   test.skip(!!absent("host"), absent("host"));
   await nina.side("settings");
   const s = page.locator('section.page[data-path="settings"]');
-  await expect(s.locator("nina-host-card")).toHaveCount(1);
+  await expect(s.locator("nina-plugin-card")).toHaveCount(1); // the host's: its card as data
   const order = await s.evaluate((sec) => [...sec.children].map((c) => c.tagName.toLowerCase()));
   expect(order.at(-1)).toBe("nina-backups-card");
-  expect(order.indexOf("nina-host-card")).toBeGreaterThan(order.indexOf("nina-settings-card"));
+  expect(order.indexOf("nina-plugin-card")).toBeGreaterThan(order.indexOf("nina-settings-card"));
 });
 
 for (const [plugin, tag] of Object.entries(PLUGIN_SETTINGS)) {

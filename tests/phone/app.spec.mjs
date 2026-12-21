@@ -100,7 +100,7 @@ test("her settings on the phone: Google's card and the app's own (Android), no h
     return { tags, android: a?.shadowRoot?.querySelector(".head .title")?.textContent || null };
   });
   expect(r.android, "the app's own plugin's card drawn, in her frame").toBe("Android");
-  for (const t of ["nina-host-card", "nina-whatsapp-card", "nina-home-control-card", "nina-tuya-card", "nina-prana-card"]) expect(r.tags).not.toContain(t);
+  for (const t of ["nina-host-card", "nina-plugin-card", "nina-whatsapp-card", "nina-home-control-card", "nina-tuya-card", "nina-prana-card"]) expect(r.tags).not.toContain(t);
   expect(await wide(page)).toBeLessThanOrEqual(0);
 });
 

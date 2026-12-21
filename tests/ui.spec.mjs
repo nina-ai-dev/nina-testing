@@ -232,6 +232,6 @@ test("every on or off on her pages is her one switch", async ({ page, nina }) =>
     }
   }
   test.info().annotations.push({ type: "cards with switches", description: [...seen].sort().join(", ") });
-  expect([...seen], "her own cards' and her plugins' checkboxes were found").toEqual(expect.arrayContaining(["nina-settings-card", "nina-models-card", "nina-host-card", "nina-whatsapp-card", "nina-chat-card"]));
+  expect([...seen], "her own cards' and her plugins' checkboxes were found").toEqual(expect.arrayContaining(["nina-settings-card", "nina-models-card", "nina-plugin-card", "nina-whatsapp-card", "nina-chat-card"]));
   expect(wrong, "a checkbox not drawn as her switch").toEqual([]);
 });

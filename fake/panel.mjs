@@ -26,6 +26,11 @@ import { paths, pluginWeb } from "./paths.mjs";
 import { WebSocketServer } from "ws";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+// cardOf: a plugin asked for its card as data (plugin_call /ui/card; nina-live docs/design/qt-view.md step 5) answers
+// with its card's golden (its checkout's plugin/testdata/card.golden.json) as its "ui_card" event, as the plugin does;
+// a plugin with no golden here answers nothing (its card shows "…"). Set by the panel below.
+let cardOf = () => {};
 export const fixture = (name = "state") => JSON.parse(fs.readFileSync(path.join(here, "..", "fixtures", name + ".json"), "utf8"));
 
 // the panel's own lists (fsttm-live web.go): the kinds a page loading now gets again
@@ -85,6 +90,12 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
     ws.on("close", () => (s.open = false));
   });
 
+  cardOf = (arg) => {
+    let c; try { c = JSON.parse(arg); } catch { return; }
+    const web = c?.path === "/ui/card" && pluginWeb(c.plugin);
+    const g = web && path.join(web, "..", "plugin", "testdata", "card.golden.json");
+    if (g && fs.existsSync(g)) panel.emit({ ev: "plugin", plugin: c.plugin, event: "ui_card", ...JSON.parse(fs.readFileSync(g, "utf8")) });
+  };
   const panel = {
     url: "", state: st, calls, conversation, dirs, audio,
     // her event (the "ev" stream): kept as her panel keeps it, then sent to every screen
@@ -139,6 +150,7 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
       if (req.method === "POST" && p === "/api/do") {
         const a = await body(req);
         calls.push({ action: a.action, arg: a.arg ?? "" });
+        if (a.action === "plugin_call") setTimeout(() => cardOf(a.arg), 0);
         return json(res, st.status);
       }
       if (req.method === "POST" && p === "/api/prefs") {
