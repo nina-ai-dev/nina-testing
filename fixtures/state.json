@@ -735,22 +735,16 @@
      "cards": {
       "plugin": "host",
       "title": "This machine",
-      "_doc": "The host plugin's cards (nina-live docs/design/plugin-cards.md): its settings card is data (plugin/card.go, the qt-view design step 5: her catalog's elements, drawn by her own nina-plugin-card on any of her screens; no card code here): whether its temperature is supervised, the warn and stop temperatures, the period, the sensor, the sensors it sees, the owner's phone. No card of its own on her Home page (the maintainer, 2026-12-08): when supervised, its reading is a row of her own Sensors card (nina-kiosk nina-sensors-card.js, which hears host_state).",
+      "_doc": "The host plugin's cards (nina-live docs/design/plugin-cards.md): its settings card is data (plugin/card.go, the qt-view design step 5: her catalog's elements, its cards.json \"data\": a slot whose card is data, drawn by her own nina-plugin-card on a web screen and by a Qt view's components; no card code here): whether its temperature is supervised, the warn and stop temperatures, the period, the sensor, the sensors it sees, the owner's phone. No card of its own on her Home page (the maintainer, 2026-12-08): when supervised, its reading is a row of her own Sensors card (nina-kiosk nina-sensors-card.js, which hears host_state).",
       "modules": [],
       "home": [],
       "pages": [],
-      "settings": [
-       [
-        "nina-plugin-card",
-        {
-         "plugin": "host",
-         "title": "This machine"
-        }
-       ]
-      ],
       "tools": {
        "host_temperature": "home"
-      }
+      },
+      "data": [
+       "settings"
+      ]
      },
      "name": "host",
      "title": "This machine",
