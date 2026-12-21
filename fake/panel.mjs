@@ -9,7 +9,9 @@
 //   GET  /api/events         SSE: "status" (her status, at once and on each change) and "ev" (her events)
 //   POST /api/do             {action, arg}: recorded (panel.calls), answered with her status
 //   POST /api/prefs          a patch of her preferences: merged, answered, and told as a prefs event
-//   POST /api/screen         what a screen shows: kept (facts.screen)
+//   POST /api/screen         what a screen shows: the fields it names replaced, the next revision, kept (facts.screen)
+//                            and told to every screen ("screen" event); made from an older revision ("rev"): 409, the
+//                            record as it is (fsttm-live web.go writeScreen)
 //   WS   /api/audio          a remote screen's microphone and her voice (fsttm-live sessions.go): up, binary s16le mono
 //                            16 kHz (kept: panel.audio) and text {"mic","voice"}; down, binary s16le 24 kHz (her
 //                            voice: panel.audio.speak) and text {"cut"}, {"hold","pos"}, {"floor"} (panel.audio.tell)
@@ -97,6 +99,18 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
       Object.assign(st.status, patch);
       for (const c of clients) send(c, "status", st.status);
     },
+    // what her screens show, written as her panel writes it (writeScreen): a screen's write (POST /api/screen), or her
+    // core's (screenSet, a host event screen_set); {stale: record} when made from an older revision
+    writeScreen(v) {
+      const cur = st.facts.screen?.rev || 0;
+      if ("rev" in v && v.rev !== cur) return { stale: st.facts.screen || { rev: 0 } };
+      const { from: _, ...was } = st.facts.screen || {}; // who wrote: that write's alone
+      const rec = { ...was, ...v, rev: cur + 1, at: Math.floor(Date.now() / 1000) };
+      st.facts.screen = rec;
+      for (const c of clients) send(c, "ev", { ev: "screen", ...rec });
+      return { rec };
+    },
+    screenSet(v) { const { rev, ...rest } = v; return panel.writeScreen(rest).rec; },
     // the screens connected to her events now
     get screens() { return clients.size; },
     // the calls her screens made, of one action (or all)
@@ -135,8 +149,9 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
         return json(res, st.prefs);
       }
       if (req.method === "POST" && p === "/api/screen") {
-        st.facts.screen = { ...(await body(req)), at: Math.floor(Date.now() / 1000) };
-        return json(res, { ok: true });
+        const w = panel.writeScreen(await body(req));
+        if (w.stale) return json(res, { error: "stale: the screen has changed since", screen: w.stale }, 409);
+        return json(res, { ok: true, rev: w.rec.rev });
       }
       if (req.method === "GET" && p.startsWith("/nina/")) return serveFile(res, dirs.www, p.slice("/nina/".length));
       if (req.method === "GET" && p.startsWith("/plugins/nina-android/") && dirs.pocketWeb) return serveFile(res, dirs.pocketWeb, p.slice("/plugins/nina-android/".length)); // the app's own plugin: in the app
