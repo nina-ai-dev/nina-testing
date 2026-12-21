@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect, absent, APP, started, bridgeBin, freePort } from "./qt.mjs";
+import { startPanel } from "../../fake/panel.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const STANDIN = path.join(here, "standin-core.mjs");
@@ -166,6 +167,26 @@ test.describe("her Qt app's profiles", () => {
     await expect.poll(() => b.find("aside").then(shown)).toBe(true);
     await a.app.stop(); await b.app.stop();
     expect(fs.readFileSync(front, "utf8").trim(), "closing leaves the front file").toBe(ida);
+  });
+
+  // the house's Nina on this machine (--house; the user, 2026-12-21: "window in front gets it"): told aside for a while
+  // when a profile's window is in front, and off when the app ends with it in front. CONTROL: the house's Nina hears
+  // before any window (her status, not aside)
+  test("another Nina on this machine: aside while a profile's window is in front, hearing again when it ends", async () => {
+    const house = await startPanel();
+    try {
+      expect(house.did("aside"), "CONTROL: nothing told before a window").toEqual([]);
+      const a = await launch(["--house", house.url]); await a.click("add-profile");
+      await expect.poll(() => profiles().length, { timeout: 20000 }).toBe(1);
+      const [ida] = profiles();
+      await expect.poll(() => fs.existsSync(path.join(run, "nina-qt", "front")) && fs.readFileSync(path.join(run, "nina-qt", "front"), "utf8").trim()).toBe(ida);
+      await expect.poll(() => house.did("aside").map((c) => c.arg)[0], { message: "the house's Nina told aside" }).toBe("for:20s");
+      expect(shown(await a.find("aside")), "the window in front hears").toBe(false);
+      expect(desktop(ida).Exec, "its launcher names the house").toContain(`--house "${house.url}"`);
+      await a.app.stop();
+      expect(house.did("aside").map((c) => c.arg).pop(), "the app ended in front: the house's Nina hears again").toBe("off");
+      expect(fs.readFileSync(path.join(run, "nina-qt", "front"), "utf8").trim(), "the front given up").toBe("");
+    } finally { await house.close(); }
   });
 
   test("two profiles: two cores, two homes, two sockets", async () => {

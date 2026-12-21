@@ -7,7 +7,7 @@
 //   GET  /api/conversation   the conversation's events so far (turn, reply_done, explanation), oldest first
 //   GET  /api/recent         the recent events (tool, persona, presence, surprises, ui)
 //   GET  /api/events         SSE: "status" (her status, at once and on each change) and "ev" (her events)
-//   POST /api/do             {action, arg}: recorded (panel.calls), answered with her status; aside on|off sets status.aside
+//   POST /api/do             {action, arg}: recorded (panel.calls), answered with her status; aside on|off|for:D sets status.aside
 //   POST /api/prefs          a patch of her preferences: merged, answered, and told as a prefs event
 //   POST /api/screen         what a screen shows: the fields it names replaced, the next revision, kept (facts.screen)
 //                            and told to every screen ("screen" event); made from an older revision ("rev"): 409, the
@@ -165,8 +165,10 @@ export async function startPanel({ port = 0, state = fixture(), dirs = paths(), 
         // aside (fsttm-live dialogue, qt/front): another window of hers in front, she neither hears nor speaks here;
         // runtime only, her prefs unchanged; told in her status (aside), as her panel's next tick
         if (a.action === "aside") {
-          if (a.arg !== "on" && a.arg !== "off") return json(res, { error: `aside: on or off, not "${a.arg}"` }, 400);
-          panel.status({ aside: a.arg === "on" });
+          // "for:20s" (fsttm-live dialogue/aside-for): aside for a while; its end is not kept here (no test waits for it)
+          const lease = /^for:\d+(ms|s|m)$/.test(a.arg);
+          if (a.arg !== "on" && a.arg !== "off" && !lease) return json(res, { error: `aside: on, off or for:DURATION, not "${a.arg}"` }, 400);
+          panel.status({ aside: a.arg !== "off" });
         }
         return json(res, st.status);
       }
