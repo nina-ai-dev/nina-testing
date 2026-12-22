@@ -89,8 +89,9 @@ if [ "$TARGET" = local ]; then
 fi
 if ! curl -s -m 5 -o /dev/null "$PANEL/api/state"; then
   rows+=("| her panel at $PANEL | FAIL: not answering | |"); fail=1
+elif ! node scripts/her-ready.mjs "$PANEL"; then # answered twice ~10 s apart, her event stream up (s-4412c9f0)
+  rows+=("| her panel at $PANEL | FAIL: answers, not ready (scripts/her-ready.mjs) | |"); fail=1
 else
-  sleep 5
   NINA_PANEL=$PANEL stage "3 live, read only" npx playwright test --project=live --reporter=line
   RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "4 release: her screens on her panel" npx playwright test --project=release --grep-invert @house --reporter=line
   RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "5 contract: every action her screens send" npx playwright test --project=release-contract --no-deps --reporter=line
@@ -102,7 +103,7 @@ if [ "$TARGET" = local ]; then
     [ -d "$DIR" ] && mv "$DIR" "$DIR.before-$id"
     stage "7 house: prepare (PREMISES=house)" "$NINA_LIVE/scripts/harness/office.sh" prepare
     stage "7 house: start" "$NINA_LIVE/scripts/harness/office.sh" start
-    for _ in $(seq 1 60); do curl -s -m 2 -o /dev/null "$PANEL/api/state" && break; sleep 2; done
+    stage "7 house: her panel ready" node scripts/her-ready.mjs "$PANEL"
     RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "7 house: the @house release tests" npx playwright test --project=release --grep @house --reporter=line
     [ "${KEEP:-}" != 1 ] && "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1
     printf '%s\n' "${rows[@]}" > "$out/$id.house-rows"; echo $fail > "$out/$id.house-fail"

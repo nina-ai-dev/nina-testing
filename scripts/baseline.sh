@@ -65,7 +65,7 @@ if [ "$WHAT" = both ] || [ "$WHAT" = host ]; then
   [ -d "$DIR" ] && rm -rf "$DIR.before" && mv "$DIR" "$DIR.before" # a new Nina each run: nothing kept from the last
   if "$NINA_LIVE/scripts/harness/office.sh" prepare > "$HERE/reports/.harness-prepare.log" 2>&1 && "$NINA_LIVE/scripts/harness/office.sh" start > "$HERE/reports/.harness-start.log" 2>&1; then
     started_harness=1
-    for _ in $(seq 1 60); do curl -s -m 2 -o /dev/null "http://127.0.0.1:$PANEL_PORT/api/state" && break; sleep 2; done
+    node scripts/her-ready.mjs "http://127.0.0.1:$PANEL_PORT" || echo "baseline: her panel on $PANEL_PORT is not ready; the lifecycle runs anyway" >&2
     before=$(newest "$PANEL_PORT")
     RELEASE_DIR=$DIR node scripts/lifecycle.mjs --panel "http://127.0.0.1:$PANEL_PORT" $HOST_PLUGINS
     after=$(newest "$PANEL_PORT"); [ -n "$after" ] && [ "$after" != "$before" ] && reports+=("$after")
@@ -97,6 +97,9 @@ if [ "$WHAT" = both ] || [ "$WHAT" = phone ]; then
   # phone cannot do here (the invented desk, fakeweb's weather and radio) skips with its reason
   if [ "${SCREENS:-1}" = 1 ]; then
     sp=$((19400 + AVD_PORT % 1000)); "$ADB" -s "$SERIAL" forward tcp:$sp tcp:8770 >/dev/null
+    # her panel ready first: the lifecycle just restarted her, and the 12-22 screens started 19 s after it lost their
+    # connection in 11 agenda cases (s-4412c9f0); the same cases after a clean start lost none
+    node scripts/her-ready.mjs "http://127.0.0.1:$sp" || echo "baseline: her panel on $SERIAL is not ready; the screens run anyway, read their reds with that" >&2
     RELEASE_ADB=$SERIAL RELEASE_PANEL=http://127.0.0.1:$sp RELEASE_THROWAWAY=1 VOICE_TURNS=1 \
       npx playwright test --project=release tests/release/{screen,screens,cards,agenda,choice,search,surprises}.spec.mjs \
       --reporter=line > "reports/screens-$SERIAL-$STAMP.txt" 2>&1
