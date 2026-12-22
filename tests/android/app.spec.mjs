@@ -16,6 +16,9 @@ const top = (p) => p.evaluate(() => {
     state: st.textContent, stateHigh: st.getBoundingClientRect().height, stateFont: parseFloat(getComputedStyle(st).fontSize),
     wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, size: [innerWidth, innerHeight] };
 });
+// a phone's screen (nina-card.js onPhone: the short side under 600): it turns by itself, no turn button on its top bar
+// (nina-kiosk, the user, 2026-12-17); a tablet has one
+const phone = (p) => p.evaluate(() => Math.min(screen.width, screen.height) < 600);
 const click = (p, sel) => p.evaluate((s) => document.querySelector("nina-card").shadowRoot.querySelector(s).click(), sel);
 const app = (p, ...a) => p.evaluate((a) => window.NinaApp[a[0]](...a.slice(1)), a);
 // her settings page in the gear's frame (same origin)
@@ -32,15 +35,19 @@ const settings = (p) => p.evaluate(() => {
     switches: Object.fromEntries(cards.map((e) => [e.localName, [...new Set(boxes(e))]]).filter(([, b]) => b.length)) };
 });
 
-test("her screen opens as in the app: her screen alone, no QR code to the app, the gear is her settings, the turn before it", async ({ app: { page } }) => {
+test("her screen opens as in the app: her screen alone, no QR code to the app, the gear is her settings, the turn before it on a tablet, none on a phone", async ({ app: { page } }) => {
   expect(page.url).toMatch(/\/nina\/shell\.html\?remote&fps=20,8&lite&scale=0\.7$/); // as mobile/persona.go opens it
-  expect(await top(page)).toMatchObject({ remote: true, getapp: false, gear: "Her settings", turn: true, turnBeforeGear: true });
+  const tablet = !(await phone(page));
+  // a phone's turn button stays in her top bar, hidden (nina-card.js: no switch on a phone): its place is a tablet's check
+  expect(await top(page)).toMatchObject({ remote: true, getapp: false, gear: "Her settings", turn: tablet, ...(tablet && { turnBeforeGear: true }) });
   expect((await top(page)).wide, "nothing wider than the phone").toBeLessThanOrEqual(0);
 });
 
 test("the app's bridge: what her screens call, and the switches it holds", async ({ app: { page } }) => {
   const m = await page.evaluate(() => { const o = []; for (const k in window.NinaApp) if (typeof window.NinaApp[k] === "function") o.push(k); return o.sort(); });
-  expect(m).toEqual(["get", "hush", "near", "nearPair", "nearScan", "nearUnpair", "open", "rotate", "say", "set"]);
+  // nina-pocket MainActivity.NinaApp (main 7a25c1a, 2026-12-22): keepWho, report, reportTo, sight, version and who since 12-03's list
+  expect(m).toEqual(["get", "hush", "keepWho", "near", "nearPair", "nearScan", "nearUnpair", "open", "report", "reportTo", "rotate", "say",
+    "set", "sight", "version", "who"]);
   for (const k of ["mic", "voice", "radio"]) expect(typeof (await app(page, "get", k)), k).toBe("boolean");
 });
 
@@ -63,7 +70,8 @@ test("her mic and voice are the app's: shown as it holds them, switched through 
   expect(page.requests().filter((r) => r.url.includes("/api/prefs") && r.method === "POST"), "her panel's prefs untouched").toEqual([]);
 });
 
-test("the turn turns the phone's screen, and back", async ({ app: { page } }) => {
+test("the turn turns a tablet's screen, and back", async ({ app: { page } }) => {
+  test.skip(await phone(page), "a phone turns by itself: no turn button on it (nina-kiosk, 2026-12-17); run on a tablet AVD");
   const [w, h] = (await top(page)).size;
   expect(w, "upright to begin with").toBeLessThan(h);
   await click(page, "button.turn");

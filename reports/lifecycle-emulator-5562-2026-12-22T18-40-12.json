@@ -1,0 +1,31 @@
+{
+ "target": "emulator-5562",
+ "url": "http://127.0.0.1:19962",
+ "rows": [
+  {
+   "plugin": "search",
+   "q1": "pass",
+   "q2": "n/a: no settings",
+   "q3": "pass: search is working: it offers her tasks no tools of its own.",
+   "q4": "pass",
+   "q5": "pass: web_search: done, Web results for \"what is a heat pump\" (answer from them, say the sourc",
+   "q6": "pass",
+   "notes": [
+    "was installed from nina-plugins (uninstalled first)",
+    "installed again (from nina-plugins)"
+   ]
+  },
+  {
+   "plugin": "K4 brings household",
+   "q1": "pass: home-assistant brought household: home-assistant 0.6.0 installed from home-assistant@nina-plugins (main, 2aeb228); she starts again in",
+   "q2": "n/a: no log here (a phone)",
+   "q3": "pass (CONTROL): prana, nothing brought",
+   "q4": "",
+   "q5": "n/a: a phone has no Home Assistant of its own to ask (the harness's fake one is the computer's)",
+   "q6": "pass: as before",
+   "notes": [
+    "K4: Q1 the bring, Q2 her rules, Q3 CONTROL, Q5 a home request through them"
+   ]
+  }
+ ]
+}

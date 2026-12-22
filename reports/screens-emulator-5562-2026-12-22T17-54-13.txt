@@ -1,0 +1,104 @@
+(node:3346546) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 55 tests using 1 worker
+
+(node:3346583) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/55] [release] › tests/release/agenda.spec.mjs:237:5 › R10 phone: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[2/55] [release] › tests/release/agenda.spec.mjs:277:5 › R10 phone: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[3/55] [release] › tests/release/agenda.spec.mjs:296:5 › R10 phone: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[4/55] [release] › tests/release/agenda.spec.mjs:339:5 › R10 phone: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[5/55] [release] › tests/release/agenda.spec.mjs:381:5 › R10 phone: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[6/55] [release] › tests/release/agenda.spec.mjs:398:5 › R10 phone: her agenda › S5e calendar: the person's refused, left
+[7/55] [release] › tests/release/agenda.spec.mjs:426:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[8/55] [release] › tests/release/agenda.spec.mjs:426:7 › R10 phone: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[9/55] [release] › tests/release/agenda.spec.mjs:478:5 › R10 phone: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[10/55] [release] › tests/release/agenda.spec.mjs:492:5 › R10 phone: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[11/55] [release] › tests/release/agenda.spec.mjs:511:5 › R10 phone: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[12/55] [release] › tests/release/agenda.spec.mjs:541:5 › R10 phone: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+[13/55] [release] › tests/release/agenda.spec.mjs:561:5 › R10 phone: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+[14/55] [release] › tests/release/agenda.spec.mjs:237:5 › R10 landscape: her agenda › S5 calendar: said, read, drawn; the panel's own add
+[15/55] [release] › tests/release/agenda.spec.mjs:277:5 › R10 landscape: her agenda › S5c calendar: moved by her voice, one appointment at 11
+[16/55] [release] › tests/release/agenda.spec.mjs:296:5 › R10 landscape: her agenda › S6 tasks: added, read, taken off; the panel lists them; another task stays
+[17/55] [release] › tests/release/agenda.spec.mjs:339:5 › R10 landscape: her agenda › S7 timers: set, asked, cancelled, rung; shown counting on her Agenda; another timer stays
+[18/55] [release] › tests/release/agenda.spec.mjs:381:5 › R10 landscape: her agenda › S5d' calendar (house): hers taken off at once, no hold
+[19/55] [release] › tests/release/agenda.spec.mjs:398:5 › R10 landscape: her agenda › S5e calendar: the person's refused, left
+[20/55] [release] › tests/release/agenda.spec.mjs:426:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes by the card takes it off
+[21/55] [release] › tests/release/agenda.spec.mjs:426:7 › R10 landscape: her agenda › S5d calendar (office): held on her card; No leaves it, Yes in words takes it off
+[22/55] [release] › tests/release/agenda.spec.mjs:478:5 › R10 landscape: her agenda › S8a notes: a fact kept, in her Keep panel, looked up; another kept too
+[23/55] [release] › tests/release/agenda.spec.mjs:492:5 › R10 landscape: her agenda › S8b notes: forgotten by her words; the other stays (F2)
+[24/55] [release] › tests/release/agenda.spec.mjs:511:5 › R10 landscape: her agenda › S8c a standing order: brought up next time, once; dropped when done
+[25/55] [release] › tests/release/agenda.spec.mjs:541:5 › R10 landscape: her agenda › S8d notes: recalled in a later conversation, from her memory; a thing never kept is not placed
+[26/55] [release] › tests/release/agenda.spec.mjs:561:5 › R10 landscape: her agenda › S9 routines: set by voice at a moment, kept, listed, run at it, removed; her own routines stay
+[27/55] [release] › tests/release/cards.spec.mjs:53:3 › R3 cards: each card's main control › surprises: her panel serves her surprises folder
+[28/55] [release] › tests/release/cards.spec.mjs:60:3 › R3 cards: each card's main control › surprises: a record in her workspace listed, and Tell me about them asks her
+[29/55] [release] › tests/release/cards.spec.mjs:101:3 › R3 cards: each card's main control › activity: her recent deeds drawn, newest first
+[30/55] [release] › tests/release/cards.spec.mjs:112:3 › R3 cards: each card's main control › weather: the series drawn from Met.no's forecast
+[31/55] [release] › tests/release/cards.spec.mjs:129:3 › R3 cards: each card's main control › radio: Find, ▶ ⏸, ⏭ ⏮, ⭐ and the volume, judged by her player
+[32/55] [release] › tests/release/cards.spec.mjs:187:3 › R3 cards: each card's main control › photos: Add photos asks for the picker, her refusal shown
+[33/55] [release] › tests/release/choice.spec.mjs:68:3 › R9 choice cards: which one, on an invented desk › a misheard address is a card; a tap drafts to the one chosen
+[34/55] [release] › tests/release/choice.spec.mjs:86:3 › R9 choice cards: which one, on an invented desk › None of these closes the card and drafts nothing
+[35/55] [release] › tests/release/choice.spec.mjs:103:3 › R9 choice cards: which one, on an invented desk › a newer card replaces the open one, and a late tap on the old one is refused
+[36/55] [release] › tests/release/choice.spec.mjs:127:3 › R9 choice cards: which one, on an invented desk › CONTROL: an address close to no contact opens no card and is not drafted
+[37/55] [release] › tests/release/choice.spec.mjs:147:3 › R9 choice cards: a held removal waits for the person's yes › No leaves the event; the question is in words, never her rules' atoms
+[38/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 phone › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[39/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 phone › S2 photos: shown, next, previous, full, window, closed
+[40/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 phone › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[41/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 phone › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[42/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 tablet upright › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[43/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 tablet upright › S2 photos: shown, next, previous, full, window, closed
+[44/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 tablet upright › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[45/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 tablet upright › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[46/55] [release] › tests/release/screen.spec.mjs:61:5 › R10 landscape › S1 weather: shown, closed; CONTROL: next with nothing shown opens nothing
+[47/55] [release] › tests/release/screen.spec.mjs:85:5 › R10 landscape › S2 photos: shown, next, previous, full, window, closed
+[48/55] [release] › tests/release/screen.spec.mjs:124:5 › R10 landscape › S3 videos: shown, paused, played, full, window, closed; CONTROL: pause with nothing shown
+[49/55] [release] › tests/release/screen.spec.mjs:157:5 › R10 landscape › S4 the stage's own buttons: next, previous, full and back, play, Add photos, close; nothing to her voice
+[50/55] [release] › tests/release/screens.spec.mjs:6:1 › each tab opens its page, every card on it drawn
+[51/55] [release] › tests/release/screens.spec.mjs:27:1 › each plugin's settings card is drawn on Settings
+[52/55] [release] › tests/release/search.spec.mjs:105:3 › T2 her web search › search installed: a web question is answered by web_search, from her search plugin
+[53/55] [release] › tests/release/search.spec.mjs:113:3 › T2 her web search › CONTROL search not installed: a web question is never a web_search that fails
+[54/55] [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told
+  1) [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told 
+
+    Error: the dismissed surprise not told
+
+    expect(received).not.toMatch(expected)
+
+    Expected pattern: not /clock|noon/i
+    Received string:      "I tried to turn on the hallway lamp, and it didn't answer. 
+    
+    More than once, I was asked to cancel all the timers when I was quite sure there were none left to clear. And there was the afternoon I assumed you wanted the kettle boiled, only to find it wasn't plugged in at all."
+
+      104 |     expect(told, "her home's surprise told").toMatch(/lamp|light/i);
+      105 |     // CONTROL: the dismissed one
+    > 106 |     expect(told, "the dismissed surprise not told").not.toMatch(/clock|noon/i);
+          |                                                         ^
+      107 |   });
+      108 |
+      109 |   test("CONTROL: with none left, nothing surprised her", async () => {
+        at nina-testing/tests/release/surprises.spec.mjs:106:57
+
+    Error Context: test-results/release-surprises-surprise-bbcc0-ly-a-dismissed-one-not-told-release/error-context.md
+
+    Error Context: test-results/release-surprises-surprise-bbcc0-ly-a-dismissed-one-not-told-release/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/release-surprises-surprise-bbcc0-ly-a-dismissed-one-not-told-release/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/release-surprises-surprise-bbcc0-ly-a-dismissed-one-not-told-release/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[55/55] [release] › tests/release/surprises.spec.mjs:109:3 › surprises told in her own words (nina-live 421f13f) › CONTROL: with none left, nothing surprised her
+  Slow test file: [release] › tests/release/agenda.spec.mjs (25.0m)
+  Slow test file: [release] › tests/release/screen.spec.mjs (10.5m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [release] › tests/release/surprises.spec.mjs:91:3 › surprises told in her own words (nina-live 421f13f) › a conversation's and her home's surprise told plainly; a dismissed one not told 
+  25 skipped
+  1 did not run
+  28 passed (39.1m)

@@ -103,7 +103,8 @@ test.describe.serial("surprises told in her own words (nina-live 421f13f)", () =
     expect(told, "the conversation's surprise told").toMatch(/kettle/i);
     expect(told, "her home's surprise told").toMatch(/lamp|light/i);
     // CONTROL: the dismissed one
-    expect(told, "the dismissed surprise not told").not.toMatch(/clock|noon/i);
+    // whole words: "the afternoon I assumed you wanted the kettle boiled" is the kettle's, not the clock's (5562, 2026-12-22)
+    expect(told, "the dismissed surprise not told").not.toMatch(/\b(clock|noon)\b/i);
   });
 
   test("CONTROL: with none left, nothing surprised her", async () => {
