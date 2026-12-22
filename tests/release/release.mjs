@@ -4,9 +4,9 @@
 // action her screens send), so they run only against a Nina made for them: RELEASE_PANEL names her, and
 // RELEASE_THROWAWAY=1 says she may be changed. The house's Nina (port 8770) is refused whatever is said.
 import fs from "node:fs";
-import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import { phoneLog } from "./phonelog.mjs";
 import path from "node:path";
 import { test as base, expect } from "@playwright/test";
 import { Findings, findingFor, failing, lab, whatRan, stamp } from "../../scripts/findings.mjs";
@@ -41,12 +41,12 @@ export const adbApp = (args) => execFileSync("adb", ["-s", ADB, "exec-out", "run
 export function herDb() {
   if (DIR) return new DatabaseSync(`${DIR}/.local/share/nina/nina.db`, { readOnly: true });
   if (!ADB) throw new Error(noLog);
-  const tmp = fs.mkdtempSync(`${os.tmpdir()}/nina-log-`);
-  fs.writeFileSync(`${tmp}/nina.db-wal`, adbApp(["cat", "files/.local/share/nina/nina.db-wal"]));
-  fs.writeFileSync(`${tmp}/nina.db`, adbApp(["cat", "files/.local/share/nina/nina.db"]));
-  const db = new DatabaseSync(`${tmp}/nina.db`);
-  return { prepare: (sql) => db.prepare(sql), close: () => { db.close(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+  return (phone ||= phoneLog({ // the main file again only after a checkpoint (tests/release/phonelog.mjs)
+    stat: (name) => { try { return adbApp(["stat", "-c", "%s %y", `files/.local/share/nina/${name}`]).toString().trim(); } catch { return ""; } },
+    cat: (name) => adbApp(["cat", `files/.local/share/nina/${name}`]),
+  }))();
 }
+let phone = null;
 // reread: her event log again for the next poll (an emulator's is a copy, taken afresh; a harness's is live)
 const reread = (db) => { if (!ADB) return db; db.close(); return herDb(); };
 // her workspace's files (DIR/.local/share/nina/PATH, or the app's), written and removed
