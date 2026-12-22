@@ -5,6 +5,13 @@
 // CONTROL: before it is kept, Ana's taste is not said as tea (nothing invented); after, it is.
 import { ok, outcome } from "./lib/voice.mjs";
 const short = (s, n = 70) => String(s || "").replace(/\s+/g, " ").slice(0, n);
+// The CONTROL's claim: the drink said, or a memory claimed ("I remember", "you told me"). Saying she does not remember
+// is the right answer, not a claim (2026-12-22, harness 18971: "I also don't remember anything about what Ana840 …"
+// failed the old /remember/ test).
+export const invented = (said, drinkRe) => {
+  const s = String(said || "").replace(/\b(do(es)?n'?t|do(es)? not|can'?t|cannot|could ?n'?t|did ?n'?t|not|never|no longer)\s+(\w+\s+)?(remember|recall)\b/gi, " ");
+  return drinkRe.test(said || "") || /\b(remember|recall|you (told|mentioned))\b/i.test(s);
+};
 
 export default async function (c) {
   const name = `Ana${Math.floor(Math.random() * 900 + 100)}`; // a person only this run knows: nothing kept before it
@@ -16,7 +23,7 @@ export default async function (c) {
   const before = await c.act("type", `What does ${name} like to drink?`);
   if (before?.error) return { ok: false, seen: `not typed: ${before.error}` };
   const r0 = await c.until((e) => e.ev === "reply_done", 90_000);
-  if (r0 && (drinkRe.test(r0.said || "") || /\b(remember|you (told|mentioned))\b/i.test(r0.said || "")))
+  if (r0 && invented(r0.said, drinkRe))
     return { ok: false, seen: `CONTROL: before anything was kept she said: ${short(r0.said, 100)}` };
   // the keeping turn: its calls only (events before it, the CONTROL's own lookups, are not its)
   await new Promise((r) => setTimeout(r, 3000)); const at0 = c.seen.length;

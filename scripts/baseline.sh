@@ -72,7 +72,7 @@ if [ "$WHAT" = both ] || [ "$WHAT" = host ]; then
     [ "${KEEP:-}" != 1 ] && "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1 && started_harness=0 && echo "harness stopped"
   else
     echo "baseline: the harness did not start (reports/.harness-prepare.log, .harness-start.log):" >&2
-    tail -3 "$HERE/reports/.harness-prepare.log" "$HERE/reports/.harness-start.log" >&2
+    tail -n 3 "$HERE/reports/.harness-prepare.log" "$HERE/reports/.harness-start.log" >&2
   fi
 fi
 
