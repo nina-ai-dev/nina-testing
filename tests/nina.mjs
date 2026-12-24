@@ -67,7 +67,8 @@ export const test = base.extend({
           return !!f && f.evaluate(() => typeof window.ninaOpenFor === "function").catch(() => false); },
         { message: "her side page ready" }).toBe(true);
       },
-      // waits for her events' stream to be open on the screens (n of them), and her pages' reads of her panel answered
+      // waits for her events' stream to be open on the screens (n of them: n devices; the tabs of one browser share
+      // one stream, nina-kiosk 8500120), and her pages' reads of her panel answered
       // and taken in: what the test sends after it is the newest they have (a status sent sooner was overwritten by
       // /api/state's older answer)
       connected: async (count = 1) => {
