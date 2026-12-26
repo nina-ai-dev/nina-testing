@@ -30,7 +30,7 @@ export default defineConfig({
     { name: "fake", testIgnore: [/live\//, /phone\//, /android\//, /device\//, /release\//, /voice\.spec/], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "voice", testMatch: /^(?!.*live\/).*voice\.spec\.mjs$/, dependencies: ["fake"], fullyParallel: false, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     // her screen in Nina Pocket: the Pixel 7's size and touch, the app's bridge faked (tests/nina.mjs phone), its plugins
-    // her Qt view's specs moved to nina-car-tests (2026-12-22): the Qt app is nina-car's
+    // her Qt view's specs moved to nina-car-tests (2026-12-22), with the car's tests now ivx-dev/ivx-testing (2026-12-27)
     { name: "phone", testMatch: /phone\/.*\.spec\.mjs/, use: { ...devices["Pixel 7"], phone: true } },
     // the real app on an emulator (tests/android/app.mjs: one page over the DevTools protocol, no browser of Playwright's)
     { name: "android", testMatch: /android\/.*\.spec\.mjs/, fullyParallel: false, timeout: 60_000 },
