@@ -10,7 +10,7 @@
 #   keep-cases.sh all off|on            the ten cases in turn
 #   keep-cases.sh record off|on N       the record again from the case's log (no run)
 #
-# Env: NINA_LIVE (default ~/repo/nina-live; the branch under test checked out there), METIS_LANG_DIR (nina-live's pin),
+# Env: NINA_LIVE (default ~/repo/nina-ai-dev/nina-live; the branch under test checked out there), METIS_LANG_DIR (nina-live's pin),
 # CATALOG (the house's catalog: a nina-live catalog/ whose domains are the rules under test; office.sh's default),
 # OUT (default ~/nina-harness/keep-cases): each case's log, record and trace under OUT/ARM/N/.
 # What each case reads (step4-cases.md): the director's questions (ontology tick-question), the kept part (world asked,
@@ -21,7 +21,7 @@
 set -euo pipefail
 cmd=${1:?prepare|run|all|record}; arm=${2:?off|on}
 case $arm in off|on) ;; *) echo "arm: off or on" >&2; exit 2 ;; esac
-NINA_LIVE=${NINA_LIVE:-$HOME/repo/nina-live}
+NINA_LIVE=${NINA_LIVE:-$HOME/repo/nina-ai-dev/nina-live}
 OFFICE=$NINA_LIVE/scripts/harness/office.sh
 OUT=${OUT:-$HOME/nina-harness/keep-cases}
 export DIR=$OUT/$arm/home PANEL_PORT=${PANEL_PORT:-18871} FAKEPRANA_PORT=${FAKEPRANA_PORT:-18891} SAY_WAIT=${SAY_WAIT:-90}
