@@ -98,6 +98,8 @@ test("P1, P3: every plugin of the marketplace installed, its Test answered, and 
         seen.push(`${a.name} refused (needs ${lacks})`);
         continue;
       }
+      // a plugin of the other kind of machine (camera, 31 December 2026: a phone's) says so, and nothing of it is kept
+      if (/ is for an? .+, and this Nina runs on /.test(r.error || "") && !entry()) { seen.push(`${a.name} refused (${r.error})`); continue; }
       if (r.error || !entry()) { fails.push(`${a.name}: not installed: ${r.error || s.market.last}`); continue; }
       let note = "";
       const mod = a.kind === "endpoints" || a.kind === "full";
@@ -358,11 +360,11 @@ test("P5 travel @house: the next train, asked, is found by travel's tools on its
   await page.goto("about:blank");
 });
 
-test("P5 kitchen @house: the pantry, asked with nothing set up, says so and makes nothing up", async ({ page }) => {
+test("P5 kitchen @house: the pantry, asked with nothing kept, is read from her own store and nothing is made up", async ({ page }) => {
   test.skip(!DIR, "no RELEASE_DIR: her event log, a local target's");
   test.setTimeout(12 * 60_000);
   await ready("kitchen");
-  await p5("What do we have in the pantry?", /^kitchen_/, /^error:.*\bset up\b/is, "its own refusal: not set up (an error naming its setup)");
+  await p5("What do we have in the pantry?", /^kitchen_/, /"stock"\s*:\s*\[\s*\].*kept by Nina \(no server\)/s, "her own store, empty (kitchen 0.6.0: nothing to set up)");
   await page.goto("about:blank");
 });
 

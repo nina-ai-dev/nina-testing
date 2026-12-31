@@ -16,6 +16,11 @@ action pick_photos_cancel: cancels a Google Photos picker session: needs a signe
 action sample: "Hear her": she says her last words aloud; the release check makes no sound
 action narration: her narration card's switch: on, she says her notes aloud; a silent check is still to write
 action gesture: a touch on a card's thing sent to her panel; people and sensors specs check the page's nina-gesture event, not the action
+action choice_tick: ticks one of several on a choice card; choice.spec drives the cards where one is chosen; still to write
+action greet: her greeting's switch on Settings; still to write
+action shown: her card tells that her reply was read on the screen; still to write
+action stage_closed: a picture or video on her stage was closed; nina-kiosk test/nina-stage-closed.test.mjs
+action surprises_read: her surprises card asks for the list when it is opened; cards.spec reads the list, not the action
 action plugin_market_update: reads a marketplace again: needs a marketplace whose listing changes during the run
 action plugin_switch: moves a plugin to another marketplace listing it: needs a second marketplace (RELEASE_MARKETPLACE is one)
 card nina-home-log-card: drawn on Home; no test names it yet

@@ -76,6 +76,12 @@ catalog_at_main() {
 stage "1 screens (fake panel, phone, voice)" npx playwright test --project=fake --project=phone --project=voice --reporter=line
 stage "1 kiosk unit tests" npm run --silent test:unit
 
+# warm: the local model in memory before she is asked. It is unloaded after some minutes unused, loading it may take
+# longer than the 20 s she waits for an answer, and the first case then fails for no fault of hers (31 December 2026).
+warm() {
+  curl -sf -m 180 -o /dev/null -H 'Content-Type: application/json' "${OLLAMA_BASE_URL%/v1}/api/generate" \
+    -d "{\"model\":\"${TASK_MODEL:-gpt-oss:20b}\",\"keep_alive\":\"30m\",\"options\":{\"num_ctx\":${WARM_CTX:-32768}}}"
+}
 if [ "$TARGET" = local ]; then
   export TASKS=local DESK=fake TRAVEL=fake TYPED=1 STORE=1 FAKEHA=1 FAKEPRANA=1 # her store, for her plugins' tests;
   # FAKEHA: her home on an invented Home Assistant (HOME_PROVIDER=ha), FAKEPRANA: an invented Prana unit (R1, R5)
@@ -93,6 +99,7 @@ elif ! node scripts/her-ready.mjs "$PANEL"; then # answered twice ~10 s apart, h
   rows+=("| her panel at $PANEL | FAIL: answers, not ready (scripts/her-ready.mjs) | |"); fail=1
 else
   NINA_PANEL=$PANEL stage "3 live, read only" npx playwright test --project=live --reporter=line
+  [ -n "${OLLAMA_BASE_URL:-}" ] && stage "4 the local model in memory" warm
   RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "4 release: her screens on her panel" npx playwright test --project=release --grep-invert @house --reporter=line
   RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "5 contract: every action her screens send" npx playwright test --project=release-contract --no-deps --reporter=line
 fi
@@ -104,6 +111,7 @@ if [ "$TARGET" = local ]; then
     stage "7 house: prepare (PREMISES=house)" "$NINA_LIVE/scripts/harness/office.sh" prepare
     stage "7 house: start" "$NINA_LIVE/scripts/harness/office.sh" start
     stage "7 house: her panel ready" node scripts/her-ready.mjs "$PANEL"
+    [ -n "${OLLAMA_BASE_URL:-}" ] && stage "7 house: the local model in memory" warm
     RELEASE_PANEL=$PANEL RELEASE_THROWAWAY=1 stage "7 house: the @house release tests" npx playwright test --project=release --grep @house --reporter=line
     [ "${KEEP:-}" != 1 ] && "$NINA_LIVE/scripts/harness/office.sh" stop >/dev/null 2>&1
     printf '%s\n' "${rows[@]}" > "$out/$id.house-rows"; echo $fail > "$out/$id.house-fail"
