@@ -232,7 +232,8 @@ if (mode === "once") {
       const file = write(report), text = summary(report, file);
       log(`done ${job.id}: ${report.verdict}`);
       for (const a of job.askers) answer(a, text);
-      if (report.verdict === "red" && !job.askers.some((a) => a.agent === OWNER)) tip([`@${OWNER}`], `tester red: ${text}`);
+      // a run that could not run is told as a red is: ten nights in a row were not (21-30 December 2026, no emulator)
+      if (report.verdict !== "green" && !job.askers.some((a) => a.agent === OWNER)) tip([`@${OWNER}`], `tester ${report.verdict}: ${text}`);
       continue;
     }
     await sleep(30_000);
