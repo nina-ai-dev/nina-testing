@@ -20,10 +20,20 @@ test.beforeEach(async ({ page }) => {
 const stillSvg = (page) => page.evaluate(() => {
   const walk = (root) => root.querySelectorAll("*").forEach((e) => {
     if (e instanceof SVGSVGElement) { e.pauseAnimations(); e.setCurrentTime(0); }
+    // her Sound bubble's waves, on a canvas since nina-kiosk 871275a: drawn from the moment the card comes into view, so a
+    // slow machine's picture had some and a quick one's none; how they move is nina-bubble-waves.test.mjs's
+    if (e.matches(".waves")) e.style.visibility = "hidden";
     if (e.shadowRoot) walk(e.shadowRoot);
   });
   walk(document);
 });
+
+// Her clock stands still from here: an installed clock goes on with the machine's, so on a slow one a card's scene had
+// moved on before its picture was taken (GitHub's runner, 31 December 2026: nina-bubble-card, the fifth of her settings)
+const hold = async (page) => {
+  for (let ahead = 100; ; ahead *= 2) // the clock runs on until it is held: a little ahead, more where that was not enough
+    try { return await page.clock.pauseAt(await page.evaluate((ms) => Date.now() + ms, ahead)); } catch (e) { if (ahead > 2000) throw e; }
+};
 
 for (const path of ["home", "music", "agenda", "weather", "surprises", "communication"]) {
   test(`her ${path} page`, async ({ page, nina }) => {
@@ -33,6 +43,7 @@ for (const path of ["home", "music", "agenda", "weather", "surprises", "communic
     await expect(sec).toHaveClass(/\bon\b/);
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(4000); // every card's scene at the same frame
+    await hold(page);
     await page.evaluate(() => document.fonts.ready);
     await stillSvg(page);
     await expect(page).toHaveScreenshot(`${path}.png`, { fullPage: true });
@@ -48,6 +59,7 @@ test("her settings page, card by card", async ({ page, nina }) => {
   await expect(sec).toHaveClass(/\bon\b/);
   await page.waitForLoadState("networkidle");
   await page.clock.runFor(4000); // every card's scene at the same frame
+  await hold(page);
   await page.evaluate(() => document.fonts.ready);
   await stillSvg(page);
   const tags = await sec.evaluate((s) => [...s.children].map((c) => (c.hidden || getComputedStyle(c).display === "none" ? null : c.tagName.toLowerCase())));
@@ -62,6 +74,7 @@ test("her card's top bar", async ({ page, nina }) => {
   await nina.open();
   await expect(nina.card.locator(".top .state")).toHaveText("asleep");
   await page.clock.runFor(4000);
+  await hold(page);
   await page.evaluate(() => document.fonts.ready);
   await expect(nina.card.locator(".top")).toHaveScreenshot("top-bar.png");
 });
